@@ -41,7 +41,7 @@ const persister = createAsyncStoragePersister({ storage: AsyncStorage, key: 'br.
 
 function Gate() {
   const { status } = useAuth();
-  const { c } = useTheme();
+  const { c, isRTL } = useTheme();
   const segments = useSegments();
   const router = useRouter();
 
@@ -65,6 +65,8 @@ function Gate() {
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: c.bg },
+        // Pushed screens enter from the trailing edge; the native default is tied to the native RTL flag we keep off.
+        animation: isRTL ? 'slide_from_left' : 'slide_from_right',
       }}
     >
       <Stack.Protected guard={status === 'signedOut'}>

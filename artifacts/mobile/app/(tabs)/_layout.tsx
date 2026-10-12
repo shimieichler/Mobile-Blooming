@@ -11,17 +11,23 @@ import { NATIVE_TABS, PILL_HEIGHT, PILL_MARGIN } from '@/src/features/tabBar';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { shadow } from '@/src/theme/tokens';
 
+/** Keep Today as the initial tab regardless of the (direction-dependent) trigger order below. */
+export const unstable_settings = { anchor: 'index' };
+
 type TabDef = { name: string; label: string; sf: { default: string; selected: string }; lucide: React.ComponentType<{ size: number; color: string }> };
 
 function useTabDefs(): TabDef[] {
   const { t } = useTranslation();
-  return [
+  const { isRTL } = useTheme();
+  const tabs: TabDef[] = [
     { name: 'index', label: t('m.tabs.today'), sf: { default: 'house', selected: 'house.fill' }, lucide: Home },
     { name: 'tasks', label: t('m.tabs.tasks'), sf: { default: 'checklist', selected: 'checklist' }, lucide: CheckSquare },
     { name: 'contacts', label: t('m.tabs.contacts'), sf: { default: 'person.2', selected: 'person.2.fill' }, lucide: Users },
     { name: 'inbox', label: t('m.tabs.inbox'), sf: { default: 'bubble.left', selected: 'bubble.left.fill' }, lucide: MessageCircle },
     { name: 'assistant', label: t('m.tabs.assistant'), sf: { default: 'sparkles', selected: 'sparkles' }, lucide: Sparkles },
   ];
+  // Both tab bars lay triggers out physically left→right, so in Yiddish the first tab must be listed last.
+  return isRTL ? tabs.reverse() : tabs;
 }
 
 /** iOS 26+: the system Liquid Glass pill, tinted plum. */

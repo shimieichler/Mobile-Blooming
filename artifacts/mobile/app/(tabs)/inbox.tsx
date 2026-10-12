@@ -20,7 +20,7 @@ type Item = { kind: 'call'; call: Communication; at: number; urgent: boolean } |
 export default function InboxScreen() {
   const { t } = useTranslation();
   const tabInset = useTabContentInset();
-  const { c, lang, mirror } = useTheme();
+  const { c, lang, mirror, rtl } = useTheme();
   const router = useRouter();
   const { startCall } = useCalls();
   const inbox = useInbox();
@@ -49,7 +49,7 @@ export default function InboxScreen() {
       return (
         <Pressable
           onPress={() => router.push(`/contact/${call.contactId}?tab=timeline`)}
-          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: spacing.lg, paddingVertical: 12, backgroundColor: pressed ? c.primarySoft : missed ? c.card : 'transparent' })}
+          style={({ pressed }) => ({ ...rtl.row, alignItems: 'center', gap: 12, paddingHorizontal: spacing.lg, paddingVertical: 12, backgroundColor: pressed ? c.primarySoft : missed ? c.card : 'transparent' })}
         >
           <Avatar name={name} size={44} />
           <View style={{ flex: 1, gap: 3 }}>
@@ -78,7 +78,7 @@ export default function InboxScreen() {
             <Pressable
               onPress={() => startCall(contact, { returnsCommunicationId: call.id })}
               accessibilityLabel={t('m.today.callBack')}
-              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, height: 34, borderRadius: radius.pill, backgroundColor: c.primary, opacity: pressed ? 0.85 : 1 })}
+              style={({ pressed }) => ({ ...rtl.row, alignItems: 'center', gap: 6, paddingHorizontal: 14, height: 34, borderRadius: radius.pill, backgroundColor: c.primary, opacity: pressed ? 0.85 : 1 })}
             >
               <Phone size={14} color={c.onPrimary} />
               <T variant="small" color={c.onPrimary}>
@@ -95,7 +95,7 @@ export default function InboxScreen() {
     return (
       <Pressable
         onPress={() => router.push(`/contact/${th.contactId}/sms`)}
-        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: spacing.lg, paddingVertical: 12, backgroundColor: pressed ? c.primarySoft : unread ? c.card : 'transparent' })}
+        style={({ pressed }) => ({ ...rtl.row, alignItems: 'center', gap: 12, paddingHorizontal: spacing.lg, paddingVertical: 12, backgroundColor: pressed ? c.primarySoft : unread ? c.card : 'transparent' })}
       >
         <Avatar name={name} size={44} />
         <View style={{ flex: 1, gap: 3 }}>
@@ -110,7 +110,7 @@ export default function InboxScreen() {
             {th.lastMessage.body}
           </T>
         </View>
-        <View style={{ alignItems: 'flex-end', gap: 6 }}>
+        <View style={{ alignItems: rtl.alignEnd, gap: 6 }}>
           <T variant="caption" muted>
             {relative(th.lastMessage.at, lang)}
           </T>
@@ -143,7 +143,7 @@ export default function InboxScreen() {
           data={items}
           keyExtractor={(x) => (x.kind === 'call' ? `c_${x.call.id}` : `t_${x.thread.contactId}`)}
           renderItem={renderItem}
-          ItemSeparatorComponent={() => <Divider style={{ marginStart: 72 }} />}
+          ItemSeparatorComponent={() => <Divider style={rtl.margin({ start: 72 })} />}
           contentContainerStyle={{ paddingBottom: tabInset + 24 }}
           refreshControl={<RefreshControl refreshing={inbox.isRefetching} onRefresh={() => void inbox.refetch()} tintColor={c.primary} />}
           ListEmptyComponent={<EmptyState icon={<MessageCircle size={24} color={c.primary} />} title={t('m.inbox.empty')} body={t('m.inbox.emptyBody')} />}

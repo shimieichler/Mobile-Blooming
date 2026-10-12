@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
-import { I18nManager, Platform } from 'react-native';
+import { I18nManager } from 'react-native';
 import en from './en.json';
 import yi from './yi.json';
 
@@ -26,33 +26,29 @@ export async function setupI18n(): Promise<Lang> {
     });
     initialized = true;
   }
-  syncRTL(saved);
+  lockNativeDirection();
   return saved;
 }
 
-/** Returns true when a native reload is needed to apply the new direction. */
-export async function changeLanguage(lng: Lang): Promise<boolean> {
+export async function changeLanguage(lng: Lang): Promise<void> {
   await AsyncStorage.setItem(KEY, lng);
   await i18n.changeLanguage(lng);
-  return syncRTL(lng);
 }
 
 export function isRTLLang(lng: string): boolean {
   return lng === 'yi';
 }
 
-function syncRTL(lng: Lang): boolean {
-  const rtl = isRTLLang(lng);
-  if (Platform.OS === 'web') {
-    if (typeof document !== 'undefined') {
-      document.documentElement.dir = rtl ? 'rtl' : 'ltr';
-      document.documentElement.lang = lng;
-    }
+/**
+ * Layout direction is controlled by the app (see useTheme().isRTL / rtl helpers), not by the
+ * native I18nManager flag: that flag only applies after a full process restart, is unreliable in
+ * Expo Go and absent on web. Keep it pinned to LTR so the native side never mirrors a second time.
+ */
+function lockNativeDirection(): void {
+  if (I18nManager.isRTL) {
+    I18nManager.allowRTL(false);
+    I18nManager.forceRTL(false);
   }
-  if (I18nManager.isRTL === rtl) return false;
-  I18nManager.allowRTL(rtl);
-  I18nManager.forceRTL(rtl);
-  return Platform.OS !== 'web';
 }
 
 export function currentLang(): Lang {

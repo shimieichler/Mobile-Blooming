@@ -21,7 +21,7 @@ type Related = 'any' | 'contact' | 'property';
 export default function TasksScreen() {
   const { t } = useTranslation();
   const tabInset = useTabContentInset();
-  const { c } = useTheme();
+  const { c, rtl } = useTheme();
   const router = useRouter();
   const params = useLocalSearchParams<{ segment?: string }>();
   const tasks = useTasks();
@@ -98,7 +98,7 @@ export default function TasksScreen() {
         right={<IconButton label={t('tasks.newTask')} icon={<Plus size={24} color={c.text} />} onPress={() => router.push('/task/new')} />}
       />
       <View style={{ paddingHorizontal: spacing.lg, gap: 10, paddingBottom: 8 }}>
-        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+        <View style={{ ...rtl.row, gap: 8, alignItems: 'center' }}>
           <Input
             value={query}
             onChangeText={setQuery}
@@ -167,7 +167,7 @@ export default function TasksScreen() {
         onClose={() => setFiltersOpen(false)}
         title={t('m.tasks.filters')}
         footer={
-          <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View style={{ ...rtl.row, gap: 10 }}>
             <Button
               title={t('m.tasks.clearFilters')}
               variant="outline"
@@ -185,7 +185,7 @@ export default function TasksScreen() {
         <T variant="label" muted style={{ marginBottom: 8 }}>
           {t('m.tasks.type')}
         </T>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
+        <View style={{ ...rtl.row, flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
           {TaskType.options.map((ty) => (
             <Pill key={ty} label={t(`enum.taskType.${ty}`)} selected={types.has(ty)} onPress={() => toggle(types, ty, setTypes)} size="sm" />
           ))}
@@ -193,7 +193,7 @@ export default function TasksScreen() {
         <T variant="label" muted style={{ marginBottom: 8 }}>
           {t('m.tasks.priority')}
         </T>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
+        <View style={{ ...rtl.row, flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
           {PriorityBand.options.map((b) => (
             <Pill key={b} label={t(`enum.priority.${b}`)} selected={bands.has(b)} onPress={() => toggle(bands, b, setBands)} size="sm" />
           ))}
@@ -201,7 +201,7 @@ export default function TasksScreen() {
         <T variant="label" muted style={{ marginBottom: 8 }}>
           {t('m.tasks.related')}
         </T>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
+        <View style={{ ...rtl.row, flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
           {(['any', 'contact', 'property'] as Related[]).map((r) => (
             <Pill
               key={r}

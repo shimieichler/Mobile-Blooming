@@ -6,18 +6,16 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { listMockAgents } from '@/src/api/mock/api';
 import { Avatar, Button, T, useToast } from '@/src/components/ui';
-import { useRtlRestart } from '@/src/features/useRtlRestart';
 import { useAuth } from '@/src/store/auth';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { colors, radius, shadow, spacing } from '@/src/theme/tokens';
 
 export default function LoginScreen() {
   const { t } = useTranslation();
-  const { c, lang, font } = useTheme();
+  const { c, lang, font, setLang, rtl } = useTheme();
   const insets = useSafeAreaInsets();
   const { login } = useAuth();
   const toast = useToast();
-  const switchLang = useRtlRestart();
   const agents = useQuery({ queryKey: ['mockAgents'], queryFn: listMockAgents });
   const [selected, setSelected] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -47,17 +45,17 @@ export default function LoginScreen() {
           borderBottomRightRadius: radius.sheet,
         }}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View style={{ ...rtl.row, alignItems: 'center', justifyContent: 'space-between' }}>
           <T variant="label" color="rgba(255,255,255,0.75)">
             {t('login.eyebrow')}
           </T>
-          <View style={{ flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: radius.pill, padding: 3 }}>
+          <View style={{ ...rtl.row, backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: radius.pill, padding: 3 }}>
             {(['en', 'yi'] as const).map((l) => {
               const active = l === lang;
               return (
                 <Pressable
                   key={l}
-                  onPress={() => void switchLang(l)}
+                  onPress={() => void setLang(l)}
                   accessibilityRole="button"
                   accessibilityState={{ selected: active }}
                   style={{
@@ -100,7 +98,7 @@ export default function LoginScreen() {
                 accessibilityState={{ selected: active }}
                 style={({ pressed }) => [
                   {
-                    flexDirection: 'row',
+                    ...rtl.row,
                     alignItems: 'center',
                     gap: 12,
                     padding: 14,

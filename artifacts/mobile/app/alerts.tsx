@@ -24,7 +24,7 @@ export function routeForLink(link: string | null): string | null {
 
 export default function AlertsScreen() {
   const { t } = useTranslation();
-  const { c } = useTheme();
+  const { c, rtl } = useTheme();
   const router = useRouter();
   const toast = useToast();
   const q = useNotifications();
@@ -54,7 +54,7 @@ export default function AlertsScreen() {
           data={q.data}
           keyExtractor={(n) => n.id}
           renderItem={({ item }) => <AlertRow item={item} onPress={() => open(item)} />}
-          ItemSeparatorComponent={() => <Divider style={{ marginStart: 68 }} />}
+          ItemSeparatorComponent={() => <Divider style={rtl.margin({ start: 68 })} />}
           refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} tintColor={c.primary} />}
           contentContainerStyle={{ paddingBottom: 40 }}
           ListEmptyComponent={<EmptyState icon={<Bell size={24} color={c.primary} />} title={t('notifications.empty')} body={t('m.alerts.emptyBody')} />}

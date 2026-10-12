@@ -37,7 +37,7 @@ function ActionButton({ icon, label, onPress, disabled }: { icon: React.ReactNod
 export default function ContactDetailScreen() {
   const { id, tab: tabParam } = useLocalSearchParams<{ id: string; tab?: string }>();
   const { t } = useTranslation();
-  const { c, lang } = useTheme();
+  const { c, lang, rtl } = useTheme();
   const router = useRouter();
   const toast = useToast();
   const insets = useSafeAreaInsets();
@@ -111,7 +111,7 @@ export default function ContactDetailScreen() {
         <T variant="title" style={{ textAlign: 'center' }}>
           {name}
         </T>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'center' }}>
+        <View style={{ ...rtl.row, flexWrap: 'wrap', gap: 6, justifyContent: 'center' }}>
           {contact.roles.map((r) => (
             <Badge key={r} label={t(`enum.contactRole.${r}`)} tone="primary" />
           ))}
@@ -129,7 +129,7 @@ export default function ContactDetailScreen() {
           </T>
         </View>
       ) : null}
-      <View style={{ flexDirection: 'row', paddingHorizontal: spacing.lg, marginBottom: 14 }}>
+      <View style={{ ...rtl.row, paddingHorizontal: spacing.lg, marginBottom: 14 }}>
         <ActionButton icon={<Phone size={22} color={c.primary} />} label={t('contact.call')} disabled={dnc || !contact.phones.length} onPress={() => startCall(contact)} />
         <ActionButton icon={<MessageSquare size={22} color={c.primary} />} label={t('m.contact.sms')} disabled={dnc || !contact.phones.length} onPress={() => router.push(`/contact/${contact.id}/sms`)} />
         <ActionButton icon={<Mail size={22} color={c.primary} />} label={t('m.contact.email')} disabled={dnc || !contact.emails.length} onPress={email} />
@@ -155,7 +155,7 @@ export default function ContactDetailScreen() {
         <KV label={t('common.source')} value={t(`enum.source.${contact.source}`)} />
         <KV label={t('common.assignedAgent')} value={agentName ?? t('common.unassigned')} />
         {contact.tags.length ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
+          <View style={{ ...rtl.row, flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
             {contact.tags.map((tag) => (
               <Badge key={tag} label={tag} />
             ))}
@@ -168,7 +168,7 @@ export default function ContactDetailScreen() {
           <SectionHeader title={t('m.contact.linkedProperties')} style={{ paddingHorizontal: 0 }} />
           {q.data!.properties.map((p) => (
             <Card key={p.id} onPress={() => router.push(`/property/${p.id}`)}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={{ ...rtl.row, alignItems: 'center', gap: 12 }}>
                 <Building2 size={20} color={c.primary} />
                 <View style={{ flex: 1 }}>
                   <T variant="bodyStrong">{p.address.street}</T>
@@ -187,7 +187,7 @@ export default function ContactDetailScreen() {
           <SectionHeader title={t('m.contact.openDeals')} style={{ paddingHorizontal: 0 }} />
           {q.data!.deals.map((d) => (
             <Card key={d.id} onPress={() => void openUrl(`${settings.webUrl}/deals/${d.id}`)}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={{ ...rtl.row, alignItems: 'center', gap: 12 }}>
                 <ExternalLink size={20} color={c.primary} />
                 <View style={{ flex: 1 }}>
                   <T variant="bodyStrong">
@@ -232,7 +232,7 @@ export default function ContactDetailScreen() {
   const profile = (
     <View style={{ paddingHorizontal: spacing.lg, gap: 14, paddingBottom: insets.bottom + 40 }}>
       <Card>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+        <View style={{ ...rtl.row, alignItems: 'center', gap: 8, marginBottom: 8 }}>
           <Sparkles size={16} color={c.primary} />
           <T variant="bodyStrong">{t('m.profile.aiNotes')}</T>
         </View>
@@ -275,7 +275,7 @@ export default function ContactDetailScreen() {
         <T variant="bodyStrong" style={{ marginBottom: 6 }}>
           {t('contact.channels')}
         </T>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+        <View style={{ ...rtl.row, flexWrap: 'wrap', gap: 6 }}>
           {contact.preferences.channels.map((ch) => (
             <Badge key={ch} label={t(`contact.channel.${ch}`)} tone="primary" />
           ))}
@@ -285,7 +285,7 @@ export default function ContactDetailScreen() {
             <T variant="label" muted style={{ marginTop: 12, marginBottom: 6 }}>
               {t('contact.topics')}
             </T>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            <View style={{ ...rtl.row, flexWrap: 'wrap', gap: 6 }}>
               {contact.preferences.topics.map((tp) => (
                 <Badge key={tp} label={t(`enum.topic.${tp}`, { defaultValue: tp })} />
               ))}

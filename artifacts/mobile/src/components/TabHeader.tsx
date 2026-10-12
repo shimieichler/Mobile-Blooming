@@ -19,7 +19,7 @@ export function greetingKey(d = new Date()) {
 
 export function TabHeader({ title, subtitle, greeting, right }: { title?: string; subtitle?: string; greeting?: boolean; right?: React.ReactNode }) {
   const { t } = useTranslation();
-  const { c } = useTheme();
+  const { c, rtl } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user } = useMe();
@@ -28,7 +28,7 @@ export function TabHeader({ title, subtitle, greeting, right }: { title?: string
 
   return (
     <View style={{ paddingTop: insets.top + 8, paddingHorizontal: spacing.lg, paddingBottom: 10, backgroundColor: c.bg }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <View style={{ ...rtl.row, alignItems: 'center', gap: 8 }}>
         <View style={{ flex: 1 }}>
           {greeting ? (
             <>

@@ -158,7 +158,7 @@ function CallLogSheet({
   startedLabel: string;
 }) {
   const { t } = useTranslation();
-  const { c, font } = useTheme();
+  const { c, font, rtl } = useTheme();
   const estimated = Math.max(1, Math.round((Date.now() - pending.startedAt) / 60000));
   const [outcome, setOutcome] = useState<Outcome>('reached');
   const [minutes, setMinutes] = useState(String(estimated));
@@ -178,7 +178,7 @@ function CallLogSheet({
       onClose={onSkip}
       title={t('m.call.logTitle')}
       footer={
-        <View style={{ flexDirection: 'row', gap: 10 }}>
+        <View style={{ ...rtl.row, gap: 10 }}>
           <Button title={t('m.call.skip')} variant="outline" onPress={onSkip} style={{ flex: 1 }} />
           <Button
             title={t('m.call.save')}
@@ -195,7 +195,7 @@ function CallLogSheet({
       <T variant="label" muted style={{ marginBottom: 8 }}>
         {t('m.call.outcome')}
       </T>
-      <View style={{ flexDirection: 'row', gap: 8, marginBottom: 16 }}>
+      <View style={{ ...rtl.row, gap: 8, marginBottom: 16 }}>
         {outcomes.map((o) => {
           const active = o === outcome;
           return (
@@ -237,7 +237,7 @@ function CallLogSheet({
       </T>
       <Input value={note} onChangeText={setNote} multiline placeholder={t('m.call.notePlaceholder')} containerStyle={{ marginBottom: 16 }} />
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+      <View style={{ ...rtl.row, alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
         <T variant="body">{t('m.call.createFollowUp')}</T>
         <Switch value={createFollowUp} onValueChange={setCreateFollowUp} trackColor={{ true: c.primary }} thumbColor="#fff" />
       </View>

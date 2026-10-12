@@ -11,7 +11,7 @@ import { IconButton, T } from './ui';
 /** Header for pushed/modal screens: back (mirrored) or close, title, optional right slot. */
 export function ScreenHeader({ title, subtitle, right, close, onBack, transparent }: { title?: string; subtitle?: string; right?: React.ReactNode; close?: boolean; onBack?: () => void; transparent?: boolean }) {
   const { t } = useTranslation();
-  const { c, mirror } = useTheme();
+  const { c, mirror, rtl } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const back = () => {
@@ -20,7 +20,7 @@ export function ScreenHeader({ title, subtitle, right, close, onBack, transparen
     else router.replace('/(tabs)');
   };
   return (
-    <View style={{ paddingTop: (close ? 8 : insets.top) + 4, paddingHorizontal: spacing.md, paddingBottom: 8, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: transparent ? 'transparent' : c.bg }}>
+    <View style={{ paddingTop: (close ? 8 : insets.top) + 4, paddingHorizontal: spacing.md, paddingBottom: 8, ...rtl.row, alignItems: 'center', gap: 6, backgroundColor: transparent ? 'transparent' : c.bg }}>
       <IconButton label={t('m.common.back')} icon={close ? <X size={22} color={c.text} /> : <ChevronLeft size={26} color={c.text} style={mirror} />} onPress={back} variant={transparent ? 'soft' : 'ghost'} />
       <View style={{ flex: 1 }}>
         {title ? (

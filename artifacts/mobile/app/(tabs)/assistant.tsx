@@ -20,7 +20,7 @@ const newId = () => `am_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`
 export default function AssistantScreen() {
   const { t } = useTranslation();
   const tabInset = useTabContentInset();
-  const { c, font } = useTheme();
+  const { c, font, rtl, mirror } = useTheme();
   const router = useRouter();
   const toast = useToast();
   const insets = useSafeAreaInsets();
@@ -88,8 +88,8 @@ export default function AssistantScreen() {
   const renderItem = ({ item }: { item: AssistantMessage }) => {
     if (item.role === 'user') {
       return (
-        <View style={{ alignItems: 'flex-end', paddingHorizontal: spacing.lg, marginBottom: 10 }}>
-          <View style={{ maxWidth: '82%', backgroundColor: c.primary, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 20, borderBottomEndRadius: 6 }}>
+        <View style={{ alignItems: rtl.alignEnd, paddingHorizontal: spacing.lg, marginBottom: 10 }}>
+          <View style={{ maxWidth: '82%', backgroundColor: c.primary, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 20, ...rtl.radius({ bottomEnd: 6 }) }}>
             <T color={c.onPrimary}>{item.text}</T>
           </View>
         </View>
@@ -99,21 +99,21 @@ export default function AssistantScreen() {
     const text = item.text === '__NOTICE__' ? t('ai.notice') : item.text;
     return (
       <View style={{ paddingHorizontal: spacing.lg, marginBottom: 10, gap: 8 }}>
-        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
+        <View style={{ ...rtl.row, gap: 8, alignItems: 'flex-end' }}>
           <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: c.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
             <Sparkles size={15} color={c.primary} />
           </View>
-          <View style={[{ flex: 1, maxWidth: '85%', backgroundColor: c.card, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 20, borderBottomStartRadius: 6 }, shadow.raised]}>
+          <View style={[{ flex: 1, maxWidth: '85%', backgroundColor: c.card, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 20, ...rtl.radius({ bottomStart: 6 }) }, shadow.raised]}>
             <T>{text}</T>
           </View>
         </View>
         {res?.type === 'records' && res.records.length ? (
-          <View style={{ marginStart: 36, gap: 6 }}>
+          <View style={{ ...rtl.margin({ start: 36 }), gap: 6 }}>
             {res.records.map((r) => (
               <Pressable
                 key={`${r.kind}_${r.id}`}
                 onPress={() => openRecord(r)}
-                style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.card, borderRadius: radius.card, padding: 12, opacity: pressed ? 0.8 : 1 }, shadow.raised]}
+                style={({ pressed }) => [{ ...rtl.row, alignItems: 'center', gap: 10, backgroundColor: c.card, borderRadius: radius.card, padding: 12, opacity: pressed ? 0.8 : 1 }, shadow.raised]}
               >
                 {r.kind === 'contact' ? <User size={18} color={c.primary} /> : r.kind === 'property' ? <Building2 size={18} color={c.primary} /> : <CheckSquare size={18} color={c.primary} />}
                 <View style={{ flex: 1 }}>
@@ -129,7 +129,7 @@ export default function AssistantScreen() {
           </View>
         ) : null}
         {res?.type === 'proposal' ? (
-          <Card style={{ marginStart: 36, borderWidth: 1, borderColor: c.primarySoft }}>
+          <Card style={{ ...rtl.margin({ start: 36 }), borderWidth: 1, borderColor: c.primarySoft }}>
             <T variant="label" color={c.primary} style={{ marginBottom: 6 }}>
               {t('m.assistant.proposal')}
             </T>
@@ -137,7 +137,7 @@ export default function AssistantScreen() {
             <T variant="small" muted style={{ marginTop: 4 }}>
               {res.proposal.description}
             </T>
-            <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+            <View style={{ ...rtl.row, gap: 8, marginTop: 12 }}>
               {res.proposal.applied ? (
                 <T variant="small" color={c.success} style={font('600')}>
                   {t('m.assistant.applied')}
@@ -192,7 +192,7 @@ export default function AssistantScreen() {
             messages.length === 0 ? (
               <View style={{ paddingHorizontal: spacing.lg, gap: 12 }}>
                 <Card>
-                  <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', marginBottom: 8 }}>
+                  <View style={{ ...rtl.row, gap: 10, alignItems: 'center', marginBottom: 8 }}>
                     <Sparkles size={18} color={c.primary} />
                     <T variant="bodyStrong">{t('ai.title')}</T>
                   </View>
@@ -217,7 +217,7 @@ export default function AssistantScreen() {
           }
           ListFooterComponent={
             ask.isPending ? (
-              <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', paddingHorizontal: spacing.lg + 36, paddingVertical: 6 }}>
+              <View style={{ ...rtl.row, gap: 8, alignItems: 'center', paddingHorizontal: spacing.lg + 36, paddingVertical: 6 }}>
                 <ActivityIndicator size="small" color={c.primary} />
                 <T variant="small" muted>
                   {t('m.assistant.thinking')}
@@ -226,7 +226,7 @@ export default function AssistantScreen() {
             ) : null
           }
         />
-        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end', paddingHorizontal: spacing.lg, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 8) + (tabInset ? tabInset - insets.bottom : 0), borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.bg }}>
+        <View style={{ ...rtl.row, gap: 8, alignItems: 'flex-end', paddingHorizontal: spacing.lg, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 8) + (tabInset ? tabInset - insets.bottom : 0), borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.bg }}>
           <Input
             value={draft}
             onChangeText={setDraft}
@@ -236,7 +236,7 @@ export default function AssistantScreen() {
             onSubmitEditing={() => send(draft)}
             blurOnSubmit
           />
-          <IconButton label={t('common.send')} icon={<Send size={20} color={c.onPrimary} />} variant="primary" onPress={() => send(draft)} disabled={!draft.trim() || ask.isPending} />
+          <IconButton label={t('common.send')} icon={<Send size={20} color={c.onPrimary} style={mirror} />} variant="primary" onPress={() => send(draft)} disabled={!draft.trim() || ask.isPending} />
         </View>
       </KeyboardAvoidingView>
     </Screen>

@@ -1,8 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { I18nManager, Platform, useColorScheme, type TextStyle } from 'react-native';
+import { useColorScheme, type TextStyle, type ViewStyle } from 'react-native';
 import { changeLanguage, isRTLLang, type Lang } from '@/src/i18n';
+import { createRtl, type Rtl } from './rtl';
 import { darkPalette, lightPalette, type Palette } from './tokens';
 
 export type ThemePref = 'system' | 'light' | 'dark';
@@ -16,13 +17,14 @@ type ThemeContextValue = {
   isRTL: boolean;
   themePref: ThemePref;
   setThemePref: (p: ThemePref) => Promise<void>;
-  /** Returns true if the app must be restarted to apply layout direction. */
-  setLang: (l: Lang) => Promise<boolean>;
+  setLang: (l: Lang) => Promise<void>;
   font: (weight?: FontWeight) => TextStyle;
   /** Small uppercase label style (English) / plain (Yiddish). */
   label: TextStyle;
-  /** Mirror transform for directional icons. */
-  mirror: { transform: { scaleX: number }[] };
+  /** Mirror transform for directional icons (chevrons, arrows, send). */
+  mirror: ViewStyle;
+  /** Direction-aware style helpers; use instead of physical left/right or native start/end. */
+  rtl: Rtl;
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -46,8 +48,8 @@ export function ThemeProvider({ children, initialTheme }: { children: React.Reac
   const [themePref, setThemePrefState] = useState<ThemePref>(initialTheme);
   const lang: Lang = i18n.language === 'yi' ? 'yi' : 'en';
 
-  // Native layout direction only changes after a reload; mirror the i18n choice on web.
-  const isRTL = Platform.OS === 'web' ? isRTLLang(lang) : I18nManager.isRTL;
+  // App-controlled direction: follows the language instantly on every platform.
+  const isRTL = isRTLLang(lang);
 
   const setThemePref = useCallback(async (p: ThemePref) => {
     setThemePrefState(p);
@@ -75,6 +77,7 @@ export function ThemeProvider({ children, initialTheme }: { children: React.Reac
       font,
       label,
       mirror: { transform: [{ scaleX: isRTL ? -1 : 1 }] },
+      rtl: createRtl(isRTL),
     };
   }, [themePref, scheme, lang, isRTL, setThemePref, setLang]);
 

@@ -2,12 +2,12 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { AlertCircle, Check, CheckCheck, MessageSquareText, Phone, Send } from 'lucide-react-native';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, FlatList, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DayHeader } from '@/src/components/domain';
 import { ScreenHeader } from '@/src/components/ScreenHeader';
-import { EmptyState, IconButton, Input, ListSkeleton, Pill, Screen, T } from '@/src/components/ui';
+import { EmptyState, HScroll, IconButton, Input, ListSkeleton, Pill, Screen, T } from '@/src/components/ui';
 import { useCalls } from '@/src/features/calls';
 import { useCommunications, useContact, useSmsMutations } from '@/src/features/hooks';
 import { dayKey, time } from '@/src/i18n/format';
@@ -20,7 +20,7 @@ type Row = { kind: 'day'; key: string; at: string } | { kind: 'msg'; key: string
 export default function SmsThreadScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useTranslation();
-  const { c, lang, font } = useTheme();
+  const { c, lang, font, rtl, mirror } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { startCall } = useCalls();
@@ -67,7 +67,7 @@ export default function SmsThreadScreen() {
     const m = item.msg;
     const out = m.direction === 'out';
     return (
-      <View style={{ alignItems: out ? 'flex-end' : 'flex-start', paddingHorizontal: spacing.lg, marginVertical: 3 }}>
+      <View style={{ alignItems: out ? rtl.alignEnd : rtl.alignStart, paddingHorizontal: spacing.lg, marginVertical: 3 }}>
         <Pressable
           onPress={m.status === 'failed' ? () => retry.mutate(m) : undefined}
           style={{
@@ -76,14 +76,13 @@ export default function SmsThreadScreen() {
             paddingVertical: 9,
             borderRadius: 20,
             backgroundColor: out ? (m.status === 'failed' ? c.dangerSoft : c.primary) : c.card,
-            borderBottomEndRadius: out ? 6 : 20,
-            borderBottomStartRadius: out ? 20 : 6,
+            ...rtl.radius({ bottomEnd: out ? 6 : 20, bottomStart: out ? 20 : 6 }),
             borderWidth: out ? 0 : 1,
             borderColor: c.border,
           }}
         >
           <T color={out ? (m.status === 'failed' ? c.danger : c.onPrimary) : c.text}>{m.body}</T>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, justifyContent: 'flex-end', marginTop: 3 }}>
+          <View style={{ ...rtl.row, alignItems: 'center', gap: 4, justifyContent: 'flex-end', marginTop: 3 }}>
             <T variant="caption" color={out ? (m.status === 'failed' ? c.danger : 'rgba(255,255,255,0.75)') : c.textMuted}>
               {time(m.at, lang)}
             </T>
@@ -144,14 +143,14 @@ export default function SmsThreadScreen() {
           </View>
         ) : (
           <View style={{ borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.bg, paddingBottom: Math.max(insets.bottom, 8) }}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: 8, paddingVertical: 8 }} keyboardShouldPersistTaps="handled">
+            <HScroll contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: 8, paddingVertical: 8 }} keyboardShouldPersistTaps="handled">
               {templates.map((k) => (
                 <Pill key={k} label={t(k, { name: contact?.firstName ?? '' })} size="sm" onPress={() => setDraft(t(k, { name: contact?.firstName ?? '' }))} />
               ))}
-            </ScrollView>
-            <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end', paddingHorizontal: spacing.lg }}>
+            </HScroll>
+            <View style={{ ...rtl.row, gap: 8, alignItems: 'flex-end', paddingHorizontal: spacing.lg }}>
               <Input value={draft} onChangeText={setDraft} placeholder={t('m.sms.placeholder')} multiline containerStyle={{ flex: 1, maxHeight: 120 }} />
-              <IconButton label={t('m.sms.send')} icon={<Send size={20} color={c.onPrimary} />} variant="primary" disabled={!canSend} onPress={() => doSend(draft)} />
+              <IconButton label={t('m.sms.send')} icon={<Send size={20} color={c.onPrimary} style={mirror} />} variant="primary" disabled={!canSend} onPress={() => doSend(draft)} />
             </View>
           </View>
         )}

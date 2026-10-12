@@ -26,7 +26,7 @@ function pick<K extends keyof Property['verifiedData']>(p: Property, k: K): { va
 export default function PropertySheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useTranslation();
-  const { c, lang } = useTheme();
+  const { c, lang, rtl } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -82,7 +82,7 @@ export default function PropertySheet() {
               ))}
             </ScrollView>
             {p.photos.length > 1 ? (
-              <View style={{ position: 'absolute', bottom: 10, alignSelf: 'center', flexDirection: 'row', gap: 5 }}>
+              <View style={{ position: 'absolute', bottom: 10, alignSelf: 'center', ...rtl.row, gap: 5 }}>
                 {p.photos.map((_, i) => (
                   <View key={i} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: i === photoIdx ? '#fff' : 'rgba(255,255,255,0.5)' }} />
                 ))}
@@ -100,19 +100,19 @@ export default function PropertySheet() {
 
         <View style={{ padding: spacing.lg, gap: 14 }}>
           <View style={{ gap: 6 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <View style={{ ...rtl.row, alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <Badge label={t(`enum.propertyStatus.${p.status}`)} tone={p.status === 'active' ? 'success' : p.status === 'pending' ? 'warning' : 'neutral'} />
               <Badge label={t(`stages.${p.stage}`, { defaultValue: p.stage })} />
               {p.mlsNumber ? <Badge label={`${t('m.property.mls')} ${p.mlsNumber}`} /> : null}
               {!mine ? <Badge label={t('m.property.notMine')} tone="info" /> : null}
             </View>
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+            <View style={{ ...rtl.row, alignItems: 'baseline', gap: 6 }}>
               <T variant="display" tabular>
                 {money(price.value)}
               </T>
               <Verified on={price.verified} />
             </View>
-            <Pressable onPress={() => void openUrl(mapsUrl(fullAddress))} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Pressable onPress={() => void openUrl(mapsUrl(fullAddress))} style={{ ...rtl.row, alignItems: 'center', gap: 6 }}>
               <MapPin size={14} color={c.primary} />
               <T variant="small" color={c.primary}>
                 {fullAddress}
@@ -129,14 +129,14 @@ export default function PropertySheet() {
           ) : null}
 
           <Card>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-around', paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: c.border, marginBottom: 6 }}>
+            <View style={{ ...rtl.row, justifyContent: 'space-around', paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: c.border, marginBottom: 6 }}>
               {[
                 [t('m.property.beds'), beds],
                 [t('m.property.baths'), baths],
                 [t('m.property.sqft'), { value: sqft.value != null ? number(sqft.value as number) : null, verified: sqft.verified }],
               ].map(([label, v], i) => (
                 <View key={i} style={{ alignItems: 'center' }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <View style={{ ...rtl.row, alignItems: 'center', gap: 4 }}>
                     <T variant="heading" tabular>
                       {(v as { value: unknown }).value != null ? String((v as { value: unknown }).value) : '—'}
                     </T>
@@ -152,7 +152,7 @@ export default function PropertySheet() {
             <KV label={t('m.property.yearBuilt')} value={year.value != null ? String(year.value) : null} trailing={<Verified on={year.verified} />} />
             <KV label={t('m.property.lotSize')} value={lot.value ?? null} trailing={<Verified on={lot.verified} />} />
             <KV label={t('m.property.taxes')} value={taxes.value != null ? money(taxes.value) : null} trailing={<Verified on={taxes.verified} />} />
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
+            <View style={{ ...rtl.row, alignItems: 'center', gap: 6, marginTop: 8 }}>
               <BadgeCheck size={14} color={c.success} />
               <T variant="caption" muted>
                 {t('m.property.verified')}
@@ -165,7 +165,7 @@ export default function PropertySheet() {
           <SectionHeader title={t('m.property.people')} style={{ paddingHorizontal: 0 }} />
           {owner ? (
             <Card onPress={() => router.push(`/contact/${owner.id}`)}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={{ ...rtl.row, alignItems: 'center', gap: 12 }}>
                 <Avatar name={`${owner.firstName} ${owner.lastName}`} size={40} />
                 <View style={{ flex: 1 }}>
                   <T variant="bodyStrong">
@@ -184,7 +184,7 @@ export default function PropertySheet() {
           )}
           {tenants.map((tn) => (
             <Card key={tn.id} onPress={() => router.push(`/contact/${tn.id}`)}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={{ ...rtl.row, alignItems: 'center', gap: 12 }}>
                 <Avatar name={`${tn.firstName} ${tn.lastName}`} size={40} />
                 <View style={{ flex: 1 }}>
                   <T variant="bodyStrong">
@@ -204,7 +204,7 @@ export default function PropertySheet() {
               <SectionHeader title={t('m.property.deals')} style={{ paddingHorizontal: 0 }} />
               {deals.map((d) => (
                 <Card key={d.id} onPress={() => void openUrl(`${settings.webUrl}/deals/${d.id}`)}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <View style={{ ...rtl.row, alignItems: 'center', gap: 12 }}>
                     <View style={{ flex: 1 }}>
                       <T variant="bodyStrong">
                         {t(`enum.dealType.${d.type}`)} · {money(d.price)}

@@ -17,6 +17,7 @@ import {
   TextInput,
   View,
   type PressableProps,
+  type ScrollViewProps,
   type StyleProp,
   type TextInputProps,
   type TextProps,
@@ -39,7 +40,7 @@ export function T({
   tabular,
   ...rest
 }: TextProps & { variant?: TextVariant; color?: string; muted?: boolean; tabular?: boolean }) {
-  const { c, font, label, isRTL } = useTheme();
+  const { c, font, label, rtl } = useTheme();
   const base: TextStyle = useMemo(() => {
     switch (variant) {
       case 'display':
@@ -65,7 +66,7 @@ export function T({
       {...rest}
       style={[
         base,
-        { color: color ?? (muted ? c.textMuted : c.text), textAlign: isRTL ? 'right' : 'left', writingDirection: isRTL ? 'rtl' : 'ltr' },
+        { color: color ?? (muted ? c.textMuted : c.text), ...rtl.text },
         tabular ? { fontVariant: ['tabular-nums'] } : null,
         style,
       ]}
@@ -104,7 +105,7 @@ export function Button({
   haptic?: boolean;
   accessibilityLabel?: string;
 }) {
-  const { c, font } = useTheme();
+  const { c, font, rtl } = useTheme();
   const h = size === 'sm' ? 36 : size === 'lg' ? 52 : 44;
   const px = size === 'sm' ? 14 : size === 'lg' ? 24 : 18;
   const fs = size === 'sm' ? 13 : size === 'lg' ? 16 : 15;
@@ -143,13 +144,13 @@ export function Button({
           backgroundColor: palette.bg,
           borderWidth: variant === 'outline' ? 1 : 0,
           borderColor: palette.border,
-          flexDirection: 'row',
+          ...rtl.row,
           alignItems: 'center',
           justifyContent: 'center',
           gap: 8,
           opacity: isDisabled ? 0.5 : 1,
           transform: [{ scale: pressed ? 0.98 : 1 }],
-          alignSelf: fullWidth ? 'stretch' : 'flex-start',
+          alignSelf: fullWidth ? 'stretch' : rtl.alignStart,
         },
         palette.shadow && !pressed ? palette.shadow : null,
         variant === 'primary' || variant === 'destructive'
@@ -186,7 +187,7 @@ export function IconButton({
   variant?: 'ghost' | 'soft' | 'primary';
   disabled?: boolean;
 }) {
-  const { c } = useTheme();
+  const { c, rtl } = useTheme();
   const toast = useToast();
   const bg = variant === 'soft' ? c.primarySoft : variant === 'primary' ? c.primary : 'transparent';
   return (
@@ -218,7 +219,7 @@ export function IconButton({
           style={{
             position: 'absolute',
             top: 4,
-            end: 2,
+            ...rtl.position({ end: 2 }),
             minWidth: 18,
             height: 18,
             paddingHorizontal: 5,
@@ -257,7 +258,7 @@ export function Pill({
   size?: 'sm' | 'md';
   style?: StyleProp<ViewStyle>;
 }) {
-  const { c, font } = useTheme();
+  const { c, font, rtl } = useTheme();
   const h = size === 'sm' ? 28 : 36;
   const bg = selected ? (tone === 'danger' ? c.danger : c.primary) : c.card;
   const fg = selected ? (tone === 'danger' ? '#fff' : c.onPrimary) : c.text;
@@ -275,7 +276,7 @@ export function Pill({
           backgroundColor: bg,
           borderWidth: 1,
           borderColor: selected ? 'transparent' : c.border,
-          flexDirection: 'row',
+          ...rtl.row,
           alignItems: 'center',
           gap: 6,
           transform: [{ scale: pressed ? 0.97 : 1 }],
@@ -320,7 +321,7 @@ export function Badge({
   style?: StyleProp<ViewStyle>;
   solid?: boolean;
 }) {
-  const { c, font } = useTheme();
+  const { c, font, rtl } = useTheme();
   const map: Record<Tone, { bg: string; fg: string }> = {
     primary: { bg: solid ? c.primary : c.primarySoft, fg: solid ? c.onPrimary : c.isDark ? c.primary : c.primaryPressed },
     success: { bg: c.successSoft, fg: c.success },
@@ -334,14 +335,14 @@ export function Badge({
     <View
       style={[
         {
-          flexDirection: 'row',
+          ...rtl.row,
           alignItems: 'center',
           gap: 5,
           paddingHorizontal: 9,
           height: 22,
           borderRadius: radius.pill,
           backgroundColor: bg,
-          alignSelf: 'flex-start',
+          alignSelf: rtl.alignStart,
         },
         style,
       ]}
@@ -399,12 +400,12 @@ export function Input({
   multiline,
   ...props
 }: TextInputProps & { leading?: React.ReactNode; onClear?: () => void; containerStyle?: StyleProp<ViewStyle> }) {
-  const { c, font, isRTL } = useTheme();
+  const { c, font, rtl } = useTheme();
   return (
     <View
       style={[
         {
-          flexDirection: 'row',
+          ...rtl.row,
           alignItems: multiline ? 'flex-start' : 'center',
           minHeight: 44,
           paddingHorizontal: 14,
@@ -430,7 +431,7 @@ export function Input({
             color: c.text,
             fontSize: 15,
             paddingVertical: 0,
-            textAlign: isRTL ? 'right' : 'left',
+            ...rtl.text,
             ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : {}),
           },
           multiline ? { minHeight: 60, textAlignVertical: 'top' } : null,
@@ -458,16 +459,16 @@ export function SegmentedControl<TValue extends string>({
   onChange: (v: TValue) => void;
   scrollable?: boolean;
 }) {
-  const { c, font } = useTheme();
+  const { c, font, rtl } = useTheme();
   const content = (
     <View
       style={{
-        flexDirection: 'row',
+        ...rtl.row,
         backgroundColor: c.neutralSoft,
         borderRadius: radius.pill,
         padding: 3,
         gap: 2,
-        alignSelf: scrollable ? 'flex-start' : 'stretch',
+        alignSelf: scrollable ? rtl.alignStart : 'stretch',
       }}
     >
       {options.map((o) => {
@@ -486,7 +487,7 @@ export function SegmentedControl<TValue extends string>({
                 borderRadius: radius.pill,
                 alignItems: 'center',
                 justifyContent: 'center',
-                flexDirection: 'row',
+                ...rtl.row,
                 gap: 5,
                 backgroundColor: active ? c.card : 'transparent',
               },
@@ -520,9 +521,7 @@ export function SegmentedControl<TValue extends string>({
   );
   if (scrollable) {
     return (
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: spacing.lg }}>
-        {content}
-      </ScrollView>
+      <HScroll contentContainerStyle={{ paddingHorizontal: spacing.lg }}>{content}</HScroll>
     );
   }
   return content;
@@ -617,13 +616,13 @@ export function SheetOption({
   tone?: 'danger';
   selected?: boolean;
 }) {
-  const { c } = useTheme();
+  const { c, rtl } = useTheme();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       style={({ pressed }) => ({
-        flexDirection: 'row',
+        ...rtl.row,
         alignItems: 'center',
         gap: 12,
         minHeight: 52,
@@ -751,9 +750,9 @@ export function Avatar({ name, size = 40 }: { name: string; size?: number }) {
 
 // ---------- KV row / Section header / Divider ----------
 export function KV({ label, value, onPress, trailing }: { label: string; value?: string | null; onPress?: () => void; trailing?: React.ReactNode }) {
-  const { c } = useTheme();
+  const { c, rtl } = useTheme();
   const inner = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 12 }}>
+    <View style={{ ...rtl.row, alignItems: 'center', paddingVertical: 10, gap: 12 }}>
       <T variant="small" muted style={{ width: 110 }}>
         {label}
       </T>
@@ -768,10 +767,11 @@ export function KV({ label, value, onPress, trailing }: { label: string; value?:
 }
 
 export function SectionHeader({ title, action, style }: { title: string; action?: React.ReactNode; style?: StyleProp<ViewStyle> }) {
+  const { rtl } = useTheme();
   return (
     <View
       style={[
-        { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, marginTop: spacing.xl, marginBottom: spacing.sm },
+        { ...rtl.row, alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, marginTop: spacing.xl, marginBottom: spacing.sm },
         style,
       ]}
     >
@@ -788,8 +788,25 @@ export function Divider({ style }: { style?: StyleProp<ViewStyle> }) {
   return <View style={[{ height: StyleSheet.hairlineWidth, backgroundColor: c.border }, style]} />;
 }
 
+/** Horizontal row that reads in the language's direction. Use instead of ...rtl.row. */
 export function Row({ children, style, gap = 8 }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; gap?: number }) {
-  return <View style={[{ flexDirection: 'row', alignItems: 'center', gap }, style]}>{children}</View>;
+  const { rtl } = useTheme();
+  return <View style={[rtl.row, { alignItems: 'center', gap }, style]}>{children}</View>;
+}
+
+/**
+ * Horizontal scroller that starts at the leading edge in both directions.
+ * In RTL the ScrollView is flipped with scaleX(-1) and each child flipped back, which is the
+ * only approach that scrolls from the right on iOS, Android and web without the native RTL flag.
+ */
+export function HScroll({ children, contentContainerStyle, style, ...rest }: ScrollViewProps) {
+  const { isRTL } = useTheme();
+  const flip = isRTL ? { transform: [{ scaleX: -1 }] } : null;
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} {...rest} style={[style, flip]} contentContainerStyle={contentContainerStyle}>
+      {isRTL ? React.Children.map(children, (child, i) => (child ? <View key={i} style={flip}>{child}</View> : null)) : children}
+    </ScrollView>
+  );
 }
 
 // ---------- Toast ----------
@@ -814,7 +831,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 }
 
 function ToastHost({ items }: { items: ToastItem[] }) {
-  const { c, font } = useTheme();
+  const { c, font, rtl } = useTheme();
   const insets = useSafeAreaInsets();
   if (!items.length) return null;
   return (
@@ -824,7 +841,7 @@ function ToastHost({ items }: { items: ToastItem[] }) {
           key={t.id}
           style={[
             {
-              flexDirection: 'row',
+              ...rtl.row,
               alignItems: 'center',
               gap: 12,
               backgroundColor: t.kind === 'error' ? c.danger : c.tooltip,

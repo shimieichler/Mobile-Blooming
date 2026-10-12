@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { TaskCard } from '@/src/components/domain';
 import { TabHeader } from '@/src/components/TabHeader';
-import { Card, EmptyState, ErrorState, ListSkeleton, Row, Screen, SectionHeader, T } from '@/src/components/ui';
+import { Card, EmptyState, ErrorState, HScroll, ListSkeleton, Row, Screen, SectionHeader, T } from '@/src/components/ui';
 import { useCalls } from '@/src/features/calls';
 import { useContacts, useDirectory, useInbox, useTasks } from '@/src/features/hooks';
 import { useTaskActions } from '@/src/features/useTaskActions';
@@ -17,19 +17,18 @@ import { effectiveStatus, isDueToday, isOverdue, sortTasks } from '@/src/utils/p
 import { useTabContentInset } from '@/src/features/tabBar';
 
 function Kpi({ label, value, tone, onPress, icon }: { label: string; value: number; tone?: 'danger'; onPress: () => void; icon: React.ReactNode }) {
-  const { c } = useTheme();
+  const { c, rtl } = useTheme();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       style={({ pressed }) => [
         {
-          flexDirection: 'row',
+          ...rtl.row,
           alignItems: 'center',
           gap: 10,
           paddingVertical: 10,
-          paddingStart: 12,
-          paddingEnd: 16,
+          ...rtl.padding({ start: 12, end: 16 }),
           borderRadius: radius.pill,
           backgroundColor: c.card,
           borderWidth: c.isDark ? 1 : 0,
@@ -111,12 +110,12 @@ export default function TodayScreen() {
           contentContainerStyle={{ paddingBottom: tabInset + 24 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.primary} />}
         >
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: 10, paddingVertical: 6 }}>
+          <HScroll contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: 10, paddingVertical: 6 }}>
             <Kpi label={t('dashboard.kpi.overdue')} value={overdueCount} tone="danger" icon={<AlertTriangle size={16} color={c.danger} />} onPress={() => router.push({ pathname: '/(tabs)/tasks', params: { segment: 'overdue' } })} />
             <Kpi label={t('dashboard.kpi.today')} value={todayCount} icon={<CalendarClock size={16} color={c.primary} />} onPress={() => router.push({ pathname: '/(tabs)/tasks', params: { segment: 'today' } })} />
             <Kpi label={t('dashboard.kpi.leads')} value={newLeads} icon={<UserPlus size={16} color={c.primary} />} onPress={() => router.push({ pathname: '/(tabs)/contacts', params: { role: 'lead' } })} />
             <Kpi label={t('m.contact.openDeals')} value={openDeals} icon={<Sparkles size={16} color={c.primary} />} onPress={() => router.push('/(tabs)/contacts')} />
-          </ScrollView>
+          </HScroll>
 
           <SectionHeader title={t('dashboard.priorities')} />
           {top.length === 0 ? (

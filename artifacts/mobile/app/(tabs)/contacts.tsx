@@ -2,10 +2,10 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ArrowUpDown, CheckSquare, MessageSquare, Phone, Search, Users } from 'lucide-react-native';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, RefreshControl, ScrollView, View } from 'react-native';
+import { FlatList, RefreshControl, View } from 'react-native';
 import { ContactRow } from '@/src/components/domain';
 import { TabHeader } from '@/src/components/TabHeader';
-import { Divider, EmptyState, ErrorState, IconButton, Input, ListSkeleton, Pill, Screen, Sheet, SheetOption, T } from '@/src/components/ui';
+import { Divider, EmptyState, ErrorState, HScroll, IconButton, Input, ListSkeleton, Pill, Screen, Sheet, SheetOption, T } from '@/src/components/ui';
 import { useCalls } from '@/src/features/calls';
 import { useContacts } from '@/src/features/hooks';
 import { useDebounced } from '@/src/features/useDebounced';
@@ -20,7 +20,7 @@ type Sort = 'last' | 'name';
 export default function ContactsScreen() {
   const { t } = useTranslation();
   const tabInset = useTabContentInset();
-  const { c } = useTheme();
+  const { c, rtl } = useTheme();
   const router = useRouter();
   const params = useLocalSearchParams<{ role?: string }>();
   const { startCall } = useCalls();
@@ -76,12 +76,12 @@ export default function ContactsScreen() {
           autoCorrect={false}
         />
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: 8, paddingVertical: 8 }}>
+      <HScroll contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: 8, paddingVertical: 8 }}>
         <Pill label={t('common.all')} selected={role === 'all'} onPress={() => setRole('all')} />
         {ContactRole.options.map((r) => (
           <Pill key={r} label={t(`enum.contactRole.${r}`)} selected={role === r} onPress={() => setRole(r)} />
         ))}
-      </ScrollView>
+      </HScroll>
 
       {contacts.isLoading ? (
         <ListSkeleton />
@@ -91,7 +91,7 @@ export default function ContactsScreen() {
         <FlatList
           data={list}
           keyExtractor={(x) => x.id}
-          ItemSeparatorComponent={() => <Divider style={{ marginStart: 72 }} />}
+          ItemSeparatorComponent={() => <Divider style={rtl.margin({ start: 72 })} />}
           renderItem={({ item }) => <ContactRow contact={item} onPress={() => router.push(`/contact/${item.id}`)} onLongPress={() => setQuick(item)} />}
           contentContainerStyle={{ paddingBottom: tabInset + 24 }}
           keyboardShouldPersistTaps="handled"

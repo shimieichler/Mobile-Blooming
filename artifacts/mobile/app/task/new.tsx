@@ -30,7 +30,7 @@ function dueFor(preset: DuePreset): Date {
 
 export default function NewTaskScreen() {
   const { t } = useTranslation();
-  const { c, lang } = useTheme();
+  const { c, lang, rtl } = useTheme();
   const router = useRouter();
   const toast = useToast();
   const insets = useSafeAreaInsets();
@@ -65,7 +65,7 @@ export default function NewTaskScreen() {
   };
 
   const Picker = ({ label, value, onPress }: { label: string; value?: string | null; onPress: () => void }) => (
-    <Pressable onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: 14, borderRadius: radius.card, backgroundColor: c.card, borderWidth: 1, borderColor: c.border }}>
+    <Pressable onPress={onPress} style={{ ...rtl.row, alignItems: 'center', minHeight: 48, paddingHorizontal: 14, borderRadius: radius.card, backgroundColor: c.card, borderWidth: 1, borderColor: c.border }}>
       <View style={{ flex: 1 }}>
         <T variant="caption" muted>
           {label}
@@ -92,7 +92,7 @@ export default function NewTaskScreen() {
           <T variant="label" muted style={{ marginBottom: 8 }}>
             {t('common.type')}
           </T>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <View style={{ ...rtl.row, flexWrap: 'wrap', gap: 8 }}>
             {TaskType.options.map((ty) => (
               <Pill key={ty} label={t(`enum.taskType.${ty}`)} icon={taskTypeIcon(ty, type === ty ? c.onPrimary : c.textMuted, 14)} selected={type === ty} onPress={() => setType(ty)} size="sm" />
             ))}
@@ -102,7 +102,7 @@ export default function NewTaskScreen() {
           <T variant="label" muted style={{ marginBottom: 8 }}>
             {t('m.newTask.due')}
           </T>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <View style={{ ...rtl.row, flexWrap: 'wrap', gap: 8 }}>
             {(['today', 'tomorrow', 'in3days', 'nextWeek'] as DuePreset[]).map((p) => (
               <Pill key={p} label={t(`m.newTask.${p}`)} selected={due === p} onPress={() => setDue(p)} />
             ))}

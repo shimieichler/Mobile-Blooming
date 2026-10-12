@@ -1,4 +1,3 @@
-import { reloadAppAsync } from 'expo';
 import Constants from 'expo-constants';
 import { useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, LogOut, RotateCcw } from 'lucide-react-native';
@@ -9,24 +8,20 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { USE_MOCK, api } from '@/src/api';
 import { ScreenHeader } from '@/src/components/ScreenHeader';
 import { Avatar, Button, Card, KV, Pill, Screen, SectionHeader, T, useToast } from '@/src/components/ui';
-import { useRtlRestart } from '@/src/features/useRtlRestart';
 import type { Lang } from '@/src/i18n';
 import { useAuth, useMe } from '@/src/store/auth';
-import { isRTLLang } from '@/src/i18n';
 import { useTheme, type ThemePref } from '@/src/theme/ThemeProvider';
 import { radius, spacing } from '@/src/theme/tokens';
 
 
 export default function SettingsScreen() {
   const { t } = useTranslation();
-  const { c, lang, isRTL, themePref, setThemePref, mirror } = useTheme();
-  const rtlPending = Platform.OS !== 'web' && isRTLLang(lang) !== isRTL;
+  const { c, lang, themePref, setThemePref, setLang, mirror, rtl } = useTheme();
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const qc = useQueryClient();
   const { user, settings } = useMe();
   const { logout, refreshMe } = useAuth();
-  const switchLang = useRtlRestart();
   const [resetting, setResetting] = useState(false);
 
   const confirm = (title: string, body: string | undefined, okLabel: string, onOk: () => void, destructive = true) => {
@@ -66,7 +61,7 @@ export default function SettingsScreen() {
       <ScreenHeader title={t('m.settings.title')} />
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: 16, paddingBottom: insets.bottom + 40 }}>
         <Card>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ ...rtl.row, alignItems: 'center', gap: 12 }}>
             <Avatar name={user.name} size={52} />
             <View style={{ flex: 1 }}>
               <T variant="caption" muted>
@@ -82,27 +77,16 @@ export default function SettingsScreen() {
 
         <View>
           <SectionHeader title={t('m.settings.language')} style={{ paddingHorizontal: 0 }} />
-          <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View style={{ ...rtl.row, gap: 8 }}>
             {(['en', 'yi'] as Lang[]).map((l) => (
-              <Pill key={l} label={t(`m.lang.${l}`)} selected={lang === l} onPress={() => void switchLang(l)} />
+              <Pill key={l} label={t(`m.lang.${l}`)} selected={lang === l} onPress={() => void setLang(l)} />
             ))}
           </View>
-          {rtlPending ? (
-            <View style={{ marginTop: 10, padding: 12, borderRadius: radius.card, backgroundColor: c.warningSoft, gap: 8 }}>
-              <T variant="bodyStrong">{t('m.settings.rtlTitle')}</T>
-              <T variant="small">{t('m.settings.rtlBody')}</T>
-              <Button title={t('m.settings.restartNow')} size="sm" onPress={() => void reloadAppAsync().catch(() => toast.show(t('m.settings.rtlBody'), 'hint'))} />
-            </View>
-          ) : Platform.OS !== 'web' ? (
-            <T variant="caption" muted style={{ marginTop: 8 }}>
-              {t('m.settings.rtlBody')}
-            </T>
-          ) : null}
         </View>
 
         <View>
           <SectionHeader title={t('m.settings.appearance')} style={{ paddingHorizontal: 0 }} />
-          <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View style={{ ...rtl.row, gap: 8 }}>
             {themes.map((p) => (
               <Pill key={p} label={t(`m.settings.${p}`)} selected={themePref === p} onPress={() => void setThemePref(p)} />
             ))}
@@ -116,7 +100,7 @@ export default function SettingsScreen() {
               {t('m.settings.notifPhase')}
             </T>
             {Platform.OS !== 'web' ? (
-              <Pressable onPress={() => void Linking.openSettings()} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10 }}>
+              <Pressable onPress={() => void Linking.openSettings()} style={{ ...rtl.row, alignItems: 'center', marginTop: 10 }}>
                 <T variant="small" color={c.primary} style={{ flex: 1 }}>
                   {t('m.settings.openSystem')}
                 </T>

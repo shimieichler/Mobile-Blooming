@@ -252,7 +252,7 @@ export function SnoozeSheet({
   onPick: (until: Date) => void;
 }) {
   const { t } = useTranslation();
-  const { lang, c } = useTheme();
+  const { lang, c, rtl } = useTheme();
   const [picking, setPicking] = React.useState(false);
   const p = snoozePresets();
   const pick = (d: Date) => {
@@ -276,7 +276,7 @@ export function SnoozeSheet({
           <SheetOption label={t('m.tasks.pickDate')} onPress={() => setPicking(true)} icon={<ClipboardList size={20} color={c.textMuted} />} />
         </View>
       ) : (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: 8 }}>
+        <View style={{ ...rtl.row, flexWrap: 'wrap', gap: 8, paddingBottom: 8 }}>
           {days.map((d) => (
             <Pressable
               key={d.toISOString()}
@@ -302,7 +302,7 @@ export function SnoozeSheet({
 
 // ---------- Contact row ----------
 export function ContactRow({ contact, onPress, onLongPress }: { contact: Contact; onPress: () => void; onLongPress?: () => void }) {
-  const { c, lang, isRTL } = useTheme();
+  const { c, lang, rtl } = useTheme();
   const { t } = useTranslation();
   const name = `${contact.firstName} ${contact.lastName}`;
   return (
@@ -311,7 +311,7 @@ export function ContactRow({ contact, onPress, onLongPress }: { contact: Contact
       onLongPress={onLongPress}
       accessibilityRole="button"
       style={({ pressed }) => ({
-        flexDirection: 'row',
+        ...rtl.row,
         alignItems: 'center',
         gap: 12,
         paddingHorizontal: spacing.lg,
@@ -334,7 +334,7 @@ export function ContactRow({ contact, onPress, onLongPress }: { contact: Contact
           <Badge label={t(`stages.${contact.stage}`, { defaultValue: contact.stage })} />
         </Row>
       </View>
-      <T variant="caption" muted style={{ maxWidth: 90, textAlign: isRTL ? 'left' : 'right' }} numberOfLines={2}>
+      <T variant="caption" muted style={{ maxWidth: 90, textAlign: rtl.textEnd }} numberOfLines={2}>
         {contact.lastContactedAt ? relative(contact.lastContactedAt, lang) : t('contacts.never')}
       </T>
     </Pressable>
@@ -474,14 +474,14 @@ export function TimelineItem({
 
 // ---------- Alert row ----------
 export function AlertRow({ item, onPress }: { item: Notification; onPress: () => void }) {
-  const { c, lang } = useTheme();
+  const { c, lang, rtl } = useTheme();
   const tone = item.type === 'missed_call' || item.type === 'overdue' ? c.danger : c.isDark ? c.primary : c.primaryPressed;
   const bg = item.type === 'missed_call' || item.type === 'overdue' ? c.dangerSoft : c.primarySoft;
   return (
     <Pressable
       onPress={onPress}
       style={({ pressed }) => ({
-        flexDirection: 'row',
+        ...rtl.row,
         gap: 12,
         paddingHorizontal: spacing.lg,
         paddingVertical: 12,

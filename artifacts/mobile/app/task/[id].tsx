@@ -22,7 +22,7 @@ import { openUrl } from '@/src/utils/phone';
 export default function TaskDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useTranslation();
-  const { c, lang } = useTheme();
+  const { c, lang, rtl } = useTheme();
   const router = useRouter();
   const toast = useToast();
   const insets = useSafeAreaInsets();
@@ -79,7 +79,7 @@ export default function TaskDetailScreen() {
     <Screen>
       <ScreenHeader right={<IconButton label={t('m.task.more')} icon={<MoreHorizontal size={22} color={c.text} />} onPress={() => setMore(true)} />} />
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: insets.bottom + 120, gap: 14 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <View style={{ ...rtl.row, alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <PriorityBadge band={task.priorityBand} urgency={task.urgency} />
           <Badge label={t(`enum.taskType.${task.type}`)} icon={taskTypeIcon(task.type, c.textMuted, 13)} />
           {status === 'done' ? <Badge label={t('tasks.state.done')} tone="success" /> : status === 'snoozed' ? <Badge label={t('tasks.state.snoozed')} tone="info" /> : overdue ? <Badge label={t('tasks.state.overdue')} tone="danger" /> : null}
@@ -93,7 +93,7 @@ export default function TaskDetailScreen() {
           {status === 'done' && task.completedAt ? <KV label={t('m.tasks.completedAt', { when: relative(task.completedAt, lang) })} value="" /> : null}
           <KV label={t('common.assignee')} value={task.assigneeId ? actions.whoFor(task) : t('m.task.assignedToRole', { role: task.assignedRole ? t(`enum.role.${task.assignedRole}`) : '' })} />
           {commission > 0 ? <KV label={t('m.deal.commission')} value={money(commission)} /> : null}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
+          <View style={{ ...rtl.row, alignItems: 'center', gap: 6, marginTop: 8 }}>
             {originIcon(task.origin, c.textMuted)}
             <T variant="small" muted>
               {task.origin === 'rule' ? t('m.task.origin.rule', { name: rule?.name ?? '' }) : task.origin === 'ai' ? t('m.task.origin.ai') : t('m.task.origin.user')}
@@ -120,7 +120,7 @@ export default function TaskDetailScreen() {
             <SectionHeader title={t('m.tasks.related')} style={{ paddingHorizontal: 0 }} />
             {contact ? (
               <Card onPress={() => router.push(`/contact/${contact.id}`)}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <View style={{ ...rtl.row, alignItems: 'center', gap: 12 }}>
                   <User size={20} color={c.primary} />
                   <View style={{ flex: 1 }}>
                     <T variant="bodyStrong">
@@ -140,7 +140,7 @@ export default function TaskDetailScreen() {
             ) : null}
             {property ? (
               <Card onPress={() => router.push(`/property/${property.id}`)}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <View style={{ ...rtl.row, alignItems: 'center', gap: 12 }}>
                   <Building2 size={20} color={c.primary} />
                   <View style={{ flex: 1 }}>
                     <T variant="bodyStrong">{property.address.street}</T>
@@ -153,7 +153,7 @@ export default function TaskDetailScreen() {
             ) : null}
             {deal ? (
               <Card onPress={() => void openUrl(`${settings.webUrl}/deals/${deal.id}`)}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <View style={{ ...rtl.row, alignItems: 'center', gap: 12 }}>
                   <ExternalLink size={20} color={c.primary} />
                   <View style={{ flex: 1 }}>
                     <T variant="bodyStrong">
@@ -178,7 +178,7 @@ export default function TaskDetailScreen() {
           ) : (
             <View style={{ gap: 8 }}>
               {task.attachments.map((a, i) => (
-                <Pressable key={i} onPress={() => toast.show(t('m.task.attachmentsMock'), 'hint')} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, backgroundColor: c.card, borderRadius: radius.card, borderWidth: 1, borderColor: c.border }}>
+                <Pressable key={i} onPress={() => toast.show(t('m.task.attachmentsMock'), 'hint')} style={{ ...rtl.row, alignItems: 'center', gap: 10, padding: 12, backgroundColor: c.card, borderRadius: radius.card, borderWidth: 1, borderColor: c.border }}>
                   <Paperclip size={16} color={c.textMuted} />
                   <T variant="small" style={{ flex: 1 }}>
                     {a.name}
@@ -193,7 +193,7 @@ export default function TaskDetailScreen() {
         </View>
       </ScrollView>
 
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: spacing.lg, paddingBottom: insets.bottom + 12, backgroundColor: c.bg, borderTopWidth: 1, borderTopColor: c.border, flexDirection: 'row', gap: 10 }}>
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: spacing.lg, paddingBottom: insets.bottom + 12, backgroundColor: c.bg, borderTopWidth: 1, borderTopColor: c.border, ...rtl.row, gap: 10 }}>
         {status === 'done' ? (
           <Button title={t('tasks.reopen')} variant="secondary" fullWidth icon={<RotateCcw size={18} color={c.primary} />} onPress={() => actions.reopen.mutate(task.id, { onSuccess: () => toast.show(t('m.task.reopened'), 'success') })} />
         ) : (
