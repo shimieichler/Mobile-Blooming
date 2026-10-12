@@ -1,0 +1,148 @@
+import {
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+  useFonts,
+} from '@expo-google-fonts/inter';
+import {
+  NotoSansHebrew_400Regular,
+  NotoSansHebrew_500Medium,
+  NotoSansHebrew_600SemiBold,
+  NotoSansHebrew_700Bold,
+} from '@expo-google-fonts/noto-sans-hebrew';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
+import { QueryClient } from '@tanstack/react-query';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
+import { Stack, useRouter, useSegments } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { ToastProvider } from '@/src/components/ui';
+import { CallsProvider } from '@/src/features/calls';
+import { setupI18n } from '@/src/i18n';
+import { AuthProvider, useAuth } from '@/src/store/auth';
+import { loadThemePref, ThemeProvider, useTheme, type ThemePref } from '@/src/theme/ThemeProvider';
+
+SplashScreen.preventAutoHideAsync();
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: { staleTime: 15_000, gcTime: 24 * 3600 * 1000, retry: 1 },
+  },
+});
+const persister = createAsyncStoragePersister({ storage: AsyncStorage, key: 'br.query-cache' });
+
+function Gate() {
+  const { status } = useAuth();
+  const { c } = useTheme();
+  const segments = useSegments();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (status === 'loading') return;
+    const inAuth = segments[0] === '(auth)';
+    if (status === 'signedOut' && !inAuth) router.replace('/(auth)/login');
+    else if (status === 'signedIn' && inAuth) router.replace('/(tabs)');
+  }, [status, segments, router]);
+
+  if (status === 'loading') {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg }}>
+        <ActivityIndicator color={c.primary} />
+      </View>
+    );
+  }
+
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: c.bg },
+      }}
+    >
+      <Stack.Protected guard={status === 'signedOut'}>
+        <Stack.Screen name="(auth)/login" options={{ animation: 'fade' }} />
+      </Stack.Protected>
+      <Stack.Protected guard={status === 'signedIn'}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="property/[id]" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="task/new" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="task/[id]" />
+        <Stack.Screen name="contact/[id]" />
+        <Stack.Screen name="contact/[id]/sms" />
+        <Stack.Screen name="alerts" />
+        <Stack.Screen name="settings" />
+      </Stack.Protected>
+    </Stack>
+  );
+}
+
+function Themed({ children }: { children: React.ReactNode }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <StatusBar style={c.isDark ? 'light' : 'dark'} />
+      {children}
+    </View>
+  );
+}
+
+export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+    NotoSansHebrew_400Regular,
+    NotoSansHebrew_500Medium,
+    NotoSansHebrew_600SemiBold,
+    NotoSansHebrew_700Bold,
+  });
+  const [boot, setBoot] = useState<{ theme: ThemePref } | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      await setupI18n();
+      const theme = await loadThemePref();
+      setBoot({ theme });
+    })();
+  }, []);
+
+  const ready = (fontsLoaded || !!fontError) && !!boot;
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync();
+  }, [ready]);
+
+  if (!ready) return null;
+
+  return (
+    <SafeAreaProvider>
+      <ErrorBoundary>
+        <PersistQueryClientProvider client={queryClient} persistOptions={{ persister, maxAge: 24 * 3600 * 1000 }}>
+          <GestureHandlerRootView style={{ flex: 1 }}>
+            <KeyboardProvider>
+              <ThemeProvider initialTheme={boot!.theme}>
+                <Themed>
+                  <ToastProvider>
+                    <AuthProvider>
+                      <CallsProvider>
+                        <Gate />
+                      </CallsProvider>
+                    </AuthProvider>
+                  </ToastProvider>
+                </Themed>
+              </ThemeProvider>
+            </KeyboardProvider>
+          </GestureHandlerRootView>
+        </PersistQueryClientProvider>
+      </ErrorBoundary>
+    </SafeAreaProvider>
+  );
+}

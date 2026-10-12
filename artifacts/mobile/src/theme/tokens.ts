@@ -1,0 +1,135 @@
+/** Design tokens — match the web app (guide §6.1). */
+export const colors = {
+  plum700: '#4A1F46',
+  plum600: '#532A4F',
+  plum900: '#421733',
+  plum50: '#F6EEF5',
+  plum100: '#EBD9E8',
+  text: '#222222',
+  textMuted: '#6B6B6B',
+  border: '#D7D7D7',
+  bg: '#F7F7F8',
+  card: '#FFFFFF',
+  success: '#1B7F4D',
+  warning: '#B7791F',
+  danger: '#B23A48',
+  info: '#2F6DB5',
+  tooltip: '#2B1129',
+};
+
+export const dark = {
+  text: '#F3EEF2',
+  textMuted: '#A99BA6',
+  border: '#3A2B38',
+  bg: '#17101A',
+  card: '#211724',
+};
+
+export const radius = { pill: 999, card: 20, sheet: 28, input: 999, chip: 999, image: 14 };
+
+export const shadow = {
+  raised: {
+    shadowColor: '#421733',
+    shadowOpacity: 0.1,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
+  },
+  floating: {
+    shadowColor: '#421733',
+    shadowOpacity: 0.18,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 12 },
+    elevation: 8,
+  },
+  button: {
+    shadowColor: '#421733',
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 4,
+  },
+} as const;
+
+export const type = {
+  font: 'Inter',
+  fontYi: 'NotoSansHebrew',
+  sizes: { xs: 11, sm: 13, md: 15, lg: 17, xl: 22, display: 28 },
+};
+
+export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28 };
+
+export type Palette = {
+  isDark: boolean;
+  primary: string;
+  primaryPressed: string;
+  primaryDeep: string;
+  primarySoft: string;
+  primarySoftBorder: string;
+  text: string;
+  textMuted: string;
+  border: string;
+  bg: string;
+  card: string;
+  success: string;
+  warning: string;
+  danger: string;
+  info: string;
+  tooltip: string;
+  onPrimary: string;
+  successSoft: string;
+  warningSoft: string;
+  dangerSoft: string;
+  infoSoft: string;
+  neutralSoft: string;
+};
+
+export const lightPalette: Palette = {
+  isDark: false,
+  primary: colors.plum700,
+  primaryPressed: colors.plum600,
+  primaryDeep: colors.plum900,
+  primarySoft: colors.plum50,
+  primarySoftBorder: colors.plum100,
+  text: colors.text,
+  textMuted: colors.textMuted,
+  border: colors.border,
+  bg: colors.bg,
+  card: colors.card,
+  success: colors.success,
+  warning: colors.warning,
+  danger: colors.danger,
+  info: colors.info,
+  tooltip: colors.tooltip,
+  onPrimary: '#FFFFFF',
+  successSoft: '#E6F3EC',
+  warningSoft: '#FAF0DC',
+  dangerSoft: '#F8E4E7',
+  infoSoft: '#E4EDF8',
+  neutralSoft: '#EFEFF1',
+};
+
+export const darkPalette: Palette = {
+  ...lightPalette,
+  isDark: true,
+  primary: '#C9A0C4',
+  primaryPressed: '#D9B6D5',
+  primaryDeep: colors.plum900,
+  primarySoft: '#2F1D2E',
+  primarySoftBorder: '#4A2F47',
+  text: dark.text,
+  textMuted: dark.textMuted,
+  border: dark.border,
+  bg: dark.bg,
+  card: dark.card,
+  success: '#4FB07E',
+  warning: '#D9A24A',
+  danger: '#D96B78',
+  info: '#6F9FDC',
+  onPrimary: '#1E0F1D',
+  successSoft: '#1E3328',
+  warningSoft: '#3A2E18',
+  dangerSoft: '#3C1F24',
+  infoSoft: '#1E2B3C',
+  neutralSoft: '#2C2230',
+};

@@ -1,0 +1,282 @@
+/**
+ * Data model — mirrors the web platform's zod schemas (guide §5).
+ * Replace this file with the web app's src/lib/types.ts when it is available;
+ * keep enum values and field names identical.
+ */
+import { z } from 'zod';
+
+export const UserRole = z.enum(['admin', 'manager', 'office', 'secretary', 'agent']);
+export type UserRole = z.infer<typeof UserRole>;
+
+export const UserSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  email: z.string(),
+  role: UserRole,
+  phone: z.string().nullable().default(null),
+  language: z.enum(['en', 'yi']).default('en'),
+});
+export type User = z.infer<typeof UserSchema>;
+
+export const ContactRole = z.enum([
+  'investor',
+  'buyer',
+  'seller',
+  'renter',
+  'property_manager',
+  'lead',
+]);
+export type ContactRole = z.infer<typeof ContactRole>;
+
+export const ContactSource = z.enum(['website', 'map_area', 'manual', 'referral', 'import']);
+export const Channel = z.enum(['call', 'sms', 'email', 'chat']);
+export type Channel = z.infer<typeof Channel>;
+
+export const BroadcastTopic = z.enum([
+  'christmas',
+  'jewish_holidays',
+  'storm_updates',
+  'property_opportunities',
+  'general_updates',
+]);
+
+export const PhoneSchema = z.object({
+  label: z.string(),
+  number: z.string(), // E.164
+  primary: z.boolean().default(false),
+});
+
+export const AiNoteSchema = z.object({
+  id: z.string(),
+  text: z.string(),
+  source: z.enum(['call', 'sms', 'email', 'manual']),
+  createdAt: z.string(),
+});
+
+export const InvestorProfileSchema = z.object({
+  budgetMin: z.number().nullable(),
+  budgetMax: z.number().nullable(),
+  strategy: z.string().nullable(),
+  financing: z.string().nullable(),
+  locations: z.array(z.string()),
+  propertyTypes: z.array(z.string()),
+  timing: z.string().nullable(),
+  pastPurchases: z.array(z.string()),
+});
+export type InvestorProfile = z.infer<typeof InvestorProfileSchema>;
+
+export const ContactSchema = z.object({
+  id: z.string(),
+  firstName: z.string(),
+  lastName: z.string(),
+  roles: z.array(ContactRole),
+  stage: z.string(),
+  phones: z.array(PhoneSchema),
+  emails: z.array(z.string()),
+  address: z.string().nullable(),
+  language: z.enum(['en', 'yi']),
+  tags: z.array(z.string()),
+  preferences: z.object({
+    doNotContact: z.boolean(),
+    channels: z.array(Channel),
+    topics: z.array(BroadcastTopic),
+  }),
+  investorProfile: InvestorProfileSchema.nullable(),
+  assignedAgentId: z.string().nullable(),
+  source: ContactSource,
+  lastContactedAt: z.string().nullable(),
+  aiNotes: z.array(AiNoteSchema),
+  portalLink: z.object({ active: z.boolean(), lastVisitAt: z.string().nullable() }).nullable(),
+  createdAt: z.string(),
+});
+export type Contact = z.infer<typeof ContactSchema>;
+
+export const PropertyStatus = z.enum(['active', 'pending', 'sold', 'rented', 'off_market', 'draft']);
+
+export const PropertyDataSchema = z.object({
+  price: z.number().nullable().optional(),
+  beds: z.number().nullable().optional(),
+  baths: z.number().nullable().optional(),
+  sqft: z.number().nullable().optional(),
+  lotSize: z.string().nullable().optional(),
+  yearBuilt: z.number().nullable().optional(),
+  propertyType: z.string().nullable().optional(),
+  taxes: z.number().nullable().optional(),
+  description: z.string().nullable().optional(),
+});
+export type PropertyData = z.infer<typeof PropertyDataSchema>;
+
+export const PropertySchema = z.object({
+  id: z.string(),
+  address: z.object({ street: z.string(), city: z.string(), state: z.string(), zip: z.string() }),
+  mlsNumber: z.string().nullable(),
+  mlsData: PropertyDataSchema,
+  verifiedData: PropertyDataSchema,
+  status: PropertyStatus,
+  stage: z.string(),
+  photos: z.array(z.string()),
+  ownerContactId: z.string().nullable(),
+  tenantContactIds: z.array(z.string()),
+  exclusivityEndsAt: z.string().nullable(),
+  attentionScore: z.number(),
+  createdAt: z.string(),
+});
+export type Property = z.infer<typeof PropertySchema>;
+
+export const DealType = z.enum(['sale', 'purchase', 'rental', 'investment']);
+
+export const DealSchema = z.object({
+  id: z.string(),
+  propertyId: z.string(),
+  type: DealType,
+  stage: z.string(),
+  price: z.number(),
+  commissionExpected: z.number(),
+  commissionOverride: z.number().nullable(),
+  ownerUserId: z.string(),
+  partyContactIds: z.array(z.string()),
+  updatedAt: z.string(),
+});
+export type Deal = z.infer<typeof DealSchema>;
+
+export const TaskType = z.enum([
+  'call',
+  'follow_up',
+  'listing',
+  'marketing',
+  'paperwork',
+  'showing',
+  'investigation',
+  'payment',
+  'other',
+]);
+export type TaskType = z.infer<typeof TaskType>;
+export const PriorityBand = z.enum(['high', 'medium', 'low']);
+export type PriorityBand = z.infer<typeof PriorityBand>;
+export const Urgency = z.enum(['critical', 'high', 'normal', 'low']);
+export type Urgency = z.infer<typeof Urgency>;
+export const TaskStatus = z.enum(['open', 'snoozed', 'done']);
+export type TaskStatus = z.infer<typeof TaskStatus>;
+
+export const TaskSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  description: z.string().nullable(),
+  type: TaskType,
+  assigneeId: z.string().nullable(),
+  assignedRole: UserRole.nullable(),
+  relatedContactId: z.string().nullable(),
+  relatedPropertyId: z.string().nullable(),
+  relatedDealId: z.string().nullable(),
+  relatedProjectId: z.string().nullable(),
+  dueAt: z.string(),
+  priorityScore: z.number(),
+  priorityBand: PriorityBand,
+  urgency: Urgency,
+  status: TaskStatus,
+  snoozedUntil: z.string().nullable(),
+  attachments: z.array(z.object({ name: z.string(), type: z.string() })),
+  signatureStatus: z.enum(['none', 'pending', 'signed']),
+  summary: z.string().nullable(),
+  origin: z.enum(['rule', 'user', 'ai']),
+  originRuleId: z.string().nullable(),
+  nextTaskTemplate: z.object({ title: z.string(), assignedRole: UserRole }).nullable(),
+  completedAt: z.string().nullable(),
+  createdAt: z.string(),
+});
+export type Task = z.infer<typeof TaskSchema>;
+
+export const CommunicationSchema = z.object({
+  id: z.string(),
+  contactId: z.string(),
+  userId: z.string().nullable(),
+  channel: Channel,
+  direction: z.enum(['in', 'out']),
+  at: z.string(),
+  durationSec: z.number().nullable(),
+  missed: z.boolean(),
+  returnedAt: z.string().nullable(),
+  body: z.string().nullable(),
+  subject: z.string().nullable(),
+  summary: z.string().nullable(),
+  transcript: z.string().nullable(),
+  recordingAvailable: z.boolean(),
+  status: z.enum(['pending', 'sent', 'failed', 'delivered']).nullable(),
+  read: z.boolean(),
+  outcome: z.enum(['reached', 'voicemail', 'no_answer']).nullable(),
+});
+export type Communication = z.infer<typeof CommunicationSchema>;
+
+export const NotificationType = z.enum([
+  'new_task',
+  'property_interest',
+  'missed_call',
+  'overdue',
+  'ai_suggestion',
+  'handoff',
+]);
+export type NotificationType = z.infer<typeof NotificationType>;
+
+export const NotificationSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  type: NotificationType,
+  title: z.string(),
+  body: z.string().nullable(),
+  link: z.string().nullable(),
+  read: z.boolean(),
+  createdAt: z.string(),
+});
+export type Notification = z.infer<typeof NotificationSchema>;
+
+export const AutomationRuleSchema = z.object({ id: z.string(), name: z.string() });
+export type AutomationRule = z.infer<typeof AutomationRuleSchema>;
+
+export const SettingsSchema = z.object({
+  priorityWeights: z.object({
+    commissionBands: z.object({ highMin: z.number(), mediumMin: z.number() }),
+  }),
+  followUpTimeframes: z.object({
+    uncontactedLeadDays: z.number(),
+    inactivityMonths: z.number(),
+    missedCallHours: z.number(),
+    unchangedDealDays: z.number(),
+    lowAttentionDays: z.number(),
+    exclusivityWarningDays: z.number(),
+  }),
+  stages: z.object({
+    contact: z.array(z.string()),
+    property: z.array(z.string()),
+    deal: z.array(z.string()),
+  }),
+  communication: z.object({ recording: z.boolean(), transcription: z.boolean() }),
+  companyName: z.string(),
+  webUrl: z.string(),
+});
+export type Settings = z.infer<typeof SettingsSchema>;
+
+// ---- Assistant ----
+export type AssistantRecord =
+  | { kind: 'contact'; id: string; title: string; subtitle: string }
+  | { kind: 'property'; id: string; title: string; subtitle: string }
+  | { kind: 'task'; id: string; title: string; subtitle: string };
+
+export type AssistantProposal = {
+  id: string;
+  title: string;
+  description: string;
+  applied: boolean;
+};
+
+export type AssistantResponse =
+  | { type: 'text'; text: string }
+  | { type: 'records'; text: string; records: AssistantRecord[] }
+  | { type: 'proposal'; text: string; proposal: AssistantProposal };
+
+export type AssistantMessage = {
+  id: string;
+  role: 'user' | 'assistant';
+  at: string;
+  text: string;
+  response?: AssistantResponse;
+};

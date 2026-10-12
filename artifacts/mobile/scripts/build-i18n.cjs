@@ -1,0 +1,333 @@
+/**
+ * Builds src/i18n/en.json and yi.json from the web app's reviewed string sheet
+ * (attached_assets/yiddish-review-sheet_*.csv) plus mobile-only keys (m.*).
+ * Run: node scripts/build-i18n.cjs
+ */
+const fs = require('fs');
+const path = require('path');
+
+const root = path.resolve(__dirname, '../../..');
+const csvPath = fs
+  .readdirSync(path.join(root, 'attached_assets'))
+  .filter((f) => f.startsWith('yiddish-review-sheet') && f.endsWith('.csv'))
+  .map((f) => path.join(root, 'attached_assets', f))
+  .sort()
+  .pop();
+if (!csvPath) throw new Error('review sheet CSV not found');
+
+function parseCsv(t) {
+  const rows = [];
+  let row = [];
+  let f = '';
+  let q = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (q) {
+      if (c === '"') {
+        if (t[i + 1] === '"') {
+          f += '"';
+          i++;
+        } else q = false;
+      } else f += c;
+    } else if (c === '"') q = true;
+    else if (c === ',') {
+      row.push(f);
+      f = '';
+    } else if (c === '\n') {
+      row.push(f);
+      rows.push(row);
+      row = [];
+      f = '';
+    } else if (c !== '\r') f += c;
+  }
+  if (f || row.length) {
+    row.push(f);
+    rows.push(row);
+  }
+  return rows;
+}
+
+const rows = parseCsv(fs.readFileSync(csvPath, 'utf8')).slice(1).filter((r) => r.length >= 4 && r[1]);
+const en = {};
+const yi = {};
+for (const r of rows) {
+  const [, key, english, draft, correction] = r;
+  en[key] = english;
+  yi[key] = correction && correction.trim() ? correction.trim() : draft;
+}
+
+// Mobile-only keys. English / Yiddish pairs.
+const m = {
+  'm.login.pickAgent': ['Choose your name', 'קלײַבט אויס אײַער נאָמען'],
+  'm.login.agentsOnly': ['This app is for agents only. Other roles use the web platform.', 'די אַפּ איז נאָר פֿאַר אַגענטן. אַנדערע ראָלעס נוצן די וועב פּלאַטפֿאָרמע.'],
+  'm.login.language': ['Language', 'שפּראַך'],
+  'm.login.signingIn': ['Signing in...', 'מען לאָגט אײַן...'],
+  'm.today.title': ['Today', 'הײַנט'],
+  'm.today.priorities': ['Top priorities', 'הויפּט פּריאָריטעטן'],
+  'm.today.emptyPriorities': ['No open tasks. Enjoy the quiet.', 'קיין אָפֿענע טאַסקס. געניסט די רו.'],
+  'm.today.missedNotReturned': ['Missed call, not returned', 'פֿאַרפֿעלטער רוף, נישט צוריקגערופֿן'],
+  'm.today.exclusivityIn_one': ['Exclusivity ends in {{count}} day', 'עקסקלוסיוויטעט ענדיקט זיך אין {{count}} טאָג'],
+  'm.today.exclusivityIn_other': ['Exclusivity ends in {{count}} days', 'עקסקלוסיוויטעט ענדיקט זיך אין {{count}} טעג'],
+  'm.today.lowAttention': ['Low attention listing', 'ליסטינג מיט ווייניק אַקטיוויטעט'],
+  'm.today.callBack': ['Call back', 'צוריקרופֿן'],
+  'm.tabs.today': ['Today', 'הײַנט'],
+  'm.tabs.tasks': ['Tasks', 'טאַסקס'],
+  'm.tabs.contacts': ['Contacts', 'קאָנטאַקטן'],
+  'm.tabs.inbox': ['Inbox', 'אינבאָקס'],
+  'm.tabs.assistant': ['Assistant', 'אַסיסטענט'],
+  'm.header.alerts': ['Alerts', 'מעלדונגען'],
+  'm.header.settings': ['Settings', 'אײַנשטעלונגען'],
+  'm.tasks.filters': ['Filters', 'פֿילטערס'],
+  'm.tasks.type': ['Type', 'סאָרט'],
+  'm.tasks.priority': ['Priority', 'פּריאָריטעט'],
+  'm.tasks.related': ['Related', 'פֿאַרבונדן'],
+  'm.tasks.relatedAny': ['Any', 'אַלע'],
+  'm.tasks.relatedContact': ['Contact', 'קאָנטאַקט'],
+  'm.tasks.relatedProperty': ['Property', 'פּראָפּערטי'],
+  'm.tasks.clearFilters': ['Clear filters', 'אויסלאָשן פֿילטערס'],
+  'm.tasks.apply': ['Apply', 'אָנווענדן'],
+  'm.tasks.noMatch': ['No tasks match', 'קיין טאַסקס פּאַסן נישט'],
+  'm.tasks.noMatchBody': ['Try another segment or clear the filters.', 'פּרובירט אַן אַנדער אָפּטייל אָדער לעשט אויס די פֿילטערס.'],
+  'm.tasks.dueRelative': ['Due {{when}}', 'פֿעליק {{when}}'],
+  'm.tasks.overdueBy': ['Overdue {{when}}', 'פֿאַרשפּעטיקט {{when}}'],
+  'm.tasks.completedAt': ['Completed {{when}}', 'פֿאַרטיק {{when}}'],
+  'm.tasks.snoozedUntilWhen': ['Snoozed until {{when}}', 'אָפּגעלייגט ביז {{when}}'],
+  'm.tasks.pickDate': ['Pick a date', 'קלײַבט אַ דאַטע'],
+  'm.tasks.snoozeTitle': ['Snooze until', 'אָפּלייגן ביז'],
+  'm.task.notFound': ['Task not found', 'טאַסק נישט געפֿונען'],
+  'm.task.description': ['Description', 'באַשרײַבונג'],
+  'm.task.due': ['Due', 'פֿעליק'],
+  'm.task.completeAnywayTitle': ['Signature still pending', 'אונטערשריפֿט נאָך נישט דאָ'],
+  'm.task.completeAnywayBody': ['Signature still pending — complete anyway?', 'די אונטערשריפֿט פֿעלט נאָך — סײַ ווי פֿאַרטיק מאַכן?'],
+  'm.task.completeAnyway': ['Complete anyway', 'סײַ ווי פֿאַרטיק מאַכן'],
+  'm.task.openNext': ['Open', 'עפֿענען'],
+  'm.task.copyLink': ['Copy link', 'קאָפּירן לינק'],
+  'm.task.linkCopied': ['Link copied', 'לינק קאָפּירט'],
+  'm.task.openWeb': ['Open on web', 'עפֿענען אויף וועב'],
+  'm.task.more': ['More', 'מער'],
+  'm.task.deal': ['Deal', 'דיל'],
+  'm.task.reopened': ['Task reopened', 'טאַסק ווידער געעפֿנט'],
+  'm.task.assignedToRole': ['Any {{role}}', 'יעדער {{role}}'],
+  'm.task.attachmentsMock': ['Opens with the system viewer once the backend connects.', 'עפֿנט זיך מיטן סיסטעם־וויוער ווען די באַקענד ווערט פֿאַרבונדן.'],
+  'm.newTask.title': ['New task', 'נײַער טאַסק'],
+  'm.newTask.titleField': ['Title', 'טיטל'],
+  'm.newTask.titlePlaceholder': ['What needs to happen?', 'וואָס דאַרף געשען?'],
+  'm.newTask.due': ['Due', 'פֿעליק'],
+  'm.newTask.today': ['Today', 'הײַנט'],
+  'm.newTask.tomorrow': ['Tomorrow', 'מאָרגן'],
+  'm.newTask.in3days': ['In 3 days', 'אין 3 טעג'],
+  'm.newTask.nextWeek': ['Next week', 'קומענדיקע וואָך'],
+  'm.newTask.note': ['Note', 'נאָטיץ'],
+  'm.newTask.create': ['Create task', 'שאַפֿן טאַסק'],
+  'm.contacts.sort': ['Sort', 'סאָרטירן'],
+  'm.contacts.sortLast': ['Last contacted', 'לעצט קאָנטאַקטירט'],
+  'm.contacts.sortName': ['Name', 'נאָמען'],
+  'm.contacts.quick': ['Quick actions', 'שנעלע אַקציעס'],
+  'm.contacts.count_one': ['{{count}} contact', '{{count}} קאָנטאַקט'],
+  'm.contacts.count_other': ['{{count}} contacts', '{{count}} קאָנטאַקטן'],
+  'm.contact.sms': ['SMS', 'SMS'],
+  'm.contact.email': ['Email', 'אימעיל'],
+  'm.contact.newTask': ['New task', 'נײַער טאַסק'],
+  'm.contact.copy': ['Copy', 'קאָפּירן'],
+  'm.contact.copied': ['Copied', 'קאָפּירט'],
+  'm.contact.tab.profile': ['Profile', 'פּראָפֿיל'],
+  'm.contact.phones': ['Phones', 'טעלעפֿאָנען'],
+  'm.contact.emails': ['Emails', 'אימעילס'],
+  'm.contact.address': ['Address', 'אַדרעס'],
+  'm.contact.language': ['Language', 'שפּראַך'],
+  'm.contact.source': ['Source', 'מקור'],
+  'm.contact.assignedAgent': ['Assigned agent', 'צוגעטיילטער אַגענט'],
+  'm.contact.linkedProperties': ['Linked properties', 'פֿאַרבונדענע פּראָפּערטיס'],
+  'm.contact.openDeals': ['Open deals', 'אָפֿענע דילס'],
+  'm.contact.noOpenTasks': ['No open tasks for this contact', 'קיין אָפֿענע טאַסקס פֿאַר דעם קאָנטאַקט'],
+  'm.contact.dncHint': ['Blocked: do not contact', 'בלאָקירט: נישט קאָנטאַקטירן'],
+  'm.contact.editOnWeb': ['Edits happen on the web platform.', 'ענדערונגען מאַכט מען אויף דער וועב פּלאַטפֿאָרמע.'],
+  'm.contact.readOnly': ['Read-only', 'נאָר לייענען'],
+  'm.contact.lang.en': ['English', 'ענגליש'],
+  'm.contact.lang.yi': ['Yiddish', 'ייִדיש'],
+  'm.timeline.callBack': ['Call back', 'צוריקרופֿן'],
+  'm.timeline.play': ['Play recording', 'שפּילן רעקאָרדינג'],
+  'm.timeline.recordingLater': ['Recording playback is available once the backend connects.', 'רעקאָרדינגס קען מען הערן ווען די באַקענד ווערט פֿאַרבונדן.'],
+  'm.timeline.openThread': ['Open thread', 'עפֿענען שמועס'],
+  'm.timeline.duration': ['{{minutes}} min', '{{minutes}} מינ׳'],
+  'm.timeline.voicemail': ['Voicemail', 'וואָיסמעיל'],
+  'm.timeline.noAnswer': ['No answer', 'קיין ענטפֿער'],
+  'm.timeline.reached': ['Reached', 'דערגרייכט'],
+  'm.timeline.returned': ['Returned', 'צוריקגערופֿן'],
+  'm.timeline.today': ['Today', 'הײַנט'],
+  'm.timeline.yesterday': ['Yesterday', 'נעכטן'],
+  'm.sms.title': ['Messages', 'מעסעדזשעס'],
+  'm.sms.placeholder': ['Write a message...', 'שרײַבט אַ מעסעדזש...'],
+  'm.sms.templates': ['Templates', 'טעמפּלייטס'],
+  'm.sms.send': ['Send', 'שיקן'],
+  'm.sms.sending': ['Sending', 'מען שיקט'],
+  'm.sms.sent': ['Sent', 'געשיקט'],
+  'm.sms.delivered': ['Delivered', 'געליפֿערט'],
+  'm.sms.failed': ['Failed', 'דורכגעפֿאַלן'],
+  'm.sms.retry': ['Retry', 'נאָכאַמאָל'],
+  'm.sms.optOut': ['This contact opted out of SMS. Use a call or email instead.', 'דער קאָנטאַקט האָט זיך אָפּגעזאָגט פֿון SMS. נוצט אַ רוף אָדער אימעיל.'],
+  'm.sms.empty': ['No messages yet', 'נאָך קיין מעסעדזשעס'],
+  'm.sms.emptyBody': ['Messages sent here are saved to the contact profile.', 'מעסעדזשעס געשיקט פֿון דאָ ווערן געהיטן אויפֿן קאָנטאַקט־פּראָפֿיל.'],
+  'm.sms.tpl1': ['Hi {{name}}, this is {{agent}} from Blooming Realty. Is now a good time to talk?', 'שלום {{name}}, דאָ רעדט {{agent}} פֿון Blooming Realty. איז יעצט אַ גוטע צײַט צו רעדן?'],
+  'm.sms.tpl2': ['I have a new property that matches what you are looking for. Can I send you the details?', 'איך האָב אַ נײַע פּראָפּערטי וואָס פּאַסט צו וואָס איר זוכט. קען איך אײַך שיקן די פּרטים?'],
+  'm.sms.tpl3': ['Just confirming our showing. Please reply YES if the time still works.', 'איך באַשטעטיק אונדזער שאָוינג. ביטע ענטפֿערט YES אויב די צײַט פּאַסט נאָך.'],
+  'm.sms.tpl4': ['I tried calling you. When would be a good time to call back?', 'איך האָב פּרובירט אײַך אָנרופֿן. ווען וואָלט געווען אַ גוטע צײַט צוריקצורופֿן?'],
+  'm.sms.tpl5': ['Thank you for your time today. I will follow up with the next steps.', 'אַ דאַנק פֿאַר אײַער צײַט הײַנט. איך וועל נאָכפֿאָלגן מיט די קומענדיקע שריט.'],
+  'm.inbox.title': ['Inbox', 'אינבאָקס'],
+  'm.inbox.all': ['All', 'אַלע'],
+  'm.inbox.calls': ['Calls', 'רופֿן'],
+  'm.inbox.messages': ['Messages', 'מעסעדזשעס'],
+  'm.inbox.empty': ['Inbox is empty', 'דער אינבאָקס איז ליידיק'],
+  'm.inbox.emptyBody': ['Calls and messages with your contacts appear here.', 'רופֿן און מעסעדזשעס מיט אײַערע קאָנטאַקטן ווײַזן זיך דאָ.'],
+  'm.inbox.missedCall': ['Missed call', 'פֿאַרפֿעלטער רוף'],
+  'm.inbox.incoming': ['Incoming', 'אַרײַנקומענדיק'],
+  'm.inbox.outgoing': ['Outgoing', 'אַרויסגייענדיק'],
+  'm.call.title': ['Call {{name}}', 'רופֿן {{name}}'],
+  'm.call.dial': ['Call', 'רופֿן'],
+  'm.call.recordingNotice': ['Calls routed through the platform may be recorded.', 'רופֿן דורך דער פּלאַטפֿאָרמע קענען ווערן רעקאָרדירט.'],
+  'm.call.noPhone': ['No phone number on file', 'קיין טעלעפֿאָן נומער אין די רעקאָרדס'],
+  'm.call.dialerFailed': ['Could not open the phone dialer', 'מען האָט נישט געקענט עפֿענען דעם טעלעפֿאָן'],
+  'm.call.logTitle': ['Log this call', 'פֿאַרשרײַבן דעם רוף'],
+  'm.call.logBody': ['{{name}}, started {{when}}', '{{name}}, אָנגעהויבן {{when}}'],
+  'm.call.outcome': ['Outcome', 'רעזולטאַט'],
+  'm.call.outcome.reached': ['Reached', 'דערגרייכט'],
+  'm.call.outcome.voicemail': ['Voicemail', 'וואָיסמעיל'],
+  'm.call.outcome.no_answer': ['No answer', 'קיין ענטפֿער'],
+  'm.call.duration': ['Duration (minutes)', 'לענג (מינוט)'],
+  'm.call.note': ['Note', 'נאָטיץ'],
+  'm.call.notePlaceholder': ['What was discussed?', 'וואָס האָט מען גערעדט?'],
+  'm.call.createFollowUp': ['Create follow-up task', 'שאַפֿן אַ נאָכפֿאָלג־טאַסק'],
+  'm.call.save': ['Save call', 'היטן רוף'],
+  'm.call.skip': ['Skip', 'איבערהיפּן'],
+  'm.call.logged': ['Call logged', 'רוף פֿאַרשריבן'],
+  'm.call.followUpCreated': ['Follow-up task created', 'נאָכפֿאָלג־טאַסק געשאַפֿן'],
+  'm.alerts.title': ['Alerts', 'מעלדונגען'],
+  'm.alerts.unknownLink': ['This link cannot be opened on mobile.', 'דעם לינק קען מען נישט עפֿענען אויפֿן טעלעפֿאָן.'],
+  'm.alerts.emptyBody': ['New tasks, missed calls and suggestions will appear here.', 'נײַע טאַסקס, פֿאַרפֿעלטע רופֿן און פֿאָרשלאָגן וועלן זיך ווײַזן דאָ.'],
+  'm.assistant.proposal': ['Proposed update', 'פֿאָרגעלייגטע ענדערונג'],
+  'm.assistant.confirm': ['Confirm', 'באַשטעטיקן'],
+  'm.assistant.dismiss': ['Dismiss', 'אָפּוואַרפֿן'],
+  'm.assistant.applied': ['Update applied', 'ענדערונג דורכגעפֿירט'],
+  'm.assistant.dismissed': ['Dismissed', 'אָפּגעוואָרפֿן'],
+  'm.assistant.thinking': ['Thinking', 'מען טראַכט'],
+  'm.assistant.records': ['Records', 'רעקאָרדס'],
+  'm.assistant.welcome': ['Ask about your tasks, investors and listings. Nothing is changed without your confirmation.', 'פֿרעגט וועגן אײַערע טאַסקס, אינוועסטאָרס און ליסטינגס. גאָרנישט ווערט געענדערט אָן אײַער באַשטעטיקונג.'],
+  'm.assistant.clear': ['Clear history', 'אויסלאָשן היסטאָריע'],
+  'm.property.title': ['Property', 'פּראָפּערטי'],
+  'm.property.verified': ['Verified', 'באַשטעטיקט'],
+  'm.property.mls': ['MLS', 'MLS'],
+  'm.property.openWeb': ['Open on web', 'עפֿענען אויף וועב'],
+  'm.property.exclusivityEnds': ['Exclusivity ends', 'עקסקלוסיוויטעט ענדיקט זיך'],
+  'm.property.myTasks': ['My open tasks', 'מײַנע אָפֿענע טאַסקס'],
+  'm.property.notFound': ['Property not found', 'פּראָפּערטי נישט געפֿונען'],
+  'm.property.people': ['Owner and tenants', 'אייגנטימער און דירה־געבער'],
+  'm.property.deals': ['Deals', 'דילס'],
+  'm.property.notMine': ['Assigned to another agent', 'צוגעטיילט צו אַן אַנדער אַגענט'],
+  'm.property.webOnly': ['Deals are managed on the web platform.', 'דילס פֿירט מען אויף דער וועב פּלאַטפֿאָרמע.'],
+  'm.settings.title': ['Settings', 'אײַנשטעלונגען'],
+  'm.settings.language': ['Language', 'שפּראַך'],
+  'm.settings.appearance': ['Appearance', 'אויסזען'],
+  'm.settings.system': ['System', 'סיסטעם'],
+  'm.settings.light': ['Light', 'ליכטיק'],
+  'm.settings.dark': ['Dark', 'טונקל'],
+  'm.settings.notifications': ['Notifications', 'נאָטיפֿיקאַציעס'],
+  'm.settings.notifPhase': ['Push notifications arrive in a later build. Alerts are available in the app.', 'פּוש־נאָטיפֿיקאַציעס קומען אין אַ שפּעטערדיקער ווערסיע. מעלדונגען זענען דאָ אין דער אַפּ.'],
+  'm.settings.openSystem': ['Open system settings', 'עפֿענען סיסטעם־אײַנשטעלונגען'],
+  'm.settings.recordingOn': ['Recording on', 'רעקאָרדינג אָן'],
+  'm.settings.recordingOff': ['Recording off', 'רעקאָרדינג אויס'],
+  'm.settings.recordingBody': ['Set by the office on the web platform. Calls routed through the platform may be recorded and transcribed.', 'באַשטימט פֿון דער אָפֿיס אויף דער וועב פּלאַטפֿאָרמע. רופֿן דורך דער פּלאַטפֿאָרמע קענען ווערן רעקאָרדירט און טראַנסקריבירט.'],
+  'm.settings.about': ['About', 'וועגן'],
+  'm.settings.version': ['Version', 'ווערסיע'],
+  'm.settings.dataSource': ['Data source', 'דאַטן־מקור'],
+  'm.settings.envMock': ['Demo (local mock)', 'דעמאָ (לאָקאַל)'],
+  'm.settings.envLive': ['Live API', 'לעבעדיקע API'],
+  'm.settings.rtlTitle': ['Restart needed', 'מען דאַרף איבערשטאַרטן'],
+  'm.settings.rtlBody': ['Yiddish uses a right-to-left layout. Close and reopen the app to apply it fully.', 'ייִדיש נוצט אַ רעכטס־צו־לינקס לייאַוט. פֿאַרמאַכט און עפֿנט ווידער די אַפּ עס זאָל זיך גאַנץ אָנווענדן.'],
+  'm.settings.restartNow': ['Restart now', 'איבערשטאַרטן יעצט'],
+  'm.settings.later': ['Later', 'שפּעטער'],
+  'm.settings.signedInAs': ['Signed in as', 'אײַנגעלאָגט ווי'],
+  'm.settings.logoutConfirm': ['Log out of Blooming Agent?', 'אויסלאָגן פֿון Blooming Agent?'],
+  'm.common.retry': ['Retry', 'נאָכאַמאָל'],
+  'm.common.somethingWrong': ['Something went wrong', 'עפּעס איז שיעף געגאַנגען'],
+  'm.common.couldNotLoad': ['Could not load this screen.', 'מען האָט נישט געקענט לאָדן דעם סקרין.'],
+  'm.common.never': ['Never', 'קיינמאָל'],
+  'm.common.me': ['Me', 'איך'],
+  'm.common.search': ['Search', 'זוכן'],
+  'm.common.done': ['Done', 'פֿאַרטיק'],
+  'm.common.back': ['Back', 'צוריק'],
+  'm.common.at': ['at', 'אום'],
+  'm.common.and': ['and', 'און'],
+  'm.common.undo': ['Undo', 'צוריקציִען'],
+  'm.common.open': ['Open', 'עפענען'],
+  'm.common.cancel': ['Cancel', 'אַנולירן'],
+  'm.common.optional': ['Optional', 'אָפּציאָנעל'],
+  // property fields
+  'm.property.price': ['Price', 'פּרײַז'],
+  'm.property.beds': ['Beds', 'שלאָפצימערן'],
+  'm.property.baths': ['Baths', 'באָדצימערן'],
+  'm.property.sqft': ['Sq ft', 'סקווער פיס'],
+  'm.property.yearBuilt': ['Year built', 'יאָר געבויט'],
+  'm.property.lotSize': ['Lot size', 'לאַט גרייס'],
+  'm.property.taxes': ['Taxes', 'שטײַערן'],
+  'm.property.type': ['Type', 'סאָרט'],
+  'm.property.owner': ['Owner', 'באַזיצער'],
+  'm.property.tenants': ['Tenants', 'דינגערס'],
+  'm.property.noPhotos': ['No photos yet', 'נאָך קיין בילדער'],
+  'm.property.daysLeft_one': ['{{count}} day left', 'נאָך {{count}} טאָג'],
+  'm.property.daysLeft_other': ['{{count}} days left', 'נאָך {{count}} טעג'],
+  'm.property.ended': ['Ended', 'געענדיקט'],
+  // investor profile
+  'm.profile.aiNotes': ['AI profile notes', 'AI פּראָפיל נאָטיצן'],
+  'm.profile.learnedFrom.call': ['Learned from a call', 'געלערנט פון אַ רוף'],
+  'm.profile.learnedFrom.sms': ['Learned from SMS', 'געלערנט פון SMS'],
+  'm.profile.learnedFrom.email': ['Learned from email', 'געלערנט פון אימעיל'],
+  'm.profile.learnedFrom.manual': ['Added manually', 'צוגעלייגט מאַנועל'],
+  'm.profile.budget': ['Budget', 'בודזשעט'],
+  'm.profile.strategy': ['Strategy', 'סטראַטעגיע'],
+  'm.profile.financing': ['Financing', 'פינאַנצירונג'],
+  'm.profile.locations': ['Locations', 'געגנטן'],
+  'm.profile.propertyTypes': ['Property types', 'פּראָפּערטי סאָרטן'],
+  'm.profile.timing': ['Timing', 'צײַט-ראַם'],
+  'm.profile.pastPurchases': ['Past purchases', 'פריערדיקע קויפן'],
+  'm.profile.noInvestor': ['No investor profile', 'קיין אינוועסטאָר פּראָפיל'],
+  'm.profile.noNotes': ['No notes yet', 'נאָך קיין נאָטיצן'],
+  // deals
+  'm.deal.stage': ['Stage', 'שטאַפּל'],
+  'm.deal.price': ['Price', 'פּרײַז'],
+  'm.deal.commission': ['Commission', 'קאָמישאָן'],
+  'm.deal.openWeb': ['Deals open on the web platform', 'דילס עפענען זיך אויף דער וועב פּלאַטפאָרמע'],
+  'm.task.noAttachments': ['No attachments', 'קיין צוגעלייגטע פײַלן'],
+  'm.task.origin.rule': ['Created by rule: {{name}}', 'געשאַפן דורך כּלל: {{name}}'],
+  'm.task.origin.user': ['Created by a user', 'געשאַפן דורך אַ באַניצער'],
+  'm.task.origin.ai': ['Suggested by the assistant', 'פאָרגעשלאָגן דורכן אַסיסטענט'],
+  'm.task.contactChip': ['Contact', 'קאָנטאַקט'],
+  'm.task.propertyChip': ['Property', 'פּראָפּערטי'],
+  'm.task.dealChip': ['Deal', 'דיל'],
+  'm.lang.en': ['English', 'ענגליש'],
+  'm.lang.yi': ['ייִדיש', 'ייִדיש'],
+};
+// Align mobile-only Yiddish with the web glossary (no rafe dot, אויפגאַבע for task, etc.).
+const glossaryFixes = [
+  ['נײַער טאַסק', 'נײַע אויפגאַבע'],
+  ['נאָכפֿאָלג־טאַסק', 'נאָכפאָלג אויפגאַבע'],
+  ['טאַסקס', 'אויפגאַבן'],
+  ['טאַסק', 'אויפגאַבע'],
+  ['דירה־געבער', 'דינגערס'],
+  ['אייגנטימער', 'באַזיצער'],
+  ['סײַ ווי פֿאַרטיק מאַכן', 'סײַ ווי ענדיקן'],
+];
+function alignYi(s) {
+  let out = s.replace(/\u05BF/g, '');
+  for (const [from, to] of glossaryFixes) out = out.split(from.replace(/\u05BF/g, '')).join(to.replace(/\u05BF/g, ''));
+  return out;
+}
+for (const [k, [e, y]] of Object.entries(m)) {
+  en[k] = e;
+  yi[k] = alignYi(y);
+}
+
+const out = path.resolve(__dirname, '../src/i18n');
+fs.mkdirSync(out, { recursive: true });
+fs.writeFileSync(path.join(out, 'en.json'), JSON.stringify(en, null, 2) + '\n');
+fs.writeFileSync(path.join(out, 'yi.json'), JSON.stringify(yi, null, 2) + '\n');
+console.log(`wrote ${Object.keys(en).length} keys from ${path.basename(csvPath)}`);

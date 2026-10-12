@@ -1,0 +1,2 @@
+- [Expo auth gating](expo-auth-gating.md) — wrap route groups in Stack.Protected; a redirect-in-effect alone mounts signed-in screens for one render and useMe() throws.
+- [i18n key conventions](i18n-keys.md) — mobile-only strings live under m.*; plural keys end in _one/_other; several web keys that sound right do not exist.

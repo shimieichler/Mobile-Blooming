@@ -1,0 +1,24 @@
+kind = "mobile"
+previewPath = "/"
+title = "Blooming Agent"
+description = "Agent mobile app for Blooming Realty (Monroe, NY). Agents see their own prioritized tasks, assigned contacts, alerts, an inbox of calls and SMS, per-contact communication timelines, and an AI assistant. English and Yiddish (RTL). Phase 1 runs on a mock data layer mirroring the web platform's API contract."
+version = "1.0.0"
+id = "artifacts/mobile"
+router = "expo-domain"
+
+[[services]]
+name = "expo"
+ensurePreviewReachable = "/status"
+paths = [ "/" ]
+localPort = 18115
+
+[services.development]
+run = "pnpm --filter @workspace/mobile run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/mobile", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/mobile", "run", "serve" ]
+
+[services.env]
+PORT = "18115"
+BASE_PATH = "/"
