@@ -86,7 +86,7 @@ function yiUnit(n: number, one: string, many: string) {
 
 /**
  * Relative time. Yiddish: הײַנט, מאָרגן, נעכטן, מיט 3 טעג צוריק, אין 4 שעה אַרום, מיט אַ שעה צוריק.
- * English: Intl.RelativeTimeFormat with "today"/"tomorrow"/"yesterday" for day distances.
+ * English: hand-rolled as well (no Intl.RelativeTimeFormat in Hermes), with "today"/"tomorrow"/"yesterday" for day distances.
  */
 export function relative(v: string | number | Date, lang: Lang, now: number = Date.now()): string {
   const d = toDate(v);
@@ -124,14 +124,21 @@ export function relative(v: string | number | Date, lang: Lang, now: number = Da
     return past ? `מיט ${y} יאָר צוריק` : `אין ${y} יאָר אַרום`;
   }
 
-  const rtf = new Intl.RelativeTimeFormat('en-US', { numeric: 'auto' });
+  // Hermes (Expo Go on iOS/Android) has no Intl.RelativeTimeFormat, so English is hand-rolled too.
+  const en = (n: number, unit: string) => {
+    const label = `${n} ${unit}${n === 1 ? '' : 's'}`;
+    return past ? `${label} ago` : `in ${label}`;
+  };
   if (absSec < 60) return 'now';
-  if (absSec < 3600) return rtf.format(Math.round(diffMs / 60000), 'minute');
-  if (absSec < 86400 && dd === 0) return rtf.format(Math.round(diffMs / 3600000), 'hour');
+  if (absSec < 3600) return en(Math.round(absSec / 60), 'minute');
+  if (absSec < 86400 && dd === 0) return en(Math.round(absSec / 3600), 'hour');
+  if (dd === 0) return 'today';
+  if (dd === 1) return 'tomorrow';
+  if (dd === -1) return 'yesterday';
   const ad = Math.abs(dd);
-  if (ad < 30) return rtf.format(dd, 'day');
-  if (ad < 365) return rtf.format(Math.round(dd / 30), 'month');
-  return rtf.format(Math.round(dd / 365), 'year');
+  if (ad < 30) return en(ad, 'day');
+  if (ad < 365) return en(Math.round(ad / 30), 'month');
+  return en(Math.round(ad / 365), 'year');
 }
 
 /** "Today 15:30" / "Tomorrow 10:00" / "Oct 14, 9:00" style due label. */
