@@ -302,7 +302,7 @@ export function SnoozeSheet({
 
 // ---------- Contact row ----------
 export function ContactRow({ contact, onPress, onLongPress }: { contact: Contact; onPress: () => void; onLongPress?: () => void }) {
-  const { c, lang } = useTheme();
+  const { c, lang, isRTL } = useTheme();
   const { t } = useTranslation();
   const name = `${contact.firstName} ${contact.lastName}`;
   return (
@@ -334,7 +334,7 @@ export function ContactRow({ contact, onPress, onLongPress }: { contact: Contact
           <Badge label={t(`stages.${contact.stage}`, { defaultValue: contact.stage })} />
         </Row>
       </View>
-      <T variant="caption" muted style={{ maxWidth: 90, textAlign: 'right' }} numberOfLines={2}>
+      <T variant="caption" muted style={{ maxWidth: 90, textAlign: isRTL ? 'left' : 'right' }} numberOfLines={2}>
         {contact.lastContactedAt ? relative(contact.lastContactedAt, lang) : t('contacts.never')}
       </T>
     </Pressable>

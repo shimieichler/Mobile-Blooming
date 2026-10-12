@@ -59,8 +59,9 @@ function PillTabLayout({ tabs, inbox }: { tabs: TabDef[]; inbox: number }) {
         tabBarItemStyle: { paddingVertical: 6 },
         tabBarStyle: {
           position: 'absolute',
-          left: PILL_MARGIN + 4,
-          right: PILL_MARGIN + 4,
+          // The navigator's base style uses start/end, which beat left/right in Yoga — so inset with the same props.
+          start: PILL_MARGIN + 4,
+          end: PILL_MARGIN + 4,
           bottom,
           height: PILL_HEIGHT,
           borderRadius: PILL_HEIGHT / 2,

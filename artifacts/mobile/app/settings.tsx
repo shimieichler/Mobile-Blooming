@@ -1,3 +1,4 @@
+import { reloadAppAsync } from 'expo';
 import Constants from 'expo-constants';
 import { useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, LogOut, RotateCcw } from 'lucide-react-native';
@@ -11,13 +12,15 @@ import { Avatar, Button, Card, KV, Pill, Screen, SectionHeader, T, useToast } fr
 import { useRtlRestart } from '@/src/features/useRtlRestart';
 import type { Lang } from '@/src/i18n';
 import { useAuth, useMe } from '@/src/store/auth';
+import { isRTLLang } from '@/src/i18n';
 import { useTheme, type ThemePref } from '@/src/theme/ThemeProvider';
 import { radius, spacing } from '@/src/theme/tokens';
 
 
 export default function SettingsScreen() {
   const { t } = useTranslation();
-  const { c, lang, themePref, setThemePref, mirror } = useTheme();
+  const { c, lang, isRTL, themePref, setThemePref, mirror } = useTheme();
+  const rtlPending = Platform.OS !== 'web' && isRTLLang(lang) !== isRTL;
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const qc = useQueryClient();
@@ -84,7 +87,13 @@ export default function SettingsScreen() {
               <Pill key={l} label={t(`m.lang.${l}`)} selected={lang === l} onPress={() => void switchLang(l)} />
             ))}
           </View>
-          {Platform.OS !== 'web' ? (
+          {rtlPending ? (
+            <View style={{ marginTop: 10, padding: 12, borderRadius: radius.card, backgroundColor: c.warningSoft, gap: 8 }}>
+              <T variant="bodyStrong">{t('m.settings.rtlTitle')}</T>
+              <T variant="small">{t('m.settings.rtlBody')}</T>
+              <Button title={t('m.settings.restartNow')} size="sm" onPress={() => void reloadAppAsync().catch(() => toast.show(t('m.settings.rtlBody'), 'hint'))} />
+            </View>
+          ) : Platform.OS !== 'web' ? (
             <T variant="caption" muted style={{ marginTop: 8 }}>
               {t('m.settings.rtlBody')}
             </T>

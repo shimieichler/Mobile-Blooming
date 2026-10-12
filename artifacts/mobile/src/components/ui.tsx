@@ -39,7 +39,7 @@ export function T({
   tabular,
   ...rest
 }: TextProps & { variant?: TextVariant; color?: string; muted?: boolean; tabular?: boolean }) {
-  const { c, font, label } = useTheme();
+  const { c, font, label, isRTL } = useTheme();
   const base: TextStyle = useMemo(() => {
     switch (variant) {
       case 'display':
@@ -65,7 +65,7 @@ export function T({
       {...rest}
       style={[
         base,
-        { color: color ?? (muted ? c.textMuted : c.text), textAlign: 'left' },
+        { color: color ?? (muted ? c.textMuted : c.text), textAlign: isRTL ? 'right' : 'left', writingDirection: isRTL ? 'rtl' : 'ltr' },
         tabular ? { fontVariant: ['tabular-nums'] } : null,
         style,
       ]}
