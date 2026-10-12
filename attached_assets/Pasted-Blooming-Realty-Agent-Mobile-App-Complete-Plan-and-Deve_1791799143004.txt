@@ -1,0 +1,474 @@
+Blooming Realty — Agent Mobile App
+Complete Plan and Developer Guide (React Native, Expo, Expo Go)
+Version 2 — October 12, 2026. Replaces the v1 guide. Changes since v1: Yiddish (yi) replaces Hebrew, data model copied from the finished web frontend, design system (pill controls, depth shadows, instant tooltips), full screen specs with acceptance criteria, API contract, QA plan, release plan.
+
+Audience: the React Native developer building the agent app. You do not need access to the web project to start; everything you must match is in this document. The web platform (this Replit project, artifacts/platform) is the source of truth whenever this document and the web code disagree.
+
+0. Executive summary
+Item	Decision
+Who uses it	Agents only (role agent). Admin, manager, office and secretary use the web platform.
+What it does (contract §4, §6)	Assigned tasks, assigned contacts, alerts, make/receive calls, send/receive SMS, communication history per contact, AI assistant, two languages.
+Languages	English (en) and Yiddish (yi, RTL). Hebrew is not supported.
+Stack	Expo SDK (current stable), Expo Router, TypeScript, TanStack Query, i18next, zod, NativeWind optional.
+Runs in Expo Go	Yes for Phases 1–2. In-app VoIP calling and remote push notifications need a development build (Phase 3).
+Data	Phase 1: local mock layer with the same seed as the web app. Phase 2: real REST API from the web platform's backend.
+Repository	Separate Git repository blooming-agent-app. Not inside the web monorepo.
+Deliverable order	Phase 1 (Expo Go, mock) → Phase 2 (real API) → Phase 3 (dev build: push, optional softphone) → Store release.
+1. Scope
+1.1 In scope (agent app)
+Login as an agent; stay logged in; log out.
+Today: my tasks ordered by priority, overdue first, with alert count and quick actions.
+Tasks: list, filters (today / overdue / upcoming / snoozed / done), detail, complete, snooze, reopen, attachments, signature status, auto-summary, chained next task.
+Contacts: my assigned contacts, search, role filter, detail with info, AI profile notes, investor profile, timeline of all communication, linked tasks and properties.
+Call: tap-to-call via the phone's dialer (Phase 1–2) with a post-call log prompt; click-to-call bridging via server in Phase 2; optional softphone in Phase 3.
+SMS: thread per contact, compose, send through the platform (so the message is saved to the contact profile).
+Inbox: recent calls (missed highlighted) and SMS threads across my contacts.
+Alerts: notification center with deep links; badge count.
+AI assistant: chat UI; answers about my deals, investors and records; "proposed update" cards with a confirm button.
+Settings: language, theme, call recording notice, about, logout.
+Properties (read-only): a property sheet reachable from tasks/contacts (address, photos, price, status, stage). Not a full properties module.
+1.2 Out of scope (web only)
+Team management, lead assignment queue, deals board, projects, payments, automations/rule builder, settings administration, campaigns, map, areas, MLS lookup, property verification.
+
+1.3 Open decisions (confirm with Blooming Realty before Phase 3)
+#	Decision	Default if no answer
+D1	"Make and receive calls": (a) click-to-call bridging through the agent's own phone number, or (b) a softphone inside the app	(a) — works in Expo Go, gives server-side recording
+D2	Push notifications required at launch?	Yes in Phase 3 (needs dev build)
+D3	Yiddish spelling convention: Hasidic/traditional vs. YIVO	Hasidic — matches the web app's yi.json
+D4	Dark mode in the mobile app	Yes, follows system
+D5	Offline support	Read cache only (TanStack Query persistence), no offline writes
+2. Prerequisites
+Node.js 20 LTS or newer; npm or pnpm.
+Expo Go on a physical iPhone and a physical Android phone (test both).
+Phone and computer on the same Wi-Fi, or npx expo start --tunnel.
+Expo account (npx expo login) for EAS builds (Phase 3).
+Optional: Xcode / Android Studio simulators.
+Fonts: Inter (Latin) and Noto Sans Hebrew (Yiddish). Both are on Google Fonts; use @expo-google-fonts/inter and @expo-google-fonts/noto-sans-hebrew.
+3. Project setup
+npx create-expo-app@latest blooming-agent-app --template tabs
+cd blooming-agent-app
+# navigation / platform
+npx expo install expo-router react-native-safe-area-context react-native-screens expo-linking expo-constants expo-device
+npx expo install expo-secure-store @react-native-async-storage/async-storage expo-localization expo-haptics expo-image expo-clipboard
+npx expo install expo-notifications expo-updates
+# audio (recordings playback, voice notes) — use whichever the current SDK recommends
+npx expo install expo-audio
+# fonts
+npx expo install expo-font @expo-google-fonts/inter @expo-google-fonts/noto-sans-hebrew
+# app libraries
+npm install @tanstack/react-query @tanstack/query-async-storage-persister @tanstack/react-query-persist-client
+npm install i18next react-i18next zod date-fns
+npm install react-native-reanimated react-native-gesture-handler   # already in template; keep versions expo-compatible
+# optional styling
+npm install nativewind tailwindcss
+Do not install Twilio Voice, CallKeep, react-native-callkeep, or any package with native code that Expo Go does not bundle until Phase 3.
+
+app.json essentials:
+
+{
+  "expo": {
+    "name": "Blooming Agent",
+    "slug": "blooming-agent",
+    "scheme": "bloomingagent",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/icon.png",
+    "splash": { "image": "./assets/splash.png", "backgroundColor": "#4A1F46" },
+    "ios": { "bundleIdentifier": "com.bloomingrealty.agent", "supportsTablet": false, "infoPlist": { "NSMicrophoneUsageDescription": "Record voice notes for property chats." } },
+    "android": { "package": "com.bloomingrealty.agent", "adaptiveIcon": { "foregroundImage": "./assets/adaptive-icon.png", "backgroundColor": "#4A1F46" } },
+    "plugins": ["expo-router", "expo-secure-store", "expo-localization", "expo-notifications"],
+    "extra": { "eas": { "projectId": "<set by eas init>" } }
+  }
+}
+.env (Expo reads EXPO_PUBLIC_* at build time):
+
+EXPO_PUBLIC_API_URL=https://<web-platform-deployment>.replit.app
+EXPO_PUBLIC_USE_MOCK=true
+4. Project structure
+blooming-agent-app/
+  app/
+    _layout.tsx                 # providers: fonts, QueryClient (+persist), i18n, Auth, theme; RTL guard
+    (auth)/login.tsx
+    (tabs)/_layout.tsx          # 5 tabs: Today, Tasks, Contacts, Inbox, Assistant
+    (tabs)/index.tsx            # Today
+    (tabs)/tasks.tsx
+    (tabs)/contacts.tsx
+    (tabs)/inbox.tsx
+    (tabs)/assistant.tsx
+    task/[id].tsx
+    contact/[id].tsx            # segmented: Overview | Timeline | Tasks | Profile
+    contact/[id]/sms.tsx
+    property/[id].tsx           # read-only sheet
+    alerts.tsx
+    settings.tsx
+    +not-found.tsx
+  src/
+    api/
+      client.ts                 # fetch wrapper (base URL, bearer token, error normalization)
+      endpoints.ts              # typed functions, one per server endpoint
+      mock/
+        seed.ts                 # SAME seed as web (copy, keep SEED_VERSION in sync)
+        store.ts                # AsyncStorage-backed store, versioned
+        api.ts                  # mock implementations of endpoints.ts
+      index.ts                  # export mock or real based on EXPO_PUBLIC_USE_MOCK
+    types/                      # zod schemas copied from web src/lib/types.ts
+    i18n/
+      index.ts
+      en.json                   # copy relevant keys from web; add mobile-only keys under "m."
+      yi.json
+      format.ts                 # money, dates, relative time (Yiddish hand-rolled, see §7)
+    theme/
+      tokens.ts                 # colors, radii, shadows, spacing, typography
+      ThemeProvider.tsx
+    components/
+      ui/                       # Button, Pill, Badge, Card, Input, Sheet, SegmentedControl, Tooltip
+      TaskCard.tsx, ContactRow.tsx, PriorityBadge.tsx, TimelineItem.tsx, AlertRow.tsx, EmptyState.tsx, Skeleton.tsx
+    features/
+      tasks/ contacts/ inbox/ alerts/ assistant/ auth/     # hooks + screen-level components
+    store/
+      auth.ts                   # user + token in SecureStore
+      prefs.ts                  # language, theme in AsyncStorage
+    utils/
+      phone.ts                  # E.164 formatting, tel:/sms: links
+      priority.ts               # band + score (same formula as web)
+  assets/
+    fonts/ icon.png adaptive-icon.png splash.png brand/logo-white.png brand/mark.png
+5. Data model (copy exactly from the web app)
+Copy artifacts/platform/src/lib/types.ts into src/types/ without changes. The mobile app uses these entities:
+
+Entity	Key fields the app renders
+User	`id, name, role ('admin'
+Contact	id, firstName, lastName, roles[] (investor, buyer, seller, renter, property_manager, lead), stage, phones[], emails[], address, language, tags[], preferences (doNotContact, channels, topics), investorProfile, assignedAgentId, source, lastContactedAt, aiNotes[], portalLink
+Property	id, address, mlsNumber, mlsData, verifiedData (overrides), status, stage, photos[], ownerContactId, tenantContactIds[], exclusivityEndsAt, attentionScore
+Deal	id, propertyId, type, stage, price, commissionExpected, commissionOverride, ownerUserId, partyContactIds[]
+Task	see below
+Communication	`id, contactId, userId, channel (call
+Notification	`id, userId, type (new_task
+Settings	only priorityWeights.commissionBands, followUpTimeframes, stages, communication.recording are read by the app
+Task:
+
+{
+  id, title, description,
+  type: 'call'|'follow_up'|'listing'|'marketing'|'paperwork'|'showing'|'investigation'|'payment'|'other',
+  assigneeId, assignedRole,
+  relatedContactId, relatedPropertyId, relatedDealId, relatedProjectId,
+  dueAt (ISO), priorityScore (0-100), priorityBand: 'high'|'medium'|'low',
+  urgency: 'critical'|'high'|'normal'|'low',
+  status: 'open'|'snoozed'|'done', snoozedUntil,
+  attachments: {name,type}[], signatureStatus: 'none'|'pending'|'signed',
+  summary, origin: 'rule'|'user'|'ai', originRuleId,
+  nextTaskTemplate: {title, assignedRole} | null,
+  completedAt, createdAt
+}
+Priority (identical to web, utils/priority.ts):
+
+commission = deal ? (commissionOverride ?? commissionExpected)
+           : property ? round((verified.price ?? mls.price) * 0.025)
+           : 2000
+band  = commission >= settings.highMin ? 'high' : commission >= settings.mediumMin ? 'medium' : 'low'
+score = min(100, round(commission / 600) + 10)
+Server-provided priorityScore/priorityBand always win; the local formula is only for optimistic UI and the mock layer.
+
+Sort order for Today and Tasks: overdue first → band (high>medium>low) → urgency (critical>high>normal>low) → dueAt ascending.
+
+Agent scoping rule (enforce in the mock and expect it from the server): an agent sees tasks where assigneeId === me.id or (assigneeId === null && assignedRole === 'agent'), contacts where assignedAgentId === me.id, communications of those contacts, notifications where userId === me.id.
+
+Deep-link format for Notification.link (same strings the web uses): /tasks/:id, /contacts/:id, /properties/:id, /deals/:id. Map on mobile: tasks → task/[id], contacts → contact/[id], properties → property/[id], deals → open the related property sheet with a "View on web" button.
+
+6. Design system (match the web app)
+6.1 Tokens (src/theme/tokens.ts)
+export const colors = {
+  plum700: '#4A1F46', // primary: buttons, active tab, key totals
+  plum600: '#532A4F', // links, pressed primary
+  plum900: '#421733', // headers, dark surfaces, splash
+  plum50:  '#F6EEF5', // selected rows, soft badges
+  plum100: '#EBD9E8', // borders on plum surfaces
+  text:    '#222222', textMuted: '#6B6B6B',
+  border:  '#D7D7D7', bg: '#F7F7F8', card: '#FFFFFF',
+  success: '#1B7F4D', warning: '#B7791F', danger: '#B23A48', info: '#2F6DB5',
+  tooltip: '#2B1129',
+};
+export const dark = { text: '#F3EEF2', textMuted: '#A99BA6', border: '#3A2B38', bg: '#17101A', card: '#211724' };
+export const radius = { pill: 999, card: 20, sheet: 28, input: 999, chip: 999, image: 14 };
+export const shadow = {
+  raised:   { shadowColor: '#421733', shadowOpacity: 0.10, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
+  floating: { shadowColor: '#421733', shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 12 }, elevation: 8 },
+  button:   { shadowColor: '#421733', shadowOpacity: 0.25, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 4 },
+};
+export const type = { font: 'Inter', fontYi: 'NotoSansHebrew', sizes: { xs: 11, sm: 13, md: 15, lg: 17, xl: 22, display: 28 } };
+6.2 Rules
+Pill controls: every button, chip, badge, input, segmented control and tab indicator is fully rounded (radius.pill). Cards use radius.card, bottom sheets radius.sheet.
+Depth: cards use shadow.raised; sheets/menus shadow.floating; primary buttons shadow.button plus a 1px inner top highlight (borderTopColor: 'rgba(255,255,255,0.18)'). On press: scale 0.98 and reduce shadow (Reanimated).
+Primary color with restraint: plum for primary action, active tab, priority-high badge, key totals. Large surfaces stay white/light gray.
+Priority badge colors: high = plum, medium = amber warning, low = gray. Urgency critical adds a red dot.
+Small labels: 10.5–11px, uppercase, letter-spacing 0.14em in English; in Yiddish no uppercase and letter-spacing 0.02em.
+Tooltips/hints: mobile has no hover; use long-press hints (Tooltip component shown instantly on long-press, styled as a dark-plum pill, auto-dismiss 1.5s) for icon-only buttons; every icon-only button also has accessibilityLabel.
+Numbers: tabular figures (fontVariant: ['tabular-nums']) for money and counts.
+Icons: lucide-react-native, 20px in rows, 24px in headers; mirror directional icons in RTL (transform: [{ scaleX: isRTL ? -1 : 1 }]).
+Motion: list items fade/rise 6px on mount (stagger 20ms, max 10 items); completion checkmark "pop" scale 0.6→1.15→1.
+Haptics: light impact on complete/snooze, success notification on sent SMS.
+6.3 Core components (components/ui)
+Button (variants primary / secondary / outline / ghost / destructive; sizes sm/md/lg; loading; icon), Pill (selectable chip), Badge, Card, Input (pill, with leading icon, clear button), SegmentedControl (pill track, animated thumb), BottomSheet (gesture-handler based, radius.sheet), Tooltip (long-press), EmptyState (icon, title, body, action), Skeleton, Avatar (initials on plum tint), KV (label/value row), SectionHeader.
+
+7. Internationalization: English + Yiddish
+7.1 Setup
+// src/i18n/index.ts
+import i18n from 'i18next';
+import { initReactI18next } from 'react-i18next';
+import { I18nManager } from 'react-native';
+import * as Updates from 'expo-updates';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import en from './en.json';
+import yi from './yi.json';
+export type Lang = 'en' | 'yi';
+const KEY = 'br.lang';
+export async function setupI18n() {
+  const saved = ((await AsyncStorage.getItem(KEY)) as Lang | null) ?? 'en';
+  await i18n.use(initReactI18next).init({
+    resources: { en: { translation: en }, yi: { translation: yi } },
+    lng: saved, fallbackLng: 'en', interpolation: { escapeValue: false }, returnNull: false,
+  });
+  syncRTL(saved);
+}
+export async function changeLanguage(lng: Lang) {
+  await AsyncStorage.setItem(KEY, lng);
+  await i18n.changeLanguage(lng);
+  const needsReload = syncRTL(lng);
+  if (needsReload) {
+    // Native RTL layout only applies after a reload.
+    // Dev build / production: Updates.reloadAsync(). Expo Go: show a dialog asking the user to close and reopen the app.
+    try { await Updates.reloadAsync(); } catch { /* Expo Go: show instruction dialog */ }
+  }
+}
+function syncRTL(lng: Lang): boolean {
+  const rtl = lng === 'yi';
+  if (I18nManager.isRTL === rtl) return false;
+  I18nManager.allowRTL(rtl);
+  I18nManager.forceRTL(rtl);
+  return true;
+}
+Do not auto-detect from the device locale: agents in this office run English phones but may prefer Yiddish. Default en, remember the choice.
+
+7.2 Strings
+Start from the web app's en.json and yi.json (artifacts/platform/src/i18n/). Reuse keys verbatim where the text is identical (common.*, tasks.*, contact.*, enum.*, stages.*, topics.*). Add mobile-only keys under a m. prefix (m.today.title, m.call.logPrompt…).
+Yiddish register: Hasidic business Yiddish with transliterated English real-estate terms (דיל, ליסטינג, קלאָוזינג, פּראָפּערטי, שאָוינג, אינוועסטאָר), traditional spelling. Match the existing glossary; do not machine-translate. A native-speaker review of both apps' strings is scheduled before the client demo.
+Plurals: i18next _one / _other suffixes (Yiddish has the same two categories).
+Never concatenate sentences from fragments; use interpolation {{name}}.
+7.3 Formatting (src/i18n/format.ts)
+Chromium and Hermes ICU data have no Yiddish calendar or relative-time data and silently fall back to English. Do what the web app does:
+
+Numbers and currency: Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }) for both languages (the office uses $1,285,000 in Yiddish text too).
+Dates in Yiddish: hand-rolled with these names.
+Months: יאַנואַר, פעברואַר, מערץ, אַפּריל, מײַ, יוני, יולי, אויגוסט, סעפּטעמבער, אָקטאָבער, נאָוועמבער, דעצעמבער (short: יאַנ, פעב, מערץ, אַפּר, מײַ, יוני, יולי, אויג, סעפּ, אָקט, נאָוו, דעצ).
+Weekdays: זונטיק, מאָנטיק, דינסטיק, מיטוואָך, דאָנערשטיק, פרײַטיק, שבת.
+Patterns: 12 אָקט 2026, מאָנטיק, 12 אָקטאָבער, time 14:05 (24h).
+Relative: הײַנט, מאָרגן, נעכטן, מיט 3 טעג צוריק, אין 4 שעה אַרום, מיט אַ שעה צוריק. Units: סעקונדע/סעקונדעס, מינוט, שעה, טאָג/טעג, חודש/חדשים, יאָר.
+English: Intl / date-fns as usual.
+Hermes: verify Intl.RelativeTimeFormat exists on both platforms (it does on current SDKs with Hermes Intl enabled); the Yiddish path never depends on it.
+7.4 RTL layout rules
+Use start/end (paddingStart, marginEnd, textAlign: 'auto'), never left/right.
+Row direction flips automatically with I18nManager.forceRTL; do not set flexDirection: 'row-reverse' manually.
+Mirror chevrons, back arrows, "send" icons; do not mirror phone, clock, check icons.
+Font: switch the whole app to Noto Sans Hebrew when lng === 'yi' (Latin glyphs in that font are acceptable for the few English words such as MLS, AI).
+Test every screen in both directions; include RTL screenshots in PRs.
+8. Screens — specification and acceptance criteria
+Common behaviors for every list screen: pull-to-refresh, skeleton on first load, EmptyState with a reason and an action, error state with retry, search debounced 250 ms, lists virtualized (FlashList or FlatList), 44pt minimum touch targets.
+
+8.1 Login ((auth)/login.tsx)
+Phase 1 (mock): pick an agent from the seeded users (only users with role === 'agent'), "Continue" button. Language toggle (EN/ייִדיש) top corner. Brand: plum header with white wordmark, headline "Every lead, listing and closing in one ledger." (login.headline).
+Phase 2: email + password (or magic link, per backend decision) → POST /api/auth/login → token in SecureStore; biometric unlock optional (expo-local-authentication).
+AC: non-agent users are rejected with m.login.agentsOnly; token persists across restarts; logout clears SecureStore and query cache.
+8.2 Tabs shell
+Tabs: Today (home icon), Tasks (check-square), Contacts (users), Inbox (message-circle), Assistant (sparkles). Plum active color, pill indicator under the active icon, badge on Inbox (unread SMS + missed calls) and on a header bell (unread alerts).
+Header: greeting by time of day (dashboard.greet.*), bell → Alerts, avatar → Settings.
+8.3 Today ((tabs)/index.tsx)
+Sections, in order:
+
+KPI pills row (horizontal scroll): Overdue (count, danger), Due today (count), New leads awaiting first contact (count), Open deals (count) — tapping filters Tasks or opens Contacts.
+Top priorities: first 5 open tasks by the sort order in §5; TaskCard with swipe actions (complete / snooze).
+Needs attention: missed calls not returned (from communications, missed && !returnedAt), exclusivity ending within followUpTimeframes.exclusivityWarningDays days for properties linked to my deals, low attention listings. Each row deep-links.
+Today's follow-ups: tasks due today not in the top 5.
+AC: ordering matches the web dashboard for the same seed; swipe complete creates the chained next task and shows toast tasks.nextCreated; all counts update without a refetch (optimistic).
+8.4 Tasks ((tabs)/tasks.tsx)
+Segmented control: Overdue · Today · Upcoming · Snoozed · Done. Secondary filters sheet: type, priority band, related entity.
+Search by title/description/related contact name.
+TaskCard: title, type icon, PriorityBadge, due (relative; red when overdue), related contact/property chip, attachment clip icon with count, signature badge (pending amber, signed green), origin icon (rule/user/ai).
+Swipe end-to-start: Complete. Swipe start-to-end: Snooze (opens sheet: later today / tomorrow / in 3 days / next week / pick date).
+AC: snoozed task leaves Today; reappears when snoozedUntil passes; "Done" tab shows completedAt; counts in segment labels.
+8.5 Task detail (task/[id].tsx)
+Header: title, type, badges. Body sections: description, due + snooze state, related records (contact → call/SMS buttons inline; property → sheet; deal → price and stage), attachments list (open with system viewer; mock = names only), signature status, auto-summary (tasks.autoSummary), origin (rule name if originRuleId), "Next task on completion" preview (tasks.chainedNext).
+Bottom bar: Complete (primary pill), Snooze, more menu (reopen if done, copy link, open on web).
+Complete flow: confirm sheet if signatureStatus === 'pending' ("Signature still pending — complete anyway?"), then PATCH /tasks/:id {status:'done'}; if nextTaskTemplate exists, show card "Next task created: {{title}} for {{who}}" with "Open" button.
+AC: completed task shows completedAt and a Reopen action; chained task appears in the list; all strings localized.
+8.6 Contacts ((tabs)/contacts.tsx)
+Search (name, phone, email). Role pills (All, Investor, Buyer, Seller, Renter, Property manager, Lead). Sort: last contacted (default), name.
+ContactRow: avatar initials, name, roles as small pills, stage, last contacted (relative, "Never contacted" muted), DNC lock icon if preferences.doNotContact.
+Quick actions on long-press: Call, SMS, New task.
+Section index (A–Z) optional in English only.
+AC: only contacts with assignedAgentId === me.id; search matches any phone format (digits-only comparison).
+8.7 Contact detail (contact/[id].tsx)
+Header: name, roles, stage pill, assigned agent (me), action row of pill buttons: Call, SMS, Email (mailto), New task. If DNC: banner contact.dncBody, Call/SMS disabled with hint.
+
+Segments:
+
+Overview: phones (tap = call, long-press = copy), emails, address (tap = open maps), language, source, tags, broadcast topics, portal link status; linked properties (owner/tenant) as cards → property sheet; open deals with price/stage/commission.
+Timeline: communications newest first, grouped by day; TimelineItem by channel: call (direction, duration, missed badge, "Call back" button that creates/links a callback task, play recording if recordingAvailable, Show transcript toggle, summary), sms (bubble preview → opens thread), email (subject/body preview), chat.
+Tasks: open tasks for this contact, "New task" button.
+Profile: AI profile notes (aiNotes, with "learned from calls" source labels), investor profile (budget range, strategy, financing, locations, property types, timing, past purchases). Read-only on mobile; edits happen on web (Phase 2: inline edits for investor profile allowed if backend permits).
+AC: calling logs a communication (see §9); every item in the timeline is localized; recordings play inline with scrub bar (mock: 10s silent clip or disabled with "Available after backend").
+8.8 SMS thread (contact/[id]/sms.tsx)
+Chat UI: incoming bubbles start-aligned (gray), outgoing end-aligned (plum). Day separators. Delivery state per message (sending / sent / failed → retry).
+Composer: pill input, attachment button (image via expo-image-picker, Phase 2), send button (haptic). Templates button opens a sheet with 5 quick texts (localized, editable in Phase 2 settings).
+Opt-out: if contact has SMS disabled in preferences.channels or DNC, composer is replaced by an explanation.
+AC: new outgoing message appears instantly (optimistic), is persisted to the mock store and shows in the contact timeline and Inbox; failure shows retry; keyboard avoidance correct on iOS and Android; RTL bubbles mirror.
+8.9 Inbox ((tabs)/inbox.tsx)
+Segmented: All · Calls · Messages. Unread/missed first.
+Call rows: contact, direction arrow, missed (red) or duration, time, "Call back" pill. Message rows: contact, last message preview, unread dot, time.
+Tap → contact timeline (calls) or SMS thread (messages).
+AC: badge count = missed unreturned calls + unread SMS; marking returned (callback made) clears the missed state.
+8.10 Alerts (alerts.tsx)
+List of notifications for me; unread bold with plum dot; type icon; relative time; swipe to mark read/unread; "Mark all read".
+Tap → deep link (§5). Unknown link → toast.
+Phase 3: arrives as push, tapping the push opens the same route.
+AC: unread count in header bell is consistent with the list; mark-all is optimistic.
+8.11 Assistant ((tabs)/assistant.tsx)
+Chat UI with suggestions row (ai.ex1…ex4), input pill with send.
+Response types the UI must render: text, records (list of contact/property/task cards with deep links), proposal (a proposed small update: e.g. "Set budget max for Moshe Weiss to $900k" with Confirm / Dismiss; confirm → POST /api/assistant/apply).
+Phase 1 mock: canned answers for the four example prompts and a generic "connects in the next phase" notice (ai.notice); proposals are simulated locally.
+AC: streaming-style typing indicator; history persisted per user (last 50 messages); proposals require explicit confirmation; nothing is written without it.
+8.12 Property sheet (property/[id].tsx)
+Photo carousel (expo-image, radius.image), address, price (verified overrides MLS, show "Verified" badge), status/stage pills, beds/baths/sqft, exclusivity end with countdown, owner and tenants (tap → contact), my open tasks for it. Button "Open on web" (deep link to the platform URL).
+8.13 Settings (settings.tsx)
+Language (English / ייִדיש) — selecting triggers the RTL reload flow with an explanatory dialog.
+Appearance: System / Light / Dark.
+Call recording notice: shows settings.recording state from server settings (read-only) with text explaining recording happens for platform-routed calls.
+Notifications permission status + "Open system settings".
+About: version, build, API environment (mock/live), "Reset demo data" (mock only).
+Logout.
+9. Calls and SMS — capability matrix and flows
+Capability	Expo Go (Phases 1–2)	Development build (Phase 3)
+Call via phone dialer	Yes — Linking.openURL('tel:+18455550123')	Yes
+Prefilled SMS in phone's app	Yes — sms:+1845…&body=… (iOS) / ?body= (Android) — use only as fallback	Yes
+SMS through the platform (saved to profile)	Yes — server sends via telephony provider	Yes
+Receive SMS in the app	Yes — fetched from server (webhooks → server → app), polling every 30s while foregrounded	Yes + push
+Click-to-call bridging (server calls agent's phone, then the contact; recorded server-side)	Yes — POST /api/communications/calls/click-to-call	Yes
+In-app VoIP softphone (make/receive inside the app)	No (native modules)	Yes (Twilio Voice RN SDK + CallKeep)
+Call recording / transcription	Only for provider-routed calls (server-side)	Same + softphone calls
+Remote push notifications	No in Expo Go (SDK 53+)	Yes (expo-notifications + EAS)
+9.1 Phase 1–2 call flow (dialer)
+Agent taps Call → bottom sheet: "Call {{name}}" with the number(s), and in Phase 2 a toggle "Call through platform (recorded)" if the office enabled recording.
+Dialer path: Linking.openURL(tel:); the app records callStartedAt. When the app returns to foreground (AppState active) within 2 hours, show the post-call log sheet: outcome (Reached / Voicemail / No answer), duration auto-estimated (editable), note field, "Create follow-up task" toggle (defaults on for No answer). Submit → POST /api/communications/calls/log → communication channel:'call', direction:'out'.
+Platform path (Phase 2): POST /click-to-call → server rings the agent's phone first, then bridges; the communication record, recording and transcript arrive from the server later; the app shows "Connecting…" then returns to the contact timeline.
+9.2 Missed calls
+Server (Phase 2) creates Communication {channel:'call', direction:'in', missed:true} and a missed_call notification; the automation rule (web, rule r6) creates a callback task after followUpTimeframes.missedCallHours. The app shows missed calls in Inbox and Today; "Call back" runs the call flow and on log sets returnedAt.
+
+9.3 SMS
+Always through the platform API so it is on the profile. Fallback to the phone's SMS app only when the API is unreachable, and in that case still log it via POST /communications/sms/log once back online (queue in AsyncStorage).
+
+9.4 Compliance
+Respect preferences.doNotContact and per-channel opt-outs; disable actions and explain.
+Recording notice text shown once per install (and whenever office recording is on) — "Calls routed through the platform may be recorded" (m.call.recordingNotice). New York is one-party consent, but the office's own policy decides the disclosure wording; confirm with the client.
+10. API contract (Phase 2; the web mock layer defines payload shapes)
+Base URL EXPO_PUBLIC_API_URL, JSON, Authorization: Bearer <token>. All list endpoints accept ?limit&cursor. Errors: { error: { code, message } }.
+
+Method	Path	Notes
+POST	/api/auth/login	{email,password} → {token,user}; agents only on mobile
+GET	/api/me	current user + settings subset
+GET	`/api/tasks?scope=mine&status=open	snoozed
+GET	/api/tasks/:id	
+PATCH	/api/tasks/:id	{status:'done'} → returns {task, nextTask?}; {status:'snoozed', snoozedUntil}; {status:'open'} reopen
+POST	/api/tasks	{title,type,dueAt,relatedContactId?,relatedPropertyId?,description?}
+GET	/api/contacts?scope=mine&q&role	
+GET	/api/contacts/:id	includes aiNotes, investorProfile, linked property ids, deal summaries
+GET	/api/contacts/:id/communications	newest first
+POST	/api/communications/sms	{contactId, body, attachments?} → communication (status pending→sent via later fetch)
+POST	/api/communications/calls/log	{contactId, outcome, durationSec, note, startedAt, createFollowUp}
+POST	/api/communications/calls/click-to-call	{contactId, phone}
+GET	/api/communications/:id/recording	signed URL, short-lived
+GET	/api/inbox?since	merged calls + sms threads for my contacts
+GET	/api/notifications?unread	
+PATCH	/api/notifications/:id	{read} ; POST /api/notifications/read-all
+GET	/api/properties/:id	read-only
+POST	/api/assistant/query	{message, history?} → `{type:'text'
+POST	/api/assistant/apply	{proposalId}
+POST	/api/devices	{expoPushToken, platform} (Phase 3)
+DELETE	/api/devices/:token	on logout
+Polling while foregrounded (Phase 2, before push): tasks + notifications every 60 s, inbox every 30 s; stop in background. Use TanStack Query refetchInterval tied to AppState.
+
+Mock layer (Phase 1): implement every row above in src/api/mock/api.ts against an AsyncStorage store seeded from seed.ts (copied from web src/lib/mock/seed.ts, same SEED_VERSION). Simulate latency 150–400 ms and a 2% random failure in dev to exercise error states.
+
+11. State, caching, offline
+TanStack Query for all server data; persistQueryClient with AsyncStorage so the last data shows instantly offline (read-only).
+Mutations: optimistic for complete/snooze/read/mark; rollback on failure with toast.
+Outbox: SMS sends and call logs are queued in AsyncStorage when offline and flushed on reconnect (@react-native-community/netinfo).
+Auth: token + user in SecureStore; 401 → clear and route to login.
+Preferences (language, theme) in AsyncStorage.
+12. Notifications (Phase 3)
+expo-notifications: request permission on first open of Alerts or after first login (not on app start); register Expo push token → POST /api/devices.
+Categories: new task, missed call, property interest, overdue, handoff, SMS received. Each carries link for routing via Expo Router Linking.
+Android channel "alerts" with high importance; iOS badge count = unread alerts.
+Foreground: show in-app banner (toast) instead of system notification.
+13. Quality: testing and acceptance
+13.1 Automated
+Type check (tsc --noEmit), ESLint, Prettier in CI (GitHub Actions).
+Unit tests (Jest + @testing-library/react-native): priority sort, formatters (both languages incl. Yiddish relative time), phone utils, mock API scoping.
+Component tests: TaskCard, ContactRow, SegmentedControl in LTR and RTL.
+E2E (Maestro, runs against Expo Go dev client): login → complete a task → next task created; contact → SMS send → appears in timeline; language switch → RTL.
+13.2 Manual device matrix
+iPhone (latest iOS, one older), Android (Pixel + one Samsung), both languages, light and dark, small screen (iPhone SE class), large text accessibility setting.
+
+13.3 Definition of done per screen
+All strings in en.json and yi.json, no hardcoded text; RTL verified with screenshot.
+Loading, empty, error states present.
+Accessibility labels on icon buttons; 44pt targets; color contrast ≥ 4.5:1 for text.
+Works with the mock layer and (Phase 2) the real API without code changes other than .env.
+13.4 Parity checklist with the web app
+Same zod schemas and enum values; same seed data and SEED_VERSION.
+Same priority badge colors/labels; same sort order.
+Same translation keys where text overlaps; same Yiddish glossary.
+Same API paths/payloads (web mock layer is the reference); same deep-link strings.
+14. Delivery plan
+Phase	Deliverable	Effort (one RN developer)
+0	Repo, CI, Expo scaffold, theme tokens, fonts, i18n with both files, RTL guard, auth + tab shell, mock store with web seed	1 week
+1a	Today, Tasks, Task detail (complete/snooze/chain)	1.5 weeks
+1b	Contacts, Contact detail (overview, timeline, tasks, profile), Property sheet	1.5 weeks
+1c	SMS thread, Inbox, dialer call flow + post-call log, Alerts, Assistant (mock), Settings	1.5 weeks
+1d	Polish: motion, haptics, dark mode, empty/error states, Yiddish review pass, device matrix QA	1 week
+Phase 1 total	Expo Go demo on mock data, both languages	~6.5 weeks
+2	Switch to real API, outbox, polling, click-to-call, recordings, assistant live; regression	2–3 weeks after backend is ready
+3	EAS development build: push notifications; optional softphone (Twilio Voice + CallKeep) if D1 = (b)	1 week (push) + 2–3 weeks (softphone)
+Release	EAS Build production, TestFlight + Play internal testing, store listings, privacy labels, review	1–2 weeks
+Milestone reviews with the client at the end of 1a, 1d, 2 and before store submission.
+
+15. Build, distribution, release
+Dev: npx expo start (Expo Go). Tunnel when the phone is off-network.
+Phase 3+: eas init, eas build --profile development --platform ios|android (dev client), then eas build --profile production.
+OTA updates: eas update for JS-only changes after release (same runtime version).
+iOS: Apple Developer account owned by Blooming Realty; App Store Connect app Blooming Agent; TestFlight for the 15 users; or unlisted / private distribution since it is an internal app (Apple Business Manager custom app or TestFlight only). Android: Play Console internal testing track or managed Google Play private app.
+Privacy: declare phone numbers, messages, contact data, audio (recordings), diagnostics. Microphone permission text already in app.json.
+Versioning: semver in app.json, runtimeVersion: { policy: 'appVersion' }.
+16. Security
+Tokens only in SecureStore; never in AsyncStorage or logs.
+Certificate pinning not required; HTTPS enforced (EXPO_PUBLIC_API_URL must be https in production builds — assert at startup).
+Screen-capture of recordings/transcripts is not blocked (platform limitation); do not cache recording files beyond the session.
+Logout wipes query cache, outbox, and SecureStore.
+Agent scoping is enforced server-side; the app's filtering is UX only.
+17. Handoff from the web project (what to copy, where it is)
+Copy from (web project)	To (mobile)
+artifacts/platform/src/lib/types.ts	src/types/index.ts
+artifacts/platform/src/lib/mock/seed.ts	src/api/mock/seed.ts (strip web-only entities if desired, keep ids)
+artifacts/platform/src/i18n/en.json, yi.json	src/i18n/ (keep keys; add m.*)
+artifacts/platform/src/lib/format.ts (Yiddish names and relative phrases)	src/i18n/format.ts
+artifacts/platform/public/brand/*	assets/brand/
+docs/03-brand-spec.md	reference
+docs/01-contract-requirements-analysis.md §4–§6	reference for scope
+Report mismatches back to the web team rather than forking the data model.
+
+18. Risks and mitigations
+Risk	Mitigation
+Client expects in-app softphone from day one	Decide D1 early; demo click-to-call bridging in Phase 2; budget Phase 3 softphone separately
+Yiddish quality	Shared glossary with web; native review before demo; traditional spelling (D3)
+RTL regressions	RTL screenshots required in every PR; test on real devices (Android RTL differs from iOS)
+Expo SDK churn (expo-av → expo-audio, push removed from Expo Go)	Pin SDK at project start; upgrade only between phases
+Backend timing	Mock layer mirrors the API contract exactly so Phase 2 is a config switch plus bug fixing
+Store review for an internal app	Use TestFlight/private distribution; prepare demo credentials for reviewers

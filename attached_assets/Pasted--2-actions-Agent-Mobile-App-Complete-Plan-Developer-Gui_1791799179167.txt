@@ -1,0 +1,153 @@
+
+
+2 actions
+
+Agent Mobile App — Complete Plan & Developer Guide (v2)
+Text
+# Blooming Realty — Agent Mobile App ## Complete Plan and Developer Guide (React Native, Expo, Expo Go) Version 2 — October 12, 2026. Replaces the v1 guide. Changes since v1: Yiddish (`yi`) replaces H...
+The full guide is written to docs/02-agent-mobile-app-expo-guide.md (v2, replacing the shorter v1). It is a complete handbook the mobile developer can work from without access to the web project:
+
+Executive summary and scope — agents only, what's in/out, five decisions to confirm with the client (notably D1: click-to-call bridging vs. in-app softphone).
+Setup — exact packages, app.json, .env, what must not be installed for Expo Go.
+Project structure — Expo Router file layout, mock-vs-real API switch.
+Data model — copied from the web app's zod schemas, the exact priority formula and sort order, agent scoping rule, deep-link format.
+Design system — brand tokens, pill radii, three shadow levels, badge colors, long-press hints replacing hover tooltips, motion and haptics, core component list.
+English + Yiddish — i18n setup with the RTL reload flow, string reuse from the web files, Hasidic register, and the hand-rolled Yiddish date/relative-time formatting (same browser/Hermes ICU gap I hit on the web today).
+13 screen specs with behaviors and acceptance criteria (Login, tabs, Today, Tasks, Task detail, Contacts, Contact detail, SMS thread, Inbox, Alerts, Assistant, Property sheet, Settings).
+Calls and SMS — Expo Go vs. dev build capability matrix, dialer flow with post-call log, click-to-call bridging, missed-call handling, compliance.
+API contract — every endpoint with payload notes; polling intervals; mock layer rules.
+State/offline, push notifications, QA plan, device matrix, definition of done, parity checklist.
+Delivery plan — Phase 1 about 6.5 weeks for one developer on mock data, Phase 2 2–3 weeks after the backend, Phase 3 for push/softphone, then release.
+Build/distribution, security, handoff table, risks.
+Want me to also export the English → Yiddish strings as a review sheet so the same glossary can be checked once for both apps?
+
+
+Worked for 4 minutes
+
+Checkpoint made
+2 minutes ago
+yes please
+
+Just now
+
+2 actions
+
+English → Yiddish review sheet (786 strings)
+HTML
+
+English → Yiddish review sheet (CSV)
+Spreadsheet
+Section	Key	English	Yiddish (draft)	Reviewer correction	Comment
+common	common.add	Add	צולייגן		
+common	common.address	Address	אַדרעס		
+common	common.all	All	אַלע		
+common	common.apply	Apply	אָנווענדן		
+common	common.area	Area	געגנט		
+common	common.assignedAgent	Assigned agent	צוגעטיילטער אַגענט		
+common	common.assignee	Assignee	פאַראַנטוואָרטלעכער		
+common	common.assignTo	Assign to	צוטיילן צו		
+common	common.back	Back	צוריק		
+common	common.calendar	Calendar	קאַלענדאַר		
+common	common.cancel	Cancel	אַנולירן		
+common	common.clear	Clear	אויסלײדיקן		
+common	common.comingSoon	Coming in the next phase	קומט אין דער קומענדיקער פאַזע		
+common	common.copied	Copied	קאָפּירט		
+common	common.copy	Copy	קאָפּירן		
+common	common.create	Create	שאַפן		
+common	common.created	Created	געשאַפן		
+common	common.daysLeft_one	{{count}} day left	{{count}} טאָג איבער		
+common	common.daysLeft_other	{{count}} days left	{{count}} טעג איבער		
+common	common.deal	Deal	דיל		
+common	common.description	Description	באַשרײַבונג		
+common	common.due	Due	פעליק		
+common	common.email	Email	אימעיל		
+common	common.error	Something went wrong	עפּעס איז שיעף געגאַנגען		
+common	common.errorBody	We could not load this. Try again.	מיר האָבן דאָס נישט געקענט לאָדן. פּרובירט נאָכאַמאָל.		
+common	common.everyone	Everyone	אַלע		
+common	common.hide	Hide	באַהאַלטן		
+common	common.language	Language	שפּראַך		
+common	common.list	List	ליסטע		
+common	common.member	Member	מיטגליד		
+common	common.never	Never	קיינמאָל		
+common	common.next	Next	ווײַטער		
+common	common.no	No	ניין		
+common	common.noResults	No results	קיין רעזולטאַטן		
+common	common.openDetails	Open details	עפענען פּרטים		
+common	common.optional	Optional	נישט פאַרפליכטעט		
+common	common.phone	Phone	טעלעפאָן		
+common	common.priority	Priority	פּריאָריטעט		
+common	common.reassign	Reassign	איבערטיילן		
+common	common.remove	Remove	אַראָפּנעמען		
+common	common.reset	Reset	צוריקשטעלן		
+common	common.retry	Try again	פּרובירט נאָכאַמאָל		
+common	common.save	Save	אָפּהיטן		
+common	common.select	Select	אויסקלײַבן		
+common	common.selectAll	Select all	אויסקלײַבן אַלע		
+common	common.selectUser	Select user	אויסקלײַבן אַ באַניצער		
+common	common.send	Send	שיקן		
+common	common.show	Show	ווײַזן		
+common	common.source	Source	מקור		
+common	common.street	Street	גאַס		
+common	common.title	Title	טיטל		
+common	common.today	Today	הײַנט		
+common	common.type	Type	סאָרט		
+common	common.unassigned	Unassigned	נישט צוגעטיילט		
+common	common.undo	Undo	צוריקמאַכן		
+common	common.upload	Upload	אַרויפלאָדן		
+common	common.viewAll	View all	זען אַלע		
+common	common.yes	Yes	יאָ		
+common	common.you	You	איר		
+nav	nav.dashboard	Dashboard	דעשבאָרד		
+nav	nav.team	Team	טים		
+nav	nav.tasks	Tasks	אויפגאַבן		
+nav	nav.leads	Leads	לידס		
+nav	nav.contacts	Contacts	קאָנטאַקטן		
+nav	nav.properties	Properties	פּראָפּערטיס		
+nav	nav.deals	Deals	דילס		
+nav	nav.projects	Projects	פּראָיעקטן		
+nav	nav.payments	Payments	צאָלונגען		
+nav	nav.notifications	Notifications	מעלדונגען		
+nav	nav.inbox	Inbox	אינבאָקס		
+nav	nav.campaigns	Campaigns	קאַמפּיינס		
+nav	nav.matching	Matching	צופּאַסונג		
+nav	nav.ai	AI assistant	AI אַסיסטענט		
+nav	nav.map	Map	מאַפּע		
+nav	nav.areas	Areas	געגנטן		
+nav	nav.automations	Automations	אויטאָמאַציעס		
+nav	nav.settings	Settings	אײַנשטעלונגען		
+nav	nav.soon	Soon	באַלד		
+nav	nav.group.overview	Overview	איבערבליק		
+nav	nav.group.work	Work	אַרבעט		
+nav	nav.group.records	Records	רעקאָרדס		
+nav	nav.group.growth	Growth	וואַקסטום		
+nav	nav.group.admin	Admin	אַדמיניסטראַציע		
+nav	nav.group.workspace	Workspace	אַרבעטספּלאַץ		
+shell	shell.darkMode	Dark mode	טונקעלער מאָדע		
+shell	shell.lightMode	Light mode	ליכטיקער מאָדע		
+shell	shell.searchHint	Search contacts, properties, deals	זוכט קאָנטאַקטן, פּראָפּערטיס, דילס		
+shell	shell.searchPlaceholder	Search everything...	זוכן אַלץ...		
+shell	shell.signOut	Sign out	אויסלאָגן		
+shell	shell.collapse	Collapse sidebar	צוזאַמענלייגן זײַטל-מעניו		
+shell	shell.expand	Expand sidebar	אויסשפּרייטן זײַטל-מעניו		
+shell	shell.menu	Menu	מעניו		
+ai	ai.button	Ask AI	פרעגט AI		
+ai	ai.notice	The assistant connects in the next phase. Questions are saved for training.	דער אַסיסטענט ווערט פאַרבונדן אין דער קומענדיקער פאַזע. פראַגעס ווערן אָפּגעהיט פאַר טרענירונג.		
+ai	ai.offline	Not connected yet	נאָך נישט פאַרבונדן		
+ai	ai.placeholder	Ask about your pipeline...	פרעגט וועגן אײַער פּײַפּליין...		
+ai	ai.subtitle	Answers drawn from your CRM	ענטפערס פון אײַער CRM		
+ai	ai.title	AI assistant	AI אַסיסטענט		
+ai	ai.tryAsking	Try asking	פּרובירט צו פרעגן		
+Two review files are ready in docs/:
+
+yiddish-review-sheet.html — side-by-side English / Yiddish, grouped by screen (Dashboard, Tasks, Contacts, …), with a yellow editable "Correction / comment" column; prints cleanly to PDF.
+yiddish-review-sheet.csv — the same 786 rows (783 strings plus the 3 shell hints added today) for Excel or Google Sheets, with empty "Reviewer correction" and "Comment" columns.
+Both are generated straight from the live en.json / yi.json, so the keys match the app one-to-one. When the reviewer returns the sheet, send it back to me and I'll apply the corrections to the app (and the same glossary carries over to the mobile app).
+
+
+Worked for 38 seconds
+
+Checkpoint made
+just now
+yes please Agent activity Agent activity Agent activity Agent activity Two review files are ready in `docs/`: - **`yiddish-review-sheet.html`** — side-by-side English / Yiddish, grouped by screen (Dashboard, Tasks, Contacts, …), with a yellow editable "Correction / comment" column; prints cleanly to PDF. - **`yiddish-review-sheet.csv`** — the same 786 rows (783 strings plus the 3 shell hints added today) for Excel or Google Sheets, with empty "Reviewer correction" and "Comment" columns. Both are generated straight from the live `en.json` / `yi.json`, so the keys match the app one-to-one. When the reviewer returns the sheet, send it back to me and I'll apply the corrections to the app (and the same glossary carries over to the mobile app). Agent activity Agent activity
+
+Scroll to latest
