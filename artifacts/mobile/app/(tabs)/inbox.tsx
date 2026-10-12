@@ -12,12 +12,14 @@ import { durationMin, relative } from '@/src/i18n/format';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing } from '@/src/theme/tokens';
 import type { Communication } from '@/src/types';
+import { useTabContentInset } from '@/src/features/tabBar';
 
 type Seg = 'all' | 'calls' | 'messages';
 type Item = { kind: 'call'; call: Communication; at: number; urgent: boolean } | { kind: 'thread'; thread: InboxThread; at: number; urgent: boolean };
 
 export default function InboxScreen() {
   const { t } = useTranslation();
+  const tabInset = useTabContentInset();
   const { c, lang, mirror } = useTheme();
   const router = useRouter();
   const { startCall } = useCalls();
@@ -142,7 +144,7 @@ export default function InboxScreen() {
           keyExtractor={(x) => (x.kind === 'call' ? `c_${x.call.id}` : `t_${x.thread.contactId}`)}
           renderItem={renderItem}
           ItemSeparatorComponent={() => <Divider style={{ marginStart: 72 }} />}
-          contentContainerStyle={{ paddingBottom: 40 }}
+          contentContainerStyle={{ paddingBottom: tabInset + 24 }}
           refreshControl={<RefreshControl refreshing={inbox.isRefetching} onRefresh={() => void inbox.refetch()} tintColor={c.primary} />}
           ListEmptyComponent={<EmptyState icon={<MessageCircle size={24} color={c.primary} />} title={t('m.inbox.empty')} body={t('m.inbox.emptyBody')} />}
         />

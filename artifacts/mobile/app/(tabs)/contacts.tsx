@@ -13,11 +13,13 @@ import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing } from '@/src/theme/tokens';
 import { ContactRole, type Contact } from '@/src/types';
 import { digitsOnly } from '@/src/utils/phone';
+import { useTabContentInset } from '@/src/features/tabBar';
 
 type Sort = 'last' | 'name';
 
 export default function ContactsScreen() {
   const { t } = useTranslation();
+  const tabInset = useTabContentInset();
   const { c } = useTheme();
   const router = useRouter();
   const params = useLocalSearchParams<{ role?: string }>();
@@ -91,7 +93,7 @@ export default function ContactsScreen() {
           keyExtractor={(x) => x.id}
           ItemSeparatorComponent={() => <Divider style={{ marginStart: 72 }} />}
           renderItem={({ item }) => <ContactRow contact={item} onPress={() => router.push(`/contact/${item.id}`)} onLongPress={() => setQuick(item)} />}
-          contentContainerStyle={{ paddingBottom: 40 }}
+          contentContainerStyle={{ paddingBottom: tabInset + 24 }}
           keyboardShouldPersistTaps="handled"
           refreshControl={<RefreshControl refreshing={contacts.isRefetching} onRefresh={() => void contacts.refetch()} tintColor={c.primary} />}
           ListEmptyComponent={<EmptyState icon={<Users size={24} color={c.primary} />} title={t('contacts.empty')} body={t('contacts.emptyBody')} />}

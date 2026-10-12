@@ -13,12 +13,14 @@ import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing } from '@/src/theme/tokens';
 import { PriorityBand, TaskType, type Task } from '@/src/types';
 import { segmentOf, sortTasks, type TaskSegment } from '@/src/utils/priority';
+import { useTabContentInset } from '@/src/features/tabBar';
 
 const SEGMENTS: TaskSegment[] = ['overdue', 'today', 'upcoming', 'snoozed', 'done'];
 type Related = 'any' | 'contact' | 'property';
 
 export default function TasksScreen() {
   const { t } = useTranslation();
+  const tabInset = useTabContentInset();
   const { c } = useTheme();
   const router = useRouter();
   const params = useLocalSearchParams<{ segment?: string }>();
@@ -131,7 +133,7 @@ export default function TasksScreen() {
           data={list}
           keyExtractor={(x) => x.id}
           renderItem={renderItem}
-          contentContainerStyle={{ paddingVertical: 8, paddingBottom: 40, gap: 10 }}
+          contentContainerStyle={{ paddingVertical: 8, paddingBottom: tabInset + 24, gap: 10 }}
           refreshControl={<RefreshControl refreshing={tasks.isRefetching} onRefresh={() => void tasks.refetch()} tintColor={c.primary} />}
           ListEmptyComponent={
             activeFilters || q ? (

@@ -13,11 +13,13 @@ import { keys } from '@/src/features/hooks';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, shadow, spacing } from '@/src/theme/tokens';
 import type { AssistantMessage, AssistantRecord } from '@/src/types';
+import { useTabContentInset } from '@/src/features/tabBar';
 
 const newId = () => `am_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
 export default function AssistantScreen() {
   const { t } = useTranslation();
+  const tabInset = useTabContentInset();
   const { c, font } = useTheme();
   const router = useRouter();
   const toast = useToast();
@@ -224,7 +226,7 @@ export default function AssistantScreen() {
             ) : null
           }
         />
-        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end', paddingHorizontal: spacing.lg, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 8), borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.bg }}>
+        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end', paddingHorizontal: spacing.lg, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 8) + (tabInset ? tabInset - insets.bottom : 0), borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.bg }}>
           <Input
             value={draft}
             onChangeText={setDraft}

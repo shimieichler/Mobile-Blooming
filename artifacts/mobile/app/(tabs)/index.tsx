@@ -14,6 +14,7 @@ import { useMe } from '@/src/store/auth';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, shadow, spacing } from '@/src/theme/tokens';
 import { effectiveStatus, isDueToday, isOverdue, sortTasks } from '@/src/utils/priority';
+import { useTabContentInset } from '@/src/features/tabBar';
 
 function Kpi({ label, value, tone, onPress, icon }: { label: string; value: number; tone?: 'danger'; onPress: () => void; icon: React.ReactNode }) {
   const { c } = useTheme();
@@ -55,6 +56,7 @@ function Kpi({ label, value, tone, onPress, icon }: { label: string; value: numb
 
 export default function TodayScreen() {
   const { t } = useTranslation();
+  const tabInset = useTabContentInset();
   const { c, lang } = useTheme();
   const router = useRouter();
   const { settings } = useMe();
@@ -106,7 +108,7 @@ export default function TodayScreen() {
         <ErrorState title={t('common.error')} body={t('common.errorBody')} retryLabel={t('common.retry')} onRetry={() => void tasks.refetch()} />
       ) : (
         <ScrollView
-          contentContainerStyle={{ paddingBottom: 40 }}
+          contentContainerStyle={{ paddingBottom: tabInset + 24 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.primary} />}
         >
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: 10, paddingVertical: 6 }}>
