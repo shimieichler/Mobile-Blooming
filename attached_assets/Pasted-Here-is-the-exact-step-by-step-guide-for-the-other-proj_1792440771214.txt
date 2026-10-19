@@ -1,0 +1,16 @@
+Here is the exact step-by-step guide for the other project. Nothing in this workspace was touched.
+
+What's happening
+
+Every Repl has its own private Expo account (replit-private-<repl-id>). The expo workflow signs Expo CLI into that account at startup (the create-launch login --session … step in the dev script). Expo Go on your phone can only be signed into one of these accounts at a time. Your two screenshots show two different Repl IDs, so the phone is signed into one Repl's account while the server is running under another. That is the whole error — it is not a code bug.
+
+Steps to fix it in the other project
+
+In that project, restart the expo workflow and wait until it finishes starting.
+Open the workflow log and confirm it contains a line Logged in as replit-private-… near the top, followed by the QR code / "Metro waiting on" lines.
+If that line is missing (or you see a create-launch "unexpected response" / ENOENT … .expo/state.json error), the Expo session Replit provisions is stale. Refresh the whole Replit workspace page in your browser (this re-provisions the session), then restart the expo workflow again and re-check for the line.
+On your phone, open Expo Go, go to the profile/account tab, and log out. This is required when switching between Repls; otherwise Expo Go keeps the previous Repl's account.
+In Replit, open the Preview on your phone panel (right side of the workspace) and scan the QR code fresh from there. Do not reuse an old QR or a saved link.
+If Expo Go shows a short code / sign-in sheet, follow the steps shown in the Preview panel (enter the code there and tap the matching number). That signs Expo Go into this Repl's account.
+The app should load. If you get the error once more immediately after a restart, you scanned during the startup window before login completed — wait for the "Logged in as" line, then tap Try again or rescan.
+Do not run npx expo login, use any EAS command, sign into a replit-private-* account manually, or edit the dev script. If step 2 keeps failing after a page refresh and restart, the only thing worth checking is that REPLIT_EXPO_SESSION_SECRET exists in that project's secrets and that create-launch is still a devDependency there.
