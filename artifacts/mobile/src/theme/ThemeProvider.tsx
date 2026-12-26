@@ -1,12 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useColorScheme, type TextStyle, type ViewStyle } from 'react-native';
+import { type TextStyle, type ViewStyle } from 'react-native';
 import { changeLanguage, isRTLLang, type Lang } from '@/src/i18n';
 import { createRtl, type Rtl } from './rtl';
 import { darkPalette, lightPalette, type Palette } from './tokens';
 
-export type ThemePref = 'system' | 'light' | 'dark';
+export type ThemePref = 'light' | 'dark';
 const THEME_KEY = 'br.theme';
 
 type FontWeight = '400' | '500' | '600' | '700';
@@ -43,7 +43,6 @@ const NOTO: Record<FontWeight, string> = {
 };
 
 export function ThemeProvider({ children, initialTheme }: { children: React.ReactNode; initialTheme: ThemePref }) {
-  const scheme = useColorScheme();
   const { i18n } = useTranslation();
   const [themePref, setThemePrefState] = useState<ThemePref>(initialTheme);
   const lang: Lang = i18n.language === 'yi' ? 'yi' : 'en';
@@ -59,7 +58,7 @@ export function ThemeProvider({ children, initialTheme }: { children: React.Reac
   const setLang = useCallback(async (l: Lang) => changeLanguage(l), []);
 
   const value = useMemo<ThemeContextValue>(() => {
-    const isDark = themePref === 'dark' || (themePref === 'system' && scheme === 'dark');
+    const isDark = themePref === 'dark';
     const c = isDark ? darkPalette : lightPalette;
     const fonts = lang === 'yi' ? NOTO : INTER;
     const font = (weight: FontWeight = '400'): TextStyle => ({ fontFamily: fonts[weight] });
@@ -79,7 +78,7 @@ export function ThemeProvider({ children, initialTheme }: { children: React.Reac
       mirror: { transform: [{ scaleX: isRTL ? -1 : 1 }] },
       rtl: createRtl(isRTL),
     };
-  }, [themePref, scheme, lang, isRTL, setThemePref, setLang]);
+  }, [themePref, lang, isRTL, setThemePref, setLang]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
@@ -90,9 +89,9 @@ export function useTheme(): ThemeContextValue {
   return v;
 }
 
+/** Dark, unless light was chosen in Settings. */
 export async function loadThemePref(): Promise<ThemePref> {
-  const v = (await AsyncStorage.getItem(THEME_KEY)) as ThemePref | null;
-  return v ?? 'system';
+  return (await AsyncStorage.getItem(THEME_KEY)) === 'light' ? 'light' : 'dark';
 }
 
 export function useLang(): Lang {

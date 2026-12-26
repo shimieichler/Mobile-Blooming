@@ -188,7 +188,6 @@ export default function SettingsScreen() {
             icon={Palette}
             label={t('m.settings.theme')}
             end={
-              // Until one is chosen the app follows the phone, so this shows the one in use.
               <Toggle<'light' | 'dark'>
                 label={t('m.settings.theme')}
                 options={[

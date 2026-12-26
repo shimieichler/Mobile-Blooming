@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
-import { Languages, Moon, Sun } from 'lucide-react-native';
+import { Languages } from 'lucide-react-native';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -13,43 +13,28 @@ import { SignInForm } from '@/src/features/SignInForm';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { colors, radius, spacing } from '@/src/theme/tokens';
 
-/** The top row's height, and the glass of its buttons. */
+/** The top row's height, and the glass of its button. */
 const ROW = 36;
 const BUTTON_GLASS = 'rgba(255,255,255,0.3)';
 /** The form's glass lets half of the photo through. */
 const FORM_GLASS = { light: 'rgba(249,243,248,0.5)', dark: 'rgba(15,12,17,0.5)' };
 
-/** The logo, light or dark, and the language, over the brand photo. */
+/** The logo and the language, over the brand photo. */
 function TopRow() {
-  const { t } = useTranslation();
-  const { c, lang, font, setLang, setThemePref, rtl } = useTheme();
+  const { lang, font, setLang, rtl } = useTheme();
   return (
     <View style={{ ...rtl.row, height: ROW, alignItems: 'center', justifyContent: 'space-between' }}>
       <Image source={require('@/assets/images/logo-white.png')} style={{ width: 146, height: 34 }} contentFit="contain" accessibilityLabel="Blooming Realty" />
-      <View style={{ ...rtl.row, alignItems: 'center', gap: 8 }}>
-        <Pressable
-          onPress={() => void setThemePref(c.isDark ? 'light' : 'dark')}
-          hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
-          accessibilityRole="switch"
-          accessibilityLabel={t('shell.darkMode')}
-          accessibilityState={{ checked: c.isDark }}
-          style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.94 : 1 }] })}
-        >
-          <Glass tint={BUTTON_GLASS} dark radius={ROW / 2} style={{ width: ROW, height: ROW, alignItems: 'center', justifyContent: 'center' }}>
-            <View>{c.isDark ? <Sun size={17} color="#fff" /> : <Moon size={17} color="#fff" />}</View>
-          </Glass>
-        </Pressable>
-        <Pressable onPress={() => void setLang(lang === 'yi' ? 'en' : 'yi')} hitSlop={{ top: 8, bottom: 8, left: 4, right: 8 }} accessibilityRole="button" style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.94 : 1 }] })}>
-          <Glass tint={BUTTON_GLASS} dark radius={ROW / 2} style={{ ...rtl.row, alignItems: 'center', gap: 6, height: ROW, paddingHorizontal: 12 }}>
-            <View>
-              <Languages size={16} color="#fff" />
-            </View>
-            <T variant="small" color="#fff" style={font('500')}>
-              {lang === 'yi' ? 'English' : 'ייִדיש'}
-            </T>
-          </Glass>
-        </Pressable>
-      </View>
+      <Pressable onPress={() => void setLang(lang === 'yi' ? 'en' : 'yi')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.94 : 1 }] })}>
+        <Glass tint={BUTTON_GLASS} dark radius={ROW / 2} style={{ ...rtl.row, alignItems: 'center', gap: 6, height: ROW, paddingHorizontal: 12 }}>
+          <View>
+            <Languages size={16} color="#fff" />
+          </View>
+          <T variant="small" color="#fff" style={font('500')}>
+            {lang === 'yi' ? 'English' : 'ייִדיש'}
+          </T>
+        </Glass>
+      </Pressable>
     </View>
   );
 }
