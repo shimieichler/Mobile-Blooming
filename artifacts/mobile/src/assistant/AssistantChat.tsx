@@ -4,7 +4,7 @@ import { useFocusEffect } from 'expo-router';
 import { ArrowUp, AudioLines, ChevronRight, FileText, Plus, RotateCcw, Square, SquarePen, X } from 'lucide-react-native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { KeyboardAvoidingView, useKeyboardState } from 'react-native-keyboard-controller';
 import { action } from '@/src/api/live';
 import { Button, IconButton, Input, T } from '@/src/components/ui';
@@ -100,7 +100,7 @@ export function AssistantChat({ header, bottomInset }: { header: (right: React.R
   const [fileError, setFileError] = useState(false);
   const [consent, setConsent] = useState(false);
   const [footer, setFooter] = useState(80);
-  const scroller = useRef<ScrollView>(null);
+  const scroller = useRef<ScrollViewInstance>(null);
 
   const talking = phase !== 'off';
   const last = entries[entries.length - 1];

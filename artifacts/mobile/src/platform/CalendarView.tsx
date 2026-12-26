@@ -7,8 +7,8 @@ import { useRouter } from 'expo-router';
 import { Check, ChevronLeft, ChevronRight, Clock, ExternalLink, MoreHorizontal, Sparkles, UserRound } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, RefreshControl, View } from 'react-native';
-import { Gesture, GestureDetector, ScrollView } from 'react-native-gesture-handler';
+import { Pressable, RefreshControl, View, type ScrollViewInstance } from 'react-native';
+import { Gesture, GestureDetector, LegacyScrollView as ScrollView } from 'react-native-gesture-handler';
 import { action } from '@/src/api/live';
 import { Button, Card, Divider, ErrorState, HScroll, IconButton, ListSkeleton, Pill, SegmentedControl, Sheet, SheetOption, T, useToast } from '@/src/components/ui';
 import { useTasks } from '@/src/features/hooks';
@@ -361,7 +361,7 @@ function Day({ events, hours, opensAt, now, empty, hint, onAdd, onDrop, block, b
   const { t } = useTranslation();
   const { c, lang, rtl } = useTheme();
   const [width, setWidth] = useState(0);
-  const scroller = useRef<ScrollView>(null);
+  const scroller = useRef<ScrollViewInstance>(null);
   const placed = sideBySide(events);
   const anytime = events.filter((e) => e.at === null);
   const hourOf = (s: string | undefined, otherwise: number) => (s ? Number(s.slice(0, 2)) : otherwise);
@@ -379,7 +379,8 @@ function Day({ events, hours, opensAt, now, empty, hint, onAdd, onDrop, block, b
   });
   const lane = Math.max(0, width - GUTTER - spacing.lg);
   return (
-    <ScrollView ref={scroller} contentContainerStyle={{ paddingBottom: bottomInset + 24 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.primary} />}>
+    // The gesture library types this ref as empty under React Native's strict types; it is the scroll view.
+    <ScrollView ref={scroller as never} contentContainerStyle={{ paddingBottom: bottomInset + 24 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.primary} />}>
       {empty || hint ? (
         <View style={{ paddingHorizontal: spacing.lg, paddingBottom: 10, gap: 2 }}>
           {empty ? <T muted>{empty}</T> : null}

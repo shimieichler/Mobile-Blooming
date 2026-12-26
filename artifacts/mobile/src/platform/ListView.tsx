@@ -206,7 +206,7 @@ export function ListView({ path, open, within, emptyText, renderRow, header, bot
               <T variant="caption" muted style={{ textAlign: 'center', padding: 12 }}>
                 {t('m.work.hint')}
               </T>
-            ) : null
+            ) : undefined
           }
           refreshControl={<RefreshControl refreshing={page.isRefetching} onRefresh={refresh} tintColor={c.primary} />}
           ListEmptyComponent={

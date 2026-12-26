@@ -1,6 +1,6 @@
 import { BlurView } from 'expo-blur';
 import { Tabs, useRouter } from 'expo-router';
-import { NativeTabs } from 'expo-router/unstable-native-tabs';
+import { NativeTabs } from 'expo-router/native-tabs';
 import { Briefcase, Home, MessageCircle, Sparkles, Users } from 'lucide-react-native';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -35,6 +35,7 @@ function NativeTabLayout({ tabs }: { tabs: TabDef[] }) {
   const router = useRouter();
   return (
     <NativeTabs
+      backBehavior="initialRoute"
       tintColor={c.primary}
       iconColor={{ default: c.textMuted, selected: c.primary }}
       labelStyle={{ ...font('600'), fontSize: 11 }}
@@ -63,6 +64,7 @@ function PillTabLayout({ tabs }: { tabs: TabDef[] }) {
 
   return (
     <Tabs
+      backBehavior="initialRoute"
       screenOptions={{
         headerShown: false,
         sceneStyle: { backgroundColor: c.bg },

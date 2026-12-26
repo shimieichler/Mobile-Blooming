@@ -66,7 +66,7 @@ function PickContact({ way, onPick, onClose }: { way: Way; onPick: (id: string) 
             <EmptyState title={t('m.list.noMatch')} />
           )
         }
-        ListFooterComponent={found.isFetchingNextPage ? <ActivityIndicator color={c.primary} style={{ margin: 16 }} /> : null}
+        ListFooterComponent={found.isFetchingNextPage ? <ActivityIndicator color={c.primary} style={{ margin: 16 }} /> : undefined}
         renderItem={({ item }) => {
           const name = `${item.firstName} ${item.lastName}`.trim();
           return (

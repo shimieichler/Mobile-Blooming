@@ -8,7 +8,7 @@ import { randomUUID } from 'expo-crypto';
 import { ArrowUp, AudioLines, Mic, MicOff, Pause, Phone, Play, RotateCcw, SkipForward } from 'lucide-react-native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, Switch, View } from 'react-native';
+import { ScrollView, Switch, View, type ScrollViewInstance } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { action, HttpError } from '@/src/api/live';
@@ -79,7 +79,7 @@ function Step({ id, task, zone, guide, fromSelection, voice, memory, onSkip, onH
   const [calling, setCalling] = useState(false);
   const [email, setEmail] = useState<Answer['email'] | null>(null);
   const serial = useRef(0);
-  const scroller = useRef<ScrollView>(null);
+  const scroller = useRef<ScrollViewInstance>(null);
 
   const thinking = asked !== null;
   const last = entries[entries.length - 1];

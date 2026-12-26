@@ -19,6 +19,7 @@ import {
   type PressableProps,
   type ScrollViewProps,
   type StyleProp,
+  type TextInputInstance,
   type TextInputProps,
   type TextProps,
   type TextStyle,
@@ -410,7 +411,7 @@ export function Input({
   containerStyle,
   multiline,
   ...props
-}: TextInputProps & { ref?: React.Ref<TextInput>; /** The thin one, for searching a list. */ compact?: boolean; leading?: React.ReactNode; trailing?: React.ReactNode; onClear?: () => void; containerStyle?: StyleProp<ViewStyle> }) {
+}: TextInputProps & { ref?: React.Ref<TextInputInstance>; /** The thin one, for searching a list. */ compact?: boolean; leading?: React.ReactNode; trailing?: React.ReactNode; onClear?: () => void; containerStyle?: StyleProp<ViewStyle> }) {
   const { c, font, rtl } = useTheme();
   return (
     <View

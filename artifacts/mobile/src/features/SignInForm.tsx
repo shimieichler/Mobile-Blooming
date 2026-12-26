@@ -1,7 +1,7 @@
 import { Eye, EyeOff } from 'lucide-react-native';
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View, type TextInput } from 'react-native';
+import { Pressable, View, type TextInput, type TextInputInstance } from 'react-native';
 import { sendPasswordLink, SignInError } from '@/src/api/signIn';
 import { Button, Input, T } from '@/src/components/ui';
 import { useAuth } from '@/src/store/auth';
@@ -23,8 +23,8 @@ export function SignInForm() {
   const [error, setError] = useState<string | null>(null);
   const [shown, setShown] = useState(false);
   const [focus, setFocus] = useState<'email' | 'password' | null>(null);
-  const emailRef = useRef<TextInput>(null);
-  const passwordRef = useRef<TextInput>(null);
+  const emailRef = useRef<TextInputInstance>(null);
+  const passwordRef = useRef<TextInputInstance>(null);
 
   const submit = async () => {
     if (busy) return;

@@ -1,4 +1,4 @@
-import type { FlexAlignType, TextStyle, ViewStyle } from 'react-native';
+import type { TextStyle, ViewStyle } from 'react-native';
 
 /**
  * Direction-aware style helpers. The app owns layout direction (Yiddish = RTL) instead of the
@@ -12,8 +12,8 @@ export type Rtl = {
   /** Row that reads against the language's direction (rarely needed). */
   rowReverse: ViewStyle;
   /** Cross-axis alignment to the leading / trailing edge (for children of a column). */
-  alignStart: FlexAlignType;
-  alignEnd: FlexAlignType;
+  alignStart: 'flex-start' | 'flex-end';
+  alignEnd: 'flex-start' | 'flex-end';
   /** Text alignment to the leading / trailing edge. */
   textStart: TextStyle['textAlign'];
   textEnd: TextStyle['textAlign'];
