@@ -1,9 +1,10 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
-import { Bell, ChevronLeft, ChevronRight, Database, Info, Languages, LogOut, Moon, Palette, Smartphone, Sun } from 'lucide-react-native';
-import React from 'react';
+import { Bell, ChevronLeft, Info, Languages, LogOut, Moon, Palette, Smartphone, Sun } from 'lucide-react-native';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Linking, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BrandHero, HERO_OVERLAP } from '@/src/components/BrandHero';
 import { Avatar, Button, Card, Divider, IconButton, T } from '@/src/components/ui';
@@ -11,6 +12,9 @@ import type { Lang } from '@/src/i18n';
 import { useAuth, useMe } from '@/src/store/auth';
 import { useTheme, type ThemePref } from '@/src/theme/ThemeProvider';
 import { colors, radius, raisedPill, raisedPillDark, spacing } from '@/src/theme/tokens';
+
+/** Whether this person wants push notifications on this phone. Nothing sends them yet; the sender must check this. */
+const PUSH_KEY = 'br.push';
 
 type Icon = React.ComponentType<{ size: number; color: string }>;
 
@@ -21,21 +25,16 @@ function useRaised() {
 }
 
 /** A setting: its icon in a soft plum circle, its name, and its value or action at the end. */
-function SettingRow({ icon: RowIcon, label, sub, end }: { icon: Icon; label: string; sub?: string; end?: React.ReactNode }) {
+function SettingRow({ icon: RowIcon, label, end }: { icon: Icon; label: string; end?: React.ReactNode }) {
   const { c, rtl } = useTheme();
   return (
     <View style={{ ...rtl.row, alignItems: 'center', gap: 12, minHeight: 44 }}>
       <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: c.primarySoft }}>
         <RowIcon size={19} color={c.primary} />
       </View>
-      <View style={{ flex: 1, gap: 2 }}>
-        <T variant="bodyStrong">{label}</T>
-        {sub ? (
-          <T variant="small" muted>
-            {sub}
-          </T>
-        ) : null}
-      </View>
+      <T variant="bodyStrong" style={{ flex: 1 }}>
+        {label}
+      </T>
       {end}
     </View>
   );
@@ -88,6 +87,15 @@ export default function SettingsScreen() {
   const raised = useRaised();
   const { user } = useMe();
   const { logout } = useAuth();
+
+  const [push, setPush] = useState(false);
+  useEffect(() => {
+    void AsyncStorage.getItem(PUSH_KEY).then((v) => setPush(v === 'on'));
+  }, []);
+  const changePush = (on: boolean) => {
+    setPush(on);
+    void AsyncStorage.setItem(PUSH_KEY, on ? 'on' : 'off');
+  };
 
   const askLogout = () => {
     const title = t('m.settings.logoutConfirm');
@@ -168,28 +176,25 @@ export default function SettingsScreen() {
         </Group>
 
         <Group title={t('m.settings.notifications')}>
-          <SettingRow icon={Bell} label={t('m.settings.notifications')} sub={t('m.settings.notifPhase')} />
-          {Platform.OS !== 'web' ? (
-            <>
-              <Divider style={{ marginTop: 14 }} />
-              <Pressable
-                onPress={() => void Linking.openSettings()}
-                accessibilityRole="button"
-                style={({ pressed }) => ({ ...rtl.row, alignItems: 'center', minHeight: 48, marginBottom: -10, opacity: pressed ? 0.6 : 1 })}
-              >
-                <T color={c.primary} style={[font('500'), { flex: 1 }]}>
-                  {t('m.settings.openSystem')}
-                </T>
-                <ChevronRight size={18} color={c.primary} style={mirror} />
-              </Pressable>
-            </>
-          ) : null}
+          <SettingRow
+            icon={Bell}
+            label={t('m.settings.push')}
+            end={
+              <Switch
+                value={push}
+                onValueChange={changePush}
+                accessibilityLabel={t('m.settings.push')}
+                trackColor={{ false: c.border, true: c.primary }}
+                thumbColor="#fff"
+                ios_backgroundColor={c.border}
+                {...(Platform.OS === 'web' ? { activeThumbColor: '#fff' } : {})}
+              />
+            }
+          />
         </Group>
 
         <Group title={t('m.settings.about')}>
           <SettingRow icon={Info} label={t('m.settings.version')} end={<T muted>{Constants.expoConfig?.version ?? '1.0.0'}</T>} />
-          <Divider style={{ marginVertical: 12 }} />
-          <SettingRow icon={Database} label={t('m.settings.dataSource')} end={<T muted>{t('m.settings.envLive')}</T>} />
         </Group>
 
         <Button title={t('shell.signOut')} variant="secondary" size="lg" fullWidth icon={<LogOut size={18} color={c.primary} style={mirror} />} onPress={askLogout} style={raised} />
