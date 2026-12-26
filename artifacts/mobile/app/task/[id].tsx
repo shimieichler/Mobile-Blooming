@@ -92,6 +92,7 @@ export default function TaskDetailScreen() {
           {status === 'snoozed' && task.snoozedUntil ? <KV label={t('tasks.snoozedUntil')} value={dateTime(task.snoozedUntil, lang)} /> : null}
           {status === 'done' && task.completedAt ? <KV label={t('m.tasks.completedAt', { when: relative(task.completedAt, lang) })} value="" /> : null}
           <KV label={t('common.assignee')} value={task.assigneeId ? actions.whoFor(task) : t('m.task.assignedToRole', { role: task.assignedRole ? t(`enum.role.${task.assignedRole}`) : '' })} />
+          {status !== 'done' && !task.assigneeId ? <Button title={t('m.task.claim')} variant="secondary" size="sm" loading={actions.claiming} onPress={() => actions.doClaim(task)} /> : null}
           {commission > 0 ? <KV label={t('m.deal.commission')} value={money(commission)} /> : null}
           <View style={{ ...rtl.row, alignItems: 'center', gap: 6, marginTop: 8 }}>
             {originIcon(task.origin, c.textMuted)}

@@ -11,7 +11,7 @@ export function useTaskActions() {
   const { t } = useTranslation();
   const toast = useToast();
   const router = useRouter();
-  const { complete, snooze, reopen } = useTaskMutations();
+  const { complete, snooze, reopen, claim } = useTaskMutations();
   const directory = useDirectory();
   const [snoozing, setSnoozing] = useState<Task | null>(null);
 
@@ -59,9 +59,19 @@ export function useTaskActions() {
     [snooze, t, toast],
   );
 
+  const doClaim = useCallback(
+    (task: Task) => {
+      claim.mutate(task.id, {
+        onSuccess: () => toast.show(t('m.task.claimed'), 'success'),
+        onError: (e) => toast.show(t((e as { code?: string }).code === 'already_claimed' ? 'm.task.alreadyClaimed' : 'common.error'), 'error'),
+      });
+    },
+    [claim, t, toast],
+  );
+
   const sheet = (
     <SnoozeSheet visible={!!snoozing} onClose={() => setSnoozing(null)} onPick={(d) => snoozing && doSnooze(snoozing, d)} />
   );
 
-  return { doComplete, openSnooze: setSnoozing, doSnooze, reopen, snoozeSheet: sheet, whoFor };
+  return { doComplete, doClaim, claiming: claim.isPending, openSnooze: setSnoozing, doSnooze, reopen, snoozeSheet: sheet, whoFor };
 }

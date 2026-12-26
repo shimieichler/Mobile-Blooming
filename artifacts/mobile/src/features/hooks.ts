@@ -124,6 +124,12 @@ export function useTaskMutations() {
     onSettled: invalidateAfter,
   });
 
+  const claim = useMutation({
+    mutationFn: (id: string) => api.claimTask(id),
+    onSuccess: (task) => patchTaskInCaches(qc, task.id, task),
+    onSettled: invalidateAfter,
+  });
+
   const create = useMutation({
     mutationFn: (input: CreateTaskInput) => api.createTask(input),
     onSuccess: (task) => {
@@ -132,7 +138,7 @@ export function useTaskMutations() {
     onSettled: invalidateAfter,
   });
 
-  return { complete, snooze, reopen, create };
+  return { complete, snooze, reopen, claim, create };
 }
 
 export function useSmsMutations(contactId: string) {

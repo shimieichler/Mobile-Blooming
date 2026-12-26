@@ -222,6 +222,22 @@ export const mockApi: Api = {
     return task;
   },
 
+  async claimTask(id) {
+    await delay();
+    maybeFail();
+    const { s, me } = await ctx();
+    const task = s.tasks.find((t) => t.id === id);
+    if (!task) throw new MockApiError('not_found', 'Task not found');
+    if (task.assigneeId === me.id) return task;
+    if (task.assigneeId) throw new MockApiError('already_claimed', 'Someone else claimed this task first');
+    if (task.status === 'done') throw new MockApiError('not_open', 'Task is done');
+    if (task.assignedRole !== me.role) throw new MockApiError('forbidden', 'This task is not on a queue you hold');
+    const claimed: Task = { ...task, assigneeId: me.id, assignedRole: null };
+    s.tasks[s.tasks.indexOf(task)] = claimed;
+    persist();
+    return claimed;
+  },
+
   async listContacts(params) {
     await delay();
     maybeFail();

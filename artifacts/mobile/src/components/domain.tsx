@@ -43,7 +43,7 @@ import { radius, spacing } from '@/src/theme/tokens';
 import type { Communication, Contact, Notification, NotificationType, Task, TaskType } from '@/src/types';
 import { REACHED } from '@/src/utils/callResults';
 import { isOverdue } from '@/src/utils/priority';
-import { Avatar, Badge, Card, Row, Sheet, SheetOption, T, useToast, type Tone } from './ui';
+import { Avatar, Badge, Button, Card, Row, Sheet, SheetOption, T, useToast, type Tone } from './ui';
 
 // ---------- icons ----------
 export function taskTypeIcon(type: TaskType, color: string, size = 18) {
@@ -106,6 +106,7 @@ export function TaskCard({
   propertyStreet,
   onComplete,
   onSnooze,
+  onClaim,
   compact,
 }: {
   task: Task;
@@ -113,6 +114,7 @@ export function TaskCard({
   propertyStreet?: string | null;
   onComplete?: (task: Task) => void;
   onSnooze?: (task: Task) => void;
+  onClaim?: (task: Task) => void;
   compact?: boolean;
 }) {
   const { c, lang, isRTL } = useTheme();
@@ -171,6 +173,7 @@ export function TaskCard({
               ) : null}
             </Row>
           ) : null}
+          {onClaim && !done && !task.assigneeId ? <Button title={t('m.task.claim')} variant="secondary" size="sm" onPress={() => onClaim(task)} /> : null}
         </View>
         <View style={{ marginTop: 4 }}>{originIcon(task.origin, c.textMuted)}</View>
       </Row>

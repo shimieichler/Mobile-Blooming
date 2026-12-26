@@ -88,6 +88,7 @@ export default function TasksScreen() {
       propertyStreet={streetOf(item.relatedPropertyId)}
       onComplete={segment === 'done' ? undefined : actions.doComplete}
       onSnooze={segment === 'done' ? undefined : actions.openSnooze}
+      onClaim={actions.doClaim}
     />
   );
 

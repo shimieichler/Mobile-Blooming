@@ -104,6 +104,8 @@ export interface Api {
   getTask(id: string): Promise<TaskDetail>;
   patchTask(id: string, patch: TaskPatch): Promise<TaskPatchResult>;
   createTask(input: CreateTaskInput): Promise<Task>;
+  /** Take a task that is waiting for anyone in my role. */
+  claimTask(id: string): Promise<Task>;
   // contacts
   listContacts(params?: ContactListParams): Promise<Contact[]>;
   getContact(id: string): Promise<ContactDetail>;
