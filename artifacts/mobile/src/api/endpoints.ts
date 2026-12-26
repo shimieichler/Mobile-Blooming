@@ -32,6 +32,8 @@ export type CreateTaskInput = {
   title: string;
   type: TaskType;
   dueAt: string;
+  /** Its time on the calendar. */
+  startAt?: string;
   relatedContactId?: string | null;
   description?: string | null;
 };

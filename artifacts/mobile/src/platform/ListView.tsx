@@ -10,6 +10,7 @@ import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing } from '@/src/theme/tokens';
 import { WorkBar } from '@/src/work/WorkBar';
 import type { Column, FilterRow, Page, PlatformRow, RowsRequest } from './api';
+import { CalendarView } from './CalendarView';
 import { CreateModal } from './CreateModal';
 import { DataIcon } from './DataIcon';
 import { useCanWork, useMaking, usePage, useRows } from './hooks';
@@ -28,14 +29,14 @@ export function pageTitle(page: Page | undefined): string | undefined {
 }
 
 /** Any list page of the platform: its lists, counts, search, filters and rows, all as served for `path`. */
-export function ListView({ path, header, bottomInset, onLongPress }: { path: string; header: (title: string | undefined, count: number | undefined) => React.ReactNode; bottomInset: number; onLongPress?: (row: PlatformRow) => void }) {
+export function ListView({ path, open, header, bottomInset, onLongPress }: { path: string; /** The list to start on, when not the page's own. */ open?: string; header: (title: string | undefined, count: number | undefined) => React.ReactNode; bottomInset: number; onLongPress?: (row: PlatformRow) => void }) {
   const { t } = useTranslation();
   const { c, lang, rtl } = useTheme();
   const qc = useQueryClient();
   const openRow = useOpenRow();
   const router = useRouter();
   const [making, setMaking] = useState(false);
-  const [list, setList] = useState<string | undefined>();
+  const [list, setList] = useState(open);
   const [typed, setTyped] = useState('');
   const search = useDebounced(typed, 250).trim();
   const [tile, setTile] = useState<string | null>(null);
@@ -150,6 +151,8 @@ export function ListView({ path, header, bottomInset, onLongPress }: { path: str
         <EmptyState icon={<Inbox size={24} color={c.primary} />} title={t('m.menu.group.coming_soon')} body={t('m.soon.body')} />
       ) : !answer || rows.isLoading ? (
         <ListSkeleton />
+      ) : answer.display.renderer === 'calendar' && ask ? (
+        <CalendarView key={JSON.stringify(ask)} request={ask} node={section ?? page.data?.view} canCreate={make?.entity === 'task'} bottomInset={bottomInset} />
       ) : (
         <FlatList
           data={items}

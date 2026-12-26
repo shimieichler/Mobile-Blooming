@@ -339,6 +339,7 @@ export const liveApi: Api = {
         typeKey: input.type,
         title: input.title,
         dueAt: input.dueAt,
+        ...(input.startAt ? { startAt: input.startAt } : {}),
         assigneeMemberId: me(),
         ...(input.description ? { description: input.description } : {}),
         ...(input.relatedContactId ? { parent: { type: 'contact', id: input.relatedContactId } } : {}),

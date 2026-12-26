@@ -14,6 +14,7 @@ import { useChoices } from '@/src/platform/hooks';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing } from '@/src/theme/tokens';
 import type { TaskType } from '@/src/types';
+import { WhenPicker } from '@/src/work/WhenPicker';
 import { errorKey } from '@/src/utils/errorKey';
 
 type DuePreset = 'today' | 'tomorrow' | 'in3days' | 'nextWeek';
@@ -37,7 +38,9 @@ export default function NewTaskScreen() {
   const router = useRouter();
   const toast = useToast();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ contactId?: string }>();
+  const params = useLocalSearchParams<{ contactId?: string; at?: string }>();
+  // Opened from a time on the calendar: the task starts then.
+  const [at, setAt] = useState<string | null>(params.at ?? null);
   const { create } = useTaskMutations();
   const taskTypes = useChoices('taskTypes');
 
@@ -55,9 +58,9 @@ export default function NewTaskScreen() {
   const found = useContactPages({ q: useDebounced(search, 250).trim() });
 
   const submit = () => {
-    if (!title.trim()) return;
+    if (!title.trim() || (params.at && !at)) return;
     create.mutate(
-      { title: title.trim(), type, dueAt: dueDate.toISOString(), relatedContactId: contactId, description: note.trim() || null },
+      { title: title.trim(), type, ...(params.at ? { dueAt: at!, startAt: at! } : { dueAt: dueDate.toISOString() }), relatedContactId: contactId, description: note.trim() || null },
       {
         onSuccess: (task) => {
           toast.show(t('tasks.createdToast'), 'success', { label: t('m.common.open'), onPress: () => router.push(`/task/${task.id}`) });
@@ -102,7 +105,7 @@ export default function NewTaskScreen() {
             ))}
           </View>
         </View>
-        <View>
+        {params.at ? <WhenPicker label={t('m.newTask.due')} value={at} onChange={setAt} presets={[]} /> : <View>
           <T variant="label" muted style={{ marginBottom: 8 }}>
             {t('m.newTask.due')}
           </T>
@@ -114,7 +117,7 @@ export default function NewTaskScreen() {
           <T variant="small" muted style={{ marginTop: 8 }}>
             {dateTime(dueDate, lang)}
           </T>
-        </View>
+        </View>}
         <Picker label={t('m.tasks.relatedContact')} value={contactName} onPress={() => setPicking(true)} />
         <View>
           <T variant="label" muted style={{ marginBottom: 8 }}>
@@ -124,7 +127,7 @@ export default function NewTaskScreen() {
         </View>
       </ScrollView>
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: spacing.lg, paddingBottom: insets.bottom + 12, backgroundColor: c.bg, borderTopWidth: 1, borderTopColor: c.border }}>
-        <Button title={t('m.newTask.create')} fullWidth size="lg" disabled={!title.trim()} loading={create.isPending} onPress={submit} />
+        <Button title={t('m.newTask.create')} fullWidth size="lg" disabled={!title.trim() || (!!params.at && !at)} loading={create.isPending} onPress={submit} />
       </View>
 
       <Sheet visible={picking} onClose={() => setPicking(false)} title={t('m.tasks.relatedContact')}>

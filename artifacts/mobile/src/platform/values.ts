@@ -76,7 +76,7 @@ function steps(value: unknown): string {
 }
 
 /** Computed times come as "2026-10-27 14:00:00+00", which phones cannot read. */
-const readable = (value: string) => value.replace(/^(\d{4}-\d{2}-\d{2}) /, '$1T').replace(/([+-]\d{2})$/, (zone, _z, at: number) => (at > 10 ? zone + ':00' : zone));
+export const readable = (value: string) => value.replace(/^(\d{4}-\d{2}-\d{2}) /, '$1T').replace(/([+-]\d{2})$/, (zone, _z, at: number) => (at > 10 ? zone + ':00' : zone));
 const day = (value: string, lang: Lang) => dateShort(DAY.test(value) ? value + 'T12:00:00' : value, lang);
 
 /** A cell as the reader sees it. */

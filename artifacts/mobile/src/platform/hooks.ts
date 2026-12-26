@@ -1,6 +1,7 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { useTheme } from '@/src/theme/ThemeProvider';
+import { request } from '@/src/api/live';
 import { fetchFieldOptions, fetchPage, fetchRecordLayouts, fetchRows, type CreateLayout, type RowsAnswer, fetchShell, type Option, type Page, type RowCtx, type RowsRequest, type Shell, type ViewNode } from './api';
 
 // Labels come in the member's language, so every answer is kept per language.
@@ -18,7 +19,7 @@ export function usePage(ask: { path: string; list?: string } | { ctx: RowCtx }) 
 }
 
 /** A list's rows a page at a time; `first` is the page of rows its structure came with. */
-export function useRows(ask: RowsRequest | null, first?: { answer: NonNullable<Page['rows']>['answer']; at: number }) {
+export function useRows(ask: RowsRequest | null, first?: { answer: NonNullable<Page['rows']>['answer']; at: number }, more?: { /** Show the last answer until the new one arrives. */ keep?: boolean; every?: number }) {
   const { lang } = useTheme();
   return useInfiniteQuery({
     queryKey: ['rows', lang, ask],
@@ -26,8 +27,15 @@ export function useRows(ask: RowsRequest | null, first?: { answer: NonNullable<P
     enabled: !!ask,
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
+    ...(more?.keep ? { placeholderData: keepPreviousData } : {}),
+    refetchInterval: more?.every,
     ...(first ? { initialData: { pages: [first.answer], pageParams: [undefined] }, initialDataUpdatedAt: first.at } : {}),
   });
+}
+
+/** The office's time zone, which its calendar is drawn in. */
+export function useOfficeZone() {
+  return useQuery({ queryKey: ['me', 'zone'], queryFn: async () => (await request<{ org: { timezone: string } }>('GET', '/me')).org.timezone, staleTime: HOUR });
 }
 
 export function useFieldOptions(entity: string, field: string): Option[] {

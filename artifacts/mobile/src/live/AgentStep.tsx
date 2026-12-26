@@ -11,12 +11,12 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, Switch, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { action, HttpError, request } from '@/src/api/live';
+import { action, HttpError } from '@/src/api/live';
 import { Button, Card, ErrorState, HScroll, IconButton, Input, ListSkeleton, Pill, SegmentedControl, Sheet, T, useToast } from '@/src/components/ui';
 import { refreshAfterTask, useContact } from '@/src/features/hooks';
 import { dateTime, relative } from '@/src/i18n/format';
 import { FormModal } from '@/src/platform/FormModal';
-import { usePage, useRows } from '@/src/platform/hooks';
+import { useOfficeZone, usePage, useRows } from '@/src/platform/hooks';
 import { rowOf } from '@/src/platform/values';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing } from '@/src/theme/tokens';
@@ -45,7 +45,7 @@ export function AgentStep(props: Props) {
   const { t } = useTranslation();
   const task = useTaskRow(props.id);
   const guidance = useGuidance(props.id, task.data?.version);
-  const zone = useQuery({ queryKey: ['me', 'zone'], queryFn: async () => (await request<{ org: { timezone: string } }>('GET', '/me')).org.timezone, staleTime: 3600_000 });
+  const zone = useOfficeZone();
   // Without the guidance the task can still be worked, by typing and by its own buttons.
   if (task.data && zone.data && !guidance.isLoading) {
     const guide = guidance.data?.version === task.data.version ? guidance.data : null;
