@@ -139,16 +139,14 @@ export const DealSchema = z.object({
 });
 export type Deal = z.infer<typeof DealSchema>;
 
+// The web platform's task types (seed/task_types.json), same keys and order.
 export const TaskType = z.enum([
   'call',
   'follow_up',
-  'listing',
-  'marketing',
-  'paperwork',
-  'showing',
-  'investigation',
-  'payment',
-  'other',
+  'review',
+  'approve',
+  'one_off',
+  'meeting',
 ]);
 export type TaskType = z.infer<typeof TaskType>;
 export const PriorityBand = z.enum(['high', 'medium', 'low']);

@@ -302,6 +302,16 @@ const m = {
   'm.lang.en': ['English', 'ענגליש'],
   'm.lang.yi': ['ייִדיש', 'ייִדיש'],
 };
+// Task types follow the web platform (seed/task_types.json), not the older review sheet.
+for (const k of Object.keys(en)) if (k.startsWith('enum.taskType.')) { delete en[k]; delete yi[k]; }
+Object.assign(m, {
+  'enum.taskType.call': ['Call', 'רופֿן'],
+  'enum.taskType.follow_up': ['Follow-up', 'נאָכפֿאָלגן'],
+  'enum.taskType.review': ['Review', 'איבערקוקן'],
+  'enum.taskType.approve': ['Approve', 'באַשטעטיקן'],
+  'enum.taskType.one_off': ['To-do', 'צו טאָן'],
+  'enum.taskType.meeting': ['Meeting', 'באַגעגעניש'],
+});
 // Align mobile-only Yiddish with the web glossary (no rafe dot, אויפגאַבע for task, etc.).
 const glossaryFixes = [
   ['נײַער טאַסק', 'נײַע אויפגאַבע'],

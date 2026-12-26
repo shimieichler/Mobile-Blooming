@@ -17,7 +17,7 @@ import type {
 } from '@/src/types';
 import { computePriority } from '@/src/utils/priority';
 
-export const SEED_VERSION = 'mobile-draft-1';
+export const SEED_VERSION = 'mobile-draft-2';
 
 export type SeedData = {
   version: string;
@@ -480,7 +480,7 @@ export function buildSeed(now: number = Date.now()): SeedData {
       id: 't2',
       title: 'Send signed disclosures to attorney — 14 Forest Rd',
       description: 'Lead paint and property condition disclosures. Seller signed; buyer signature still pending.',
-      type: 'paperwork',
+      type: 'one_off',
       assigneeId: 'u3',
       relatedContactId: 'c3',
       relatedDealId: 'd1',
@@ -514,7 +514,7 @@ export function buildSeed(now: number = Date.now()): SeedData {
       id: 't4',
       title: 'Showing: 14 Forest Rd with Moshe Weiss',
       description: 'Walk-through with the investor. Bring rent comps for the lower unit.',
-      type: 'showing',
+      type: 'meeting',
       assigneeId: 'u3',
       relatedContactId: 'c1',
       relatedDealId: 'd1',
@@ -543,7 +543,7 @@ export function buildSeed(now: number = Date.now()): SeedData {
     mk({
       id: 't6',
       title: 'Send Sarah Weiss new 4-bedroom listings',
-      type: 'marketing',
+      type: 'one_off',
       assigneeId: 'u3',
       relatedContactId: 'c2',
       dueAt: todayAt(18, 30),
@@ -571,7 +571,7 @@ export function buildSeed(now: number = Date.now()): SeedData {
       id: 't8',
       title: 'Marketing photos — 7 Bakertown Rd',
       description: 'Schedule the photographer; owner prefers Tuesday or Wednesday mornings.',
-      type: 'marketing',
+      type: 'one_off',
       assigneeId: 'u3',
       relatedContactId: 'c11',
       relatedDealId: 'd2',
@@ -586,7 +586,7 @@ export function buildSeed(now: number = Date.now()): SeedData {
       id: 't9',
       title: 'Verify rent roll — 22 Acres Rd',
       description: 'Collect current leases from Yitzchok Berger (management).',
-      type: 'investigation',
+      type: 'review',
       assigneeId: 'u3',
       relatedContactId: 'c6',
       relatedPropertyId: 'p3',
@@ -600,7 +600,7 @@ export function buildSeed(now: number = Date.now()): SeedData {
       id: 't10',
       title: 'Walk 51 Seven Springs Rd with Baruch Spitzer',
       description: '1031 buyer — identification deadline Dec 15.',
-      type: 'showing',
+      type: 'meeting',
       assigneeId: 'u3',
       relatedContactId: 'c10',
       relatedPropertyId: 'p5',
@@ -613,7 +613,7 @@ export function buildSeed(now: number = Date.now()): SeedData {
     mk({
       id: 't11',
       title: 'Intake paperwork — 18 Lemberg Ct',
-      type: 'listing',
+      type: 'one_off',
       assigneeId: 'u3',
       relatedContactId: 'c9',
       relatedPropertyId: 'p6',
@@ -640,7 +640,7 @@ export function buildSeed(now: number = Date.now()): SeedData {
     mk({
       id: 't13',
       title: 'Collect commission check — 3 Schunnemunk Rd',
-      type: 'payment',
+      type: 'one_off',
       assigneeId: 'u3',
       relatedContactId: 'c8',
       relatedDealId: 'd3',
@@ -670,7 +670,7 @@ export function buildSeed(now: number = Date.now()): SeedData {
     mk({
       id: 't15',
       title: 'Send portal link to Moshe Weiss',
-      type: 'other',
+      type: 'one_off',
       assigneeId: 'u3',
       relatedContactId: 'c1',
       dueAt: at(-4 * D),
@@ -683,7 +683,7 @@ export function buildSeed(now: number = Date.now()): SeedData {
     mk({
       id: 't16',
       title: 'Signed listing agreement — 7 Bakertown Rd',
-      type: 'paperwork',
+      type: 'one_off',
       assigneeId: 'u3',
       relatedContactId: 'c11',
       relatedPropertyId: 'p2',
@@ -700,7 +700,7 @@ export function buildSeed(now: number = Date.now()): SeedData {
     mk({
       id: 't17',
       title: 'Showing: 51 Seven Springs Rd with Shmiel Horowitz',
-      type: 'showing',
+      type: 'meeting',
       assigneeId: 'u4',
       relatedContactId: 'c14',
       relatedDealId: 'd5',
@@ -712,7 +712,7 @@ export function buildSeed(now: number = Date.now()): SeedData {
     mk({
       id: 't18',
       title: 'Pre-approval letter from Faigy Braun',
-      type: 'paperwork',
+      type: 'one_off',
       assigneeId: 'u4',
       relatedContactId: 'c13',
       dueAt: daysAt(1, 12),
@@ -723,7 +723,7 @@ export function buildSeed(now: number = Date.now()): SeedData {
     mk({
       id: 't19',
       title: 'Prepare monthly commission report',
-      type: 'paperwork',
+      type: 'one_off',
       assigneeId: 'u5',
       assignedRole: 'secretary',
       dueAt: daysAt(2, 12),

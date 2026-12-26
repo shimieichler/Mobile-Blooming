@@ -10,23 +10,23 @@ import {
   ArrowUpRight,
   Bell,
   Bot,
-  Building2,
+  CalendarClock,
   Check,
   CheckSquare,
   ClipboardList,
-  CreditCard,
+  FilePenLine,
   FileSignature,
-  FileText,
   Home,
   Lock,
   Mail,
-  Megaphone,
   MessageCircle,
   MessageSquare,
   Paperclip,
   Phone,
   PhoneMissed,
-  Search,
+  Reply,
+  SearchCheck,
+  ShieldCheck,
   Sparkles,
   User,
   UserCircle,
@@ -51,19 +51,15 @@ export function taskTypeIcon(type: TaskType, color: string, size = 18) {
     case 'call':
       return <Phone {...p} />;
     case 'follow_up':
-      return <AlarmClock {...p} />;
-    case 'listing':
-      return <Home {...p} />;
-    case 'marketing':
-      return <Megaphone {...p} />;
-    case 'paperwork':
-      return <FileText {...p} />;
-    case 'showing':
-      return <Building2 {...p} />;
-    case 'investigation':
-      return <Search {...p} />;
-    case 'payment':
-      return <CreditCard {...p} />;
+      return <Reply {...p} />;
+    case 'review':
+      return <SearchCheck {...p} />;
+    case 'approve':
+      return <ShieldCheck {...p} />;
+    case 'one_off':
+      return <FilePenLine {...p} />;
+    case 'meeting':
+      return <CalendarClock {...p} />;
     default:
       return <ClipboardList {...p} />;
   }
