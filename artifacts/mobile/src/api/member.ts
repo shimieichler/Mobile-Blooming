@@ -1,0 +1,34 @@
+/** Who the signed-in person is on the web platform: GET /api/app/me, the same call the web makes. */
+import { z } from 'zod';
+import { PLATFORM_URL } from '@/src/store/authConfig';
+import type { AccessProblem } from '@/src/store/auth';
+import { UserRole, type User } from '@/src/types';
+
+const Me = z.object({ member: z.object({ name: z.string().nullable(), email: z.string(), role: z.string() }) });
+const TIMEOUT_MS = 20_000;
+
+export type Member = Pick<User, 'name' | 'email' | 'role'>;
+
+/** The member, or why the platform did not let them in. */
+export async function fetchMember(getToken: () => Promise<string | null>): Promise<Member | AccessProblem> {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
+  try {
+    const token = await getToken();
+    if (!token) return 'error';
+    const res = await fetch(`${PLATFORM_URL}/api/app/me`, { headers: { Authorization: `Bearer ${token}` }, signal: abort.signal });
+    const body: unknown = await res.json();
+    if (res.status === 403) {
+      const code = (body as { code?: string }).code;
+      return code === 'not_invited' ? 'notInvited' : code === 'org_required' ? 'orgRequired' : 'error';
+    }
+    if (!res.ok) return 'error';
+    const { member } = Me.parse(body);
+    const role = UserRole.safeParse(member.role);
+    return { name: member.name ?? member.email, email: member.email, role: role.success ? role.data : 'agent' };
+  } catch {
+    return 'error';
+  } finally {
+    clearTimeout(timer);
+  }
+}

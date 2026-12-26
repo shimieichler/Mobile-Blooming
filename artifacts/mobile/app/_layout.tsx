@@ -24,6 +24,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { AccessScreen } from '@/src/components/AccessScreen';
 import { ToastProvider } from '@/src/components/ui';
 import { CallsProvider } from '@/src/features/calls';
 import { setupI18n } from '@/src/i18n';
@@ -59,6 +60,8 @@ function Gate() {
       </View>
     );
   }
+
+  if (status === 'notInvited' || status === 'orgRequired' || status === 'error') return <AccessScreen problem={status} />;
 
   return (
     <Stack
