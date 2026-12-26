@@ -5,6 +5,7 @@ export const colors = {
   plum900: '#421733',
   plum50: '#F6EEF5',
   plum100: '#EBD9E8',
+  blush: '#F9F3F8',
   text: '#222222',
   textMuted: '#6B6B6B',
   border: '#D7D7D7',

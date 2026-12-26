@@ -65,6 +65,8 @@ const m = {
   'm.auth.body': ["Sign in with your work e-mail. Only invited team members get in.", "לאָגט זיך אײַן מיט אײַער אַרבעט-אימעיל. נאָר פאַרבעטענע טים-מיטגלידער קומען אַרײַן."],
   'm.auth.invited': ["Access is by invitation. Your administrator adds your e-mail to the team.", "צוטריט איז דורך פאַרבעטונג. אײַער אַדמיניסטראַטאָר לייגט צו אײַער אימעיל צום טים."],
   'm.auth.password': ["Password", "פּאַסוואָרט"],
+  'm.auth.showPassword': ["Show password", "ווײַזט פּאַסוואָרט"],
+  'm.auth.hidePassword': ["Hide password", "באַהאַלט פּאַסוואָרט"],
   'm.auth.forgot': ["Forgot password?", "פאַרגעסן פּאַסוואָרט?"],
   'm.auth.forgotBody': ["Enter your work e-mail and we will send you a link to choose a password.", "שרײַבט אַרײַן אײַער אַרבעט-אימעיל און מיר וועלן אײַך שיקן אַ לינק צו קלײַבן אַ פּאַסוואָרט."],
   'm.auth.sendLink': ["Send link", "שיקט לינק"],

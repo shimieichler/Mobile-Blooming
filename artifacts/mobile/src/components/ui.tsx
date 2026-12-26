@@ -394,12 +394,13 @@ export function Card({
 // ---------- Input ----------
 export function Input({
   leading,
+  trailing,
   onClear,
   style,
   containerStyle,
   multiline,
   ...props
-}: TextInputProps & { leading?: React.ReactNode; onClear?: () => void; containerStyle?: StyleProp<ViewStyle> }) {
+}: TextInputProps & { ref?: React.Ref<TextInput>; leading?: React.ReactNode; trailing?: React.ReactNode; onClear?: () => void; containerStyle?: StyleProp<ViewStyle> }) {
   const { c, font, rtl } = useTheme();
   return (
     <View
@@ -443,6 +444,7 @@ export function Input({
           <X size={16} color={c.textMuted} />
         </Pressable>
       ) : null}
+      {trailing}
     </View>
   );
 }
