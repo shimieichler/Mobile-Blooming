@@ -94,7 +94,7 @@ export function notifIcon(type: NotificationType, color: string, size = 20) {
 // ---------- Priority badge ----------
 export function PriorityBadge({ band, urgency, size }: { band: Task['priorityBand']; urgency?: Task['urgency']; size?: 'sm' }) {
   const { t } = useTranslation();
-  const tone: Tone = band === 'high' ? 'primary' : band === 'medium' ? 'warning' : 'neutral';
+  const tone: Tone = band === 'high' ? 'primary' : band === 'normal' ? 'warning' : 'neutral';
   void size;
   return <Badge label={t(`enum.priority.${band}`)} tone={tone} solid={band === 'high'} dot={urgency === 'critical'} />;
 }

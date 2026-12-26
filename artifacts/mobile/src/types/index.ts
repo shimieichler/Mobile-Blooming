@@ -211,7 +211,7 @@ export const TaskType = z.enum([
   'meeting',
 ]);
 export type TaskType = z.infer<typeof TaskType>;
-export const PriorityBand = z.enum(['high', 'medium', 'low']);
+export const PriorityBand = z.enum(['high', 'normal', 'low']);
 export type PriorityBand = z.infer<typeof PriorityBand>;
 export const Urgency = z.enum(['critical', 'high', 'normal', 'low']);
 export type Urgency = z.infer<typeof Urgency>;

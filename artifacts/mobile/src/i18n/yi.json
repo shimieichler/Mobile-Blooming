@@ -697,7 +697,7 @@
   "next.areas.deps.[1]": "קאָנטאַקטן לויט געגנט",
   "next.areas.deps.[2]": "פּראָפּערטיס לויט געגנט",
   "enum.priority.high": "הויך",
-  "enum.priority.medium": "מיטל",
+  "enum.priority.normal": "נאָרמאַל",
   "enum.priority.low": "נידעריק",
   "enum.role.admin": "אַדמיניסטראַטאָר",
   "enum.role.manager": "מענעדזשער",

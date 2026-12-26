@@ -16,7 +16,7 @@ export function commissionFor(deal: Deal | null | undefined, property: Property 
 
 export function bandFor(commission: number, settings: Settings): PriorityBand {
   const { highMin, mediumMin } = settings.priorityWeights.commissionBands;
-  return commission >= highMin ? 'high' : commission >= mediumMin ? 'medium' : 'low';
+  return commission >= highMin ? 'high' : commission >= mediumMin ? 'normal' : 'low';
 }
 
 export function scoreFor(commission: number): number {
@@ -32,7 +32,7 @@ export function computePriority(
   return { priorityScore: scoreFor(commission), priorityBand: bandFor(commission, settings) };
 }
 
-const BAND_RANK: Record<PriorityBand, number> = { high: 0, medium: 1, low: 2 };
+const BAND_RANK: Record<PriorityBand, number> = { high: 0, normal: 1, low: 2 };
 const URGENCY_RANK: Record<Urgency, number> = { critical: 0, high: 1, normal: 2, low: 3 };
 
 export function isOverdue(task: Task, now: number = Date.now()): boolean {

@@ -17,7 +17,7 @@ import type {
 } from '@/src/types';
 import { computePriority } from '@/src/utils/priority';
 
-export const SEED_VERSION = 'mobile-draft-8';
+export const SEED_VERSION = 'mobile-draft-9';
 
 export type SeedData = {
   version: string;

@@ -392,6 +392,12 @@ fromWeb('enum.propertyType', {
   "townhouse": ["Townhouse", "טאַונהויז"],
   "land": ["Land", "לאַנד"],
 });
+// seed/choices.json task_priority
+fromWeb('enum.priority', {
+  "high": ["High", "הויך"],
+  "normal": ["Normal", "נאָרמאַל"],
+  "low": ["Low", "נידעריק"],
+});
 // Align mobile-only Yiddish with the web glossary (no rafe dot, אויפגאַבע for task, etc.).
 const glossaryFixes = [
   ['נײַער טאַסק', 'נײַע אויפגאַבע'],

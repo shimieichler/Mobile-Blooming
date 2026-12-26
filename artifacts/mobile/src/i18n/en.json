@@ -697,7 +697,7 @@
   "next.areas.deps.[1]": "Contacts by area",
   "next.areas.deps.[2]": "Properties by area",
   "enum.priority.high": "High",
-  "enum.priority.medium": "Medium",
+  "enum.priority.normal": "Normal",
   "enum.priority.low": "Low",
   "enum.role.admin": "Administrator",
   "enum.role.manager": "Manager",

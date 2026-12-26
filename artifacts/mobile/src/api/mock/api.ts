@@ -552,7 +552,7 @@ function cannedAnswer(message: string, s: MockState, me: User): AssistantRespons
         kind: 'task' as const,
         id: t.id,
         title: t.title,
-        subtitle: t.priorityBand === 'high' ? 'High priority' : t.priorityBand === 'medium' ? 'Medium priority' : 'Low priority',
+        subtitle: t.priorityBand === 'high' ? 'High priority' : t.priorityBand === 'normal' ? 'Normal priority' : 'Low priority',
       })),
     };
   }
