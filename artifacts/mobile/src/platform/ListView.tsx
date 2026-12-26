@@ -3,13 +3,14 @@ import { ChevronDown, Inbox, Search, SlidersHorizontal } from 'lucide-react-nati
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, View } from 'react-native';
-import { Button, Divider, EmptyState, ErrorState, HScroll, IconButton, Input, ListSkeleton, Pill, Sheet, SheetOption, T } from '@/src/components/ui';
+import { Button, Divider, EmptyState, ErrorState, HScroll, IconButton, Input, ListSkeleton, Pill, SegmentedControl, Sheet, SheetOption, T } from '@/src/components/ui';
 import { useDebounced } from '@/src/features/useDebounced';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing } from '@/src/theme/tokens';
+import { WorkBar } from '@/src/work/WorkBar';
 import type { Column, FilterRow, Page, PlatformRow, RowsRequest } from './api';
 import { DataIcon } from './DataIcon';
-import { usePage, useRows } from './hooks';
+import { useCanWork, usePage, useRows } from './hooks';
 import { useOpenRow } from './open';
 import { RowItem } from './RowItem';
 
@@ -37,9 +38,20 @@ export function ListView({ path, header, bottomInset, onLongPress }: { path: str
   const [filters, setFilters] = useState<Filters>({});
   const [sheet, setSheet] = useState<'lists' | 'filters' | null>(null);
 
+  // A page made of several lists (My tasks, My day, My records) shows one at a time here.
+  const [sectionId, setSectionId] = useState<string | null>(null);
+  const [sectionList, setSectionList] = useState<string | undefined>();
+  const [picked, setPicked] = useState<string[]>([]);
+  const canWork = useCanWork();
+
   const page = usePage(list ? { path, list } : { path });
   const served = page.data?.rows;
-  const tiles = (page.data?.view.children ?? []).filter((n) => n.display.renderer === 'count');
+  const parts = page.data?.view.children ?? [];
+  const sections = parts.filter((n) => typeof n.settings.list === 'string' && n.display.renderer !== 'count');
+  const section = sections.find((n) => n.id === sectionId) ?? sections[0];
+  const base: RowsRequest | undefined = !section || (!sectionList && section.settings.list === served?.request.list) ? served?.request : { list: sectionList ?? (section.settings.list as string) };
+  const asServed = !!served && base === served.request;
+  const tiles = parts.filter((n) => n.display.renderer === 'count' && (!section || (!sectionList && n.settings.list === section.settings.list)));
   const tapped = tiles.find((n) => n.id === tile);
 
   const chosen: FilterRow[] = [
@@ -47,25 +59,35 @@ export function ListView({ path, header, bottomInset, onLongPress }: { path: str
     ...Object.entries(filters).filter(([, v]) => v.length).map(([field, value]) => ({ field, op: PICKS, value })),
   ];
   const narrowed = !!search || chosen.length > 0;
-  const ask: RowsRequest | null = served ? { ...served.request, ...(search ? { search } : {}), ...(chosen.length ? { filters: chosen } : {}) } : null;
-  const rows = useRows(ask, !narrowed && served ? { answer: served.answer, at: page.dataUpdatedAt } : undefined);
-  const answer = rows.data?.pages[0] ?? served?.answer;
+  const ask: RowsRequest | null = base ? { ...base, ...(search ? { search } : {}), ...(chosen.length ? { filters: chosen } : {}) } : null;
+  const rows = useRows(ask, !narrowed && asServed ? { answer: served.answer, at: page.dataUpdatedAt } : undefined);
+  const answer = rows.data?.pages[0] ?? (asServed ? served?.answer : undefined);
   const items = useMemo(() => rows.data?.pages.flatMap((p) => p.rows) ?? [], [rows.data]);
 
-  const panel = page.data?.view.list?.panel;
+  const panel = (section ?? page.data?.view)?.list?.panel;
   const nodes = panel?.nodes ?? [];
   const depth = (id: string | null): number => (id ? 1 + depth(nodes.find((n) => n.id === id)?.parentId ?? null) : 0);
-  const pickable = (served?.answer.columns ?? []).filter(canPick);
+  const pickable = (answer?.columns ?? []).filter(canPick);
   const active = Object.values(filters).filter((v) => v.length).length;
   const reset = () => {
     setTile(null);
     setFilters({});
+    setPicked([]);
   };
   const go = (id: string | undefined) => {
-    setList(id);
+    if (section) setSectionList(id);
+    else setList(id);
     reset();
     setSheet(null);
   };
+  const openSection = (id: string) => {
+    setSectionId(id);
+    setSectionList(undefined);
+    reset();
+  };
+  const work = canWork(section ?? page.data?.view);
+  const selected = work ? picked.filter((id) => items.some((r) => r.id === id)) : [];
+  const pick = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   const toggle = (field: string, key: string) =>
     setFilters((f) => ({ ...f, [field]: f[field]?.includes(key) ? f[field].filter((k) => k !== key) : [...(f[field] ?? []), key] }));
   const refresh = () => {
@@ -84,10 +106,15 @@ export function ListView({ path, header, bottomInset, onLongPress }: { path: str
             <IconButton label={t('m.tasks.filters')} icon={<SlidersHorizontal size={20} color={active ? c.onPrimary : c.text} />} variant={active ? 'primary' : 'soft'} badge={active || undefined} onPress={() => setSheet('filters')} />
           ) : null}
         </View>
+        {sections.length > 1 ? (
+          <View style={{ marginHorizontal: -spacing.lg }}>
+            <SegmentedControl scrollable value={section!.id} onChange={openSection} options={sections.map((n) => ({ value: n.id, label: n.label, count: counts.find((x) => x.id === n.id)?.value ?? undefined }))} />
+          </View>
+        ) : null}
         {nodes.length > 1 ? (
           <Pressable onPress={() => setSheet('lists')} accessibilityRole="button" accessibilityLabel={t('m.list.lists')} style={({ pressed }) => ({ ...rtl.row, alignItems: 'center', gap: 6, alignSelf: rtl.alignStart, minHeight: 36, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: c.primarySoft, opacity: pressed ? 0.7 : 1 })}>
             <T variant="small" color={c.primary} numberOfLines={1}>
-              {served?.answer.view.label ?? t('m.list.lists')}
+              {answer?.view.label ?? t('m.list.lists')}
             </T>
             <ChevronDown size={16} color={c.primary} />
           </Pressable>
@@ -121,7 +148,7 @@ export function ListView({ path, header, bottomInset, onLongPress }: { path: str
         <FlatList
           data={items}
           keyExtractor={(r) => r.id}
-          renderItem={({ item }) => <RowItem row={item} answer={answer} onPress={openRow({ type: answer.view.entity, id: item.id })} onLongPress={onLongPress ? () => onLongPress(item) : undefined} />}
+          renderItem={({ item }) => <RowItem row={item} answer={answer} onPress={selected.length ? () => pick(item.id) : openRow({ type: answer.view.entity, id: item.id })} onLongPress={onLongPress ? () => onLongPress(item) : work ? () => pick(item.id) : undefined} picked={selected.length ? selected.includes(item.id) : undefined} />}
           ItemSeparatorComponent={() => <Divider style={{ marginHorizontal: spacing.lg }} />}
           contentContainerStyle={{ paddingBottom: bottomInset + 24 }}
           keyboardShouldPersistTaps="handled"
@@ -142,6 +169,19 @@ export function ListView({ path, header, bottomInset, onLongPress }: { path: str
         />
       )}
 
+      {work && ask && answer ? (
+        <WorkBar
+          request={ask}
+          answer={answer}
+          name={(narrowed && tapped?.label) || (sectionList ? answer.view.label : (section?.label ?? answer.view.label))}
+          items={tapped?.label}
+          known={items.map((r) => r.id)}
+          selected={selected}
+          onClear={() => setPicked([])}
+          bottomInset={bottomInset}
+        />
+      ) : null}
+
       <Sheet visible={sheet === 'lists'} onClose={() => setSheet(null)} title={t('m.list.lists')}>
         {nodes.map((n) =>
           n.renderer === HEADING ? (
@@ -150,7 +190,7 @@ export function ListView({ path, header, bottomInset, onLongPress }: { path: str
             </T>
           ) : (
             <View key={n.id} style={rtl.padding({ start: depth(n.parentId) * 16 })}>
-              <SheetOption label={n.label} icon={n.icon ? <DataIcon name={n.icon} size={18} color={c.textMuted} /> : undefined} selected={list ? n.id === list : n.id === served?.answer.view.id} onPress={() => go(n.id)} />
+              <SheetOption label={n.label} icon={n.icon ? <DataIcon name={n.icon} size={18} color={c.textMuted} /> : undefined} selected={list ? n.id === list : n.id === (sectionList ?? answer?.view.id)} onPress={() => go(n.id)} />
             </View>
           ),
         )}

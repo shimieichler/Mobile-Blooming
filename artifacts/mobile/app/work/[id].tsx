@@ -1,0 +1,165 @@
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Check, CheckCircle2, X } from 'lucide-react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ActivityIndicator, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ScreenHeader } from '@/src/components/ScreenHeader';
+import { Button, EmptyState, IconButton, Screen, Sheet, SheetOption, T } from '@/src/components/ui';
+import { dateTime } from '@/src/i18n/format';
+import type { PlatformRow } from '@/src/platform/api';
+import { cellOf, refsOf, wordsOf } from '@/src/platform/values';
+import { useTheme } from '@/src/theme/ThemeProvider';
+import { spacing } from '@/src/theme/tokens';
+import { onlyIds, readAll, useWork, type WorkRun } from '@/src/work/run';
+import { WorkStep } from '@/src/work/WorkStep';
+
+/** Work mode: one row of a list at a time. Going back keeps the place; Exit ends it. */
+export default function WorkScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
+  const { runs, ready } = useWork();
+  const run = runs.find((r) => r.id === id);
+  const gone = ready && !run;
+  useEffect(() => {
+    if (!gone) return;
+    if (router.canGoBack()) router.back();
+    else router.replace('/list/today' as never);
+  }, [gone, router]);
+  return <Screen>{run ? <Run run={run} /> : null}</Screen>;
+}
+
+function Run({ run }: { run: WorkRun }) {
+  const { t } = useTranslation();
+  const { c, lang } = useTheme();
+  const insets = useSafeAreaInsets();
+  const { patch, exit, next: nextPart } = useWork();
+  const [queue, setQueue] = useState(false);
+  const [reading, setReading] = useState(false);
+  const { items, at } = run;
+  const item = items[at];
+
+  // The same list read again over the queue at every step: a row it no longer holds is done, snoozed or gone.
+  const live = useQuery({
+    queryKey: ['rows', lang, 'workLive', run.id, run.offset, items.length, at],
+    queryFn: async () => (await readAll(onlyIds(run.request, items))).rows.map((r) => r.id),
+    enabled: !run.filling && items.length > 0,
+    staleTime: 0,
+    gcTime: 60_000,
+    placeholderData: keepPreviousData,
+  });
+  // The words of every row in the queue, whatever has become of it.
+  const words = useQuery({
+    queryKey: ['rows', lang, 'workWords', run.id, run.offset, items.length],
+    queryFn: async () => (await readAll({ view: { entity: run.entity, filters: [{ field: 'self', op: 'in', value: items }], sort: [], columns: run.columns } })).rows,
+    enabled: !run.filling && items.length > 0,
+  });
+  const rows = useMemo(() => new Map((words.data ?? []).map((r) => [r.id, r])), [words.data]);
+  const open = useMemo(() => new Set(live.data ?? items), [live.data, items]);
+  const settled = !run.filling && live.isSuccess && !live.isFetching && !live.isPlaceholderData;
+
+  const seen = useRef<string | null>(null);
+  const held = useRef<string | null>(null);
+  const hold = (on: boolean) => {
+    held.current = on ? (item ?? null) : null;
+    if (on) seen.current = item ?? null;
+  };
+  useEffect(() => {
+    if (!settled || !item || held.current === item) return;
+    if (open.has(item)) {
+      seen.current = item;
+      return;
+    }
+    // Finished from here it moves on quietly; one already finished when reached is counted as passed over.
+    const own = seen.current === item;
+    patch(run.id, (r) => {
+      if (r.items[r.at] !== item) return r;
+      const following = r.items.findIndex((x, i) => i > r.at && open.has(x));
+      return { ...r, at: following < 0 ? r.items.length : following, passed: r.passed + (own ? 0 : 1) };
+    });
+  }, [settled, item, open, patch, run.id]);
+
+  const titleOf = (row: PlatformRow | undefined) => (row ? wordsOf({ type: 'text' }, cellOf(row, run.primary ?? 'title'), { t, lang }) : '…');
+  const about = (row: PlatformRow | undefined) =>
+    row ? [...run.columns.flatMap((f) => (f === run.primary ? [] : refsOf(row.cells[f]).slice(0, 1).map((r) => r.title))), typeof row.cells.due_at === 'string' ? dateTime(row.cells.due_at, lang) : ''].filter(Boolean).join(' · ') : '';
+  const go = (n: number) => {
+    setQueue(false);
+    patch(run.id, (r) => ({ ...r, at: n }));
+  };
+  const skip = () => patch(run.id, (r) => ({ ...r, skipped: item && !r.skipped.includes(item) ? [...r.skipped, item] : r.skipped, at: Math.min(r.at + 1, r.items.length) }));
+  const more = async () => {
+    setReading(true);
+    await nextPart(run);
+    setReading(false);
+  };
+
+  const position = t('m.work.position', { n: Math.min(at + 1, items.length), total: items.length });
+  const left = items.filter((x) => open.has(x));
+  const following = items[at + 1];
+  const long = run.more || run.offset > 0 || (run.total !== null && run.total > items.length && !run.filling);
+  return (
+    <>
+      <ScreenHeader
+        title={run.name}
+        subtitle={run.filling ? t('m.work.loading') : long ? t(run.offset ? 'm.work.chunkNext' : 'm.work.chunkFirst', { from: run.offset + 1, to: run.offset + items.length, n: items.length, total: run.total ?? '?' }) : undefined}
+        right={
+          <>
+            <Button title={position} variant="secondary" size="sm" accessibilityLabel={`${t('m.work.queue')}: ${position}`} onPress={() => setQueue(true)} />
+            <IconButton label={t('m.work.exit')} icon={<X size={22} color={c.text} />} onPress={() => exit(run.id)} />
+          </>
+        }
+      />
+      <View style={{ height: 3, backgroundColor: c.neutralSoft }}>
+        <View style={{ height: 3, alignSelf: lang === 'yi' ? 'flex-end' : 'flex-start', width: `${items.length ? (Math.min(at + 1, items.length) / items.length) * 100 : 0}%`, backgroundColor: c.primaryFill }} />
+      </View>
+      {run.passed ? (
+        <T variant="caption" muted style={{ paddingHorizontal: spacing.lg, paddingTop: 6 }}>
+          {t('m.work.passed', { count: run.passed })}
+        </T>
+      ) : null}
+      {following && rows.has(following) ? (
+        <T variant="caption" muted numberOfLines={1} style={{ paddingHorizontal: spacing.lg, paddingVertical: 6 }}>
+          {t('m.work.next')}: {titleOf(rows.get(following))}
+        </T>
+      ) : null}
+      <View style={{ flex: 1, paddingBottom: insets.bottom + 10 }}>
+        {item ? (
+          <WorkStep key={item} entity={run.entity} id={item} onSkip={skip} onHold={hold} />
+        ) : run.filling ? (
+          <ActivityIndicator color={c.primary} style={{ flex: 1 }} />
+        ) : (
+          <EmptyState
+            icon={<CheckCircle2 size={24} color={c.primary} />}
+            title={t(left.length ? 'm.work.end' : 'm.work.allDone')}
+            body={left.length ? t('m.work.stillOpen', { count: left.length }) : undefined}
+            action={
+              <View style={{ gap: 10, alignItems: 'center' }}>
+                {run.more ? <Button title={t('m.work.continue')} loading={reading} onPress={() => void more()} style={{ alignSelf: 'center' }} /> : null}
+                {left.length ? <Button title={t('m.work.backToSkipped')} variant="secondary" onPress={() => go(items.indexOf(left[0]!))} style={{ alignSelf: 'center' }} /> : null}
+                <Button title={t('m.work.exitShort')} variant="outline" onPress={() => exit(run.id)} style={{ alignSelf: 'center' }} />
+              </View>
+            }
+          />
+        )}
+      </View>
+
+      <Sheet visible={queue} onClose={() => setQueue(false)} title={t('m.work.queue')}>
+        {items.map((x, n) => {
+          const done = !open.has(x);
+          const state = done ? t('m.work.done') : run.skipped.includes(x) ? t('m.work.skipped') : '';
+          return (
+            <SheetOption
+              key={x}
+              label={`${n + 1}. ${titleOf(rows.get(x))}`}
+              sub={[state, about(rows.get(x))].filter(Boolean).join(' · ')}
+              icon={done ? <Check size={18} color={c.success} /> : undefined}
+              selected={n === at}
+              onPress={() => (done ? undefined : go(n))}
+            />
+          );
+        })}
+      </Sheet>
+    </>
+  );
+}

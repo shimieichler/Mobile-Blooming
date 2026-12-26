@@ -1,16 +1,18 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
-import { Button, Card, Divider, KV, ListSkeleton, SectionHeader, T } from '@/src/components/ui';
+import { Badge, Button, Card, Divider, KV, ListSkeleton, SectionHeader, T } from '@/src/components/ui';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { openUrl, telUrl } from '@/src/utils/phone';
 import type { Column, Page, PlatformRow, RowCtx, ViewNode } from './api';
-import { useRows } from './hooks';
+import { WorkBar } from '@/src/work/WorkBar';
+import { useCanWork, useRows } from './hooks';
 import { useOpenRow } from './open';
-import { RowItem } from './RowItem';
-import { cellOf, isBlank, refsOf, rowOf, wordsOf } from './values';
+import { RowItem, toneOf } from './RowItem';
+import { cellOf, isBlank, levelOf, reasonsOf, refsOf, rowOf, shownColumns, tonedOf, wordsOf } from './values';
 
-const fieldsOf = (n: ViewNode): string[] => (Array.isArray(n.settings.fields) ? (n.settings.fields as string[]) : []);
+const fieldsOf = (n: ViewNode): string[] => (Array.isArray(n.settings.fields) ? (n.settings.fields as string[]) : n.settings.panel === 'links' ? ['links'] : []);
+const REFS_SHOWN = 5;
 const e164 = (number: string) => telUrl(number.startsWith('+') ? number : '+' + number.replace(/\D/g, ''));
 
 /** One field: its name, and its value; a linked record opens, a phone number dials. */
@@ -18,6 +20,7 @@ function Field({ column, row }: { column: Column; row: PlatformRow }) {
   const { t } = useTranslation();
   const { c, lang, rtl } = useTheme();
   const openRow = useOpenRow();
+  const [all, setAll] = useState(false);
   const value = cellOf(row, column.field);
   const refs = refsOf(value);
   if (refs.length) {
@@ -27,7 +30,7 @@ function Field({ column, row }: { column: Column; row: PlatformRow }) {
           {column.label}
         </T>
         <View style={{ flex: 1, gap: 8 }}>
-          {refs.map((ref) => {
+          {(all ? refs : refs.slice(0, REFS_SHOWN)).map((ref) => {
             const open = openRow(ref);
             return (
               <Pressable key={ref.id} onPress={open ?? undefined} disabled={!open} accessibilityRole={open ? 'link' : undefined} hitSlop={6}>
@@ -35,6 +38,13 @@ function Field({ column, row }: { column: Column; row: PlatformRow }) {
               </Pressable>
             );
           })}
+          {!all && refs.length > REFS_SHOWN ? (
+            <Pressable onPress={() => setAll(true)} accessibilityRole="button" hitSlop={6}>
+              <T variant="small" muted>
+                {t('m.list.more')}
+              </T>
+            </Pressable>
+          ) : null}
         </View>
       </View>
     );
@@ -72,6 +82,75 @@ export function RecordCards({ page, id, omit = [] }: { page: Page; id: string; o
   );
 }
 
+const isInset = (n: ViewNode) => n.list !== null && typeof n.settings.list !== 'string' && ['cards', 'table'].includes(n.display.renderer);
+
+/** A related record drawn inside the page (a call's owner, its house, the last contact): its filled fields. */
+function Inset({ node, ctx }: { node: ViewNode; ctx: RowCtx }) {
+  const { t } = useTranslation();
+  const { lang } = useTheme();
+  const openRow = useOpenRow();
+  const answer = useRows({ list: node.viewId, ctx }).data?.pages[0];
+  if (!answer) return null;
+  const limit = typeof node.settings.limit === 'number' ? node.settings.limit : answer.rows.length;
+  const rows = answer.rows.slice(0, limit).map((row) => ({ row, columns: shownColumns(answer).filter((x) => !isBlank(cellOf(row, x.field))) })).filter((r) => r.columns.length);
+  if (!rows.length) return null;
+  return (
+    <View>
+      <SectionHeader title={node.label} style={{ paddingHorizontal: 0, marginTop: 6 }} />
+      <Card>
+        {rows.map(({ row, columns }, i) => {
+          const [first, ...rest] = columns as [Column, ...Column[]];
+          const linked = refsOf(cellOf(row, first.field)).length > 0;
+          return (
+            <View key={row.id}>
+              {i ? <Divider /> : null}
+              {linked ? <Field column={first} row={row} /> : <KV label={first.label} value={wordsOf(first, cellOf(row, first.field), { t, lang })} onPress={openRow({ type: answer.view.entity, id: row.id }) ?? undefined} />}
+              {rest.map((x) => (
+                <Field key={x.field} column={x} row={row} />
+              ))}
+            </View>
+          );
+        })}
+      </Card>
+    </View>
+  );
+}
+export const RecordInsets = ({ page, ctx }: { page: Page; ctx: RowCtx }) => page.view.children.filter(isInset).map((n) => <Inset key={n.id} node={n} ctx={ctx} />);
+
+/** A record's name, status and why it matters, as its header is set to show them. */
+export function RecordHeading({ page, id }: { page: Page; id: string }) {
+  const { lang, rtl } = useTheme();
+  const words = useHeaderWords(page, id);
+  const row = rowOf(page, id);
+  const { status, status_pill, chips, chips_max } = page.view.settings;
+  const badge = row && status_pill !== false && typeof status === 'string' ? tonedOf(cellOf(row, status)) : null;
+  const why = row && Array.isArray(chips) ? cellOf(row, String(chips[0])) : null;
+  const level = levelOf(why, lang);
+  const reasons = reasonsOf(why, lang, typeof chips_max === 'number' ? chips_max : 2);
+  const eyebrow = words('eyebrow', ' · ');
+  const subtitle = words('subtitle', ', ');
+  return (
+    <View style={{ gap: 6, paddingTop: 4 }}>
+      {eyebrow ? (
+        <T variant="label" muted>
+          {eyebrow}
+        </T>
+      ) : null}
+      <T variant="title">{words('title', ' ') || page.view.label}</T>
+      {subtitle ? <T muted>{subtitle}</T> : null}
+      {badge || level || reasons.length ? (
+        <View style={{ ...rtl.row, flexWrap: 'wrap', gap: 6 }}>
+          {badge ? <Badge label={badge.label} tone={toneOf(badge.tone)} /> : null}
+          {level ? <Badge label={level.words} tone={toneOf(level.tone)} /> : null}
+          {reasons.map((r) => (
+            <Badge key={r} label={r} />
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 export type RecordTab = { key: string; label: string; lists: ViewNode[]; count?: number };
 /** The record's tabs that hold lists. One the platform hides when empty is left out while it is. */
 export function recordTabs(page: Page): RecordTab[] {
@@ -92,7 +171,9 @@ export function recordTabs(page: Page): RecordTab[] {
 export function RecordList({ node, ctx, titled }: { node: ViewNode; ctx: RowCtx; titled: boolean }) {
   const { t } = useTranslation();
   const openRow = useOpenRow();
-  const rows = useRows({ list: node.settings.list as string, ctx });
+  const canWork = useCanWork();
+  const ask = { list: node.settings.list as string, ctx };
+  const rows = useRows(ask);
   const answer = rows.data?.pages[0];
   const items = rows.data?.pages.flatMap((p) => p.rows) ?? [];
   if (node.settings.hide_empty === true && answer && items.length === 0) return null;
@@ -118,6 +199,7 @@ export function RecordList({ node, ctx, titled }: { node: ViewNode; ctx: RowCtx;
             ))
           )}
           {rows.hasNextPage ? <Button title={t('m.list.more')} variant="ghost" loading={rows.isFetchingNextPage} onPress={() => void rows.fetchNextPage()} /> : null}
+          {canWork(node) && items.length ? <WorkBar request={ask} answer={answer} name={node.label} known={items.map((r) => r.id)} /> : null}
         </Card>
       )}
     </View>

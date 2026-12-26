@@ -15,7 +15,7 @@ import { Avatar, Button, Divider, IconButton, T } from './ui';
 /** Where a menu page opens in this app when it has a screen of its own; any other page opens the general list screen. */
 const OWN: Record<string, string> = { '/tasks': '/tasks', '/contacts': '/contacts' };
 /** Pages of the platform that are not lists and have no screen here yet. */
-const NOT_HERE = new Set(['/dashboard', '/today', '/calendar', '/team', '/payments']);
+const NOT_HERE = new Set(['/dashboard', '/calendar', '/team', '/payments']);
 type Entry = { key: string; label: string; icon?: string; route?: string };
 
 const WIDTH = 304;

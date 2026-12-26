@@ -1,3 +1,4 @@
+import { CheckCircle2, Circle } from 'lucide-react-native';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
@@ -28,7 +29,7 @@ function Level({ value }: { value: unknown }) {
 }
 
 /** One row of any list, from the list's own columns: importance, icon, title, the next two columns, and its status. */
-export function RowItem({ row, answer, onPress, onLongPress }: { row: PlatformRow; answer: RowsAnswer; onPress?: (() => void) | null; onLongPress?: () => void }) {
+export function RowItem({ row, answer, onPress, onLongPress, picked }: { row: PlatformRow; answer: RowsAnswer; onPress?: (() => void) | null; onLongPress?: () => void; /** While rows are being picked: whether this one is. */ picked?: boolean }) {
   const { t } = useTranslation();
   const { c, lang, rtl } = useTheme();
   const shown = shownColumns(answer);
@@ -46,8 +47,10 @@ export function RowItem({ row, answer, onPress, onLongPress }: { row: PlatformRo
       onLongPress={onLongPress}
       disabled={!onPress && !onLongPress}
       accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityState={{ selected: picked === true }}
       style={({ pressed }) => ({ ...rtl.row, alignItems: 'center', gap: 12, minHeight: 60, paddingHorizontal: spacing.lg, paddingVertical: 11, backgroundColor: pressed ? c.primarySoft : 'transparent' })}
     >
+      {picked === undefined ? null : picked ? <CheckCircle2 size={22} color={c.primary} /> : <Circle size={22} color={c.border} />}
       {chips ? <Level value={cellOf(row, chips.field)} /> : null}
       {lead ? <DataIcon name={leading?.icons?.[lead]} size={18} color={c.textMuted} /> : null}
       <View style={{ flex: 1, gap: 3 }}>

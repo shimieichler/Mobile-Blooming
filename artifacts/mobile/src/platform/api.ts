@@ -17,13 +17,16 @@ export type Shell = {
       taskPriorities: Option[];
       taskOutcomes: { taskType: string; items: Option[] }[];
     };
+    actions: Record<string, { label: string; runs?: string }>;
     kinds: Record<string, { opens: boolean; icon?: string }>;
   };
+  /** How a kind opens in work mode, and the action run on a row when it is shown there. */
+  openers?: { openers: { focus?: Record<string, { on_open?: { action: string } }> } };
 };
 
 export type FilterRow = { field: string; op: string; value?: unknown };
 export type RowCtx = { type: string; id: string };
-export type RowsRequest = { list: string; path?: string; ctx?: RowCtx; search?: string; filters?: FilterRow[] };
+export type RowsRequest = { list?: string; view?: { entity: string; filters: FilterRow[]; sort: never[]; columns: string[] }; path?: string; ctx?: RowCtx; search?: string; filters?: FilterRow[]; limit?: number };
 export type Column = {
   field: string;
   label: string;
@@ -38,7 +41,7 @@ export type Column = {
 };
 export type PlatformRow = { id: string; version: number; cells: Record<string, unknown>; extras?: Record<string, unknown> };
 export type RowsAnswer = {
-  view: { id: string | null; label: string; entity: string };
+  view: { id: string | null; label: string; entity: string; entityLabel?: { singular: string; plural: string } };
   display: {
     settings: {
       columns?: { field: string; visible?: boolean; position?: number; label?: string }[];
@@ -62,7 +65,7 @@ export type ViewNode = {
   slot: string | null;
   display: { renderer: string };
   settings: Record<string, unknown>;
-  list: { panel: { nodes: PanelNode[]; open: string } } | null;
+  list: { panel: { nodes: PanelNode[]; open: string }; actions?: { toolbar: string[] } } | null;
   children: ViewNode[];
 };
 export type Page = {

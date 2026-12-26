@@ -1,13 +1,14 @@
 import { useRouter } from 'expo-router';
-import { AlertTriangle, CalendarClock } from 'lucide-react-native';
+import { AlertTriangle, CalendarClock, Play } from 'lucide-react-native';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { TaskCard } from '@/src/components/domain';
 import { TabHeader } from '@/src/components/TabHeader';
-import { EmptyState, ErrorState, ListSkeleton, Screen, SectionHeader, T } from '@/src/components/ui';
+import { Button, EmptyState, ErrorState, ListSkeleton, Screen, SectionHeader, T } from '@/src/components/ui';
 import { useDirectory, useTasks } from '@/src/features/hooks';
 import { useTaskActions } from '@/src/features/useTaskActions';
+import { useShell } from '@/src/platform/hooks';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, shadow, spacing } from '@/src/theme/tokens';
 import { effectiveStatus, isDueToday, isOverdue, sortTasks } from '@/src/utils/priority';
@@ -56,6 +57,7 @@ export default function TodayScreen() {
   const tasks = useTasks();
   const directory = useDirectory();
   const actions = useTaskActions();
+  const workPage = useShell().data?.nav.sidebar.sections.flatMap((s) => s.items).find((i) => i.path === '/today');
 
   const now = Date.now();
   const open = useMemo(() => (tasks.data ?? []).filter((x) => effectiveStatus(x, now) === 'open'), [tasks.data, now]);
@@ -91,6 +93,10 @@ export default function TodayScreen() {
             <Kpi label={t('dashboard.kpi.overdue')} value={overdueCount} tone="danger" icon={<AlertTriangle size={16} color={c.danger} />} onPress={() => router.push({ pathname: '/(tabs)/tasks', params: { segment: 'overdue' } })} />
             <Kpi label={t('dashboard.kpi.today')} value={todayCount} icon={<CalendarClock size={16} color={c.primary} />} onPress={() => router.push({ pathname: '/(tabs)/tasks', params: { segment: 'today' } })} />
           </View>
+
+          {workPage && !workPage.soon ? (
+            <Button title={workPage.label} fullWidth icon={<Play size={18} color={c.onPrimary} />} onPress={() => router.push('/list/today')} style={{ marginHorizontal: spacing.lg, marginTop: 8 }} />
+          ) : null}
 
           <SectionHeader title={t('dashboard.priorities')} />
           {top.length === 0 ? (

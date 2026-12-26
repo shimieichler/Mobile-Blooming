@@ -30,6 +30,7 @@ import { CallsProvider } from '@/src/features/calls';
 import { setupI18n } from '@/src/i18n';
 import { AuthProvider, useAuth } from '@/src/store/auth';
 import { PLATFORM_URL } from '@/src/store/authConfig';
+import { WorkProvider } from '@/src/work/run';
 import { loadThemePref, ThemeProvider, useTheme, type ThemePref } from '@/src/theme/ThemeProvider';
 
 SplashScreen.preventAutoHideAsync();
@@ -86,6 +87,7 @@ function Gate() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="list/[...path]" />
         <Stack.Screen name="row/[type]/[id]" />
+        <Stack.Screen name="work/[id]" options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen name="task/new" options={{ presentation: 'modal' }} />
         <Stack.Screen name="task/[id]" />
         <Stack.Screen name="task/[id]/edit" options={{ presentation: 'modal' }} />
@@ -147,7 +149,9 @@ export default function RootLayout() {
                   <ToastProvider>
                     <AuthProvider>
                       <CallsProvider>
-                        <Gate />
+                        <WorkProvider>
+                          <Gate />
+                        </WorkProvider>
                       </CallsProvider>
                     </AuthProvider>
                   </ToastProvider>

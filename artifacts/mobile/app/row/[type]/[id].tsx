@@ -5,11 +5,10 @@ import { useTranslation } from 'react-i18next';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenHeader } from '@/src/components/ScreenHeader';
-import { Badge, EmptyState, ErrorState, ListSkeleton, Row, Screen, SegmentedControl, T } from '@/src/components/ui';
+import { EmptyState, ErrorState, ListSkeleton, Screen, SegmentedControl } from '@/src/components/ui';
 import { usePage } from '@/src/platform/hooks';
-import { RecordCards, RecordList, recordTabs, useHeaderWords } from '@/src/platform/RecordParts';
-import { toneOf } from '@/src/platform/RowItem';
-import { cellOf, rowOf, tonedOf } from '@/src/platform/values';
+import { RecordCards, RecordHeading, RecordInsets, RecordList, recordTabs } from '@/src/platform/RecordParts';
+import { rowOf } from '@/src/platform/values';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing } from '@/src/theme/tokens';
 
@@ -22,7 +21,6 @@ export default function RecordScreen() {
   const qc = useQueryClient();
   const ctx = { type, id };
   const page = usePage({ ctx });
-  const words = useHeaderWords(page.data, id);
   const [picked, setPicked] = useState<string | null>(null);
 
   const row = rowOf(page.data, id);
@@ -35,10 +33,6 @@ export default function RecordScreen() {
       </Screen>
     );
   }
-  const status = page.data.view.settings.status;
-  const badge = typeof status === 'string' ? tonedOf(cellOf(row, status)) : null;
-  const eyebrow = words('eyebrow', ' · ');
-  const subtitle = words('subtitle', ', ');
   const tabs = recordTabs(page.data);
   const tab = tabs.find((x) => x.key === picked) ?? tabs[0];
   const refresh = () => {
@@ -52,21 +46,9 @@ export default function RecordScreen() {
         contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: insets.bottom + 40, gap: 12 }}
         refreshControl={<RefreshControl refreshing={page.isRefetching} onRefresh={refresh} tintColor={c.primary} />}
       >
-        <View style={{ gap: 6, paddingTop: 4 }}>
-          {eyebrow ? (
-            <T variant="label" muted>
-              {eyebrow}
-            </T>
-          ) : null}
-          <T variant="title">{words('title', ' ') || page.data.view.label}</T>
-          {subtitle ? <T muted>{subtitle}</T> : null}
-          {badge ? (
-            <Row>
-              <Badge label={badge.label} tone={toneOf(badge.tone)} />
-            </Row>
-          ) : null}
-        </View>
+        <RecordHeading page={page.data} id={id} />
         <RecordCards page={page.data} id={id} />
+        <RecordInsets page={page.data} ctx={ctx} />
         {tabs.length > 1 ? (
           <View style={{ marginHorizontal: -spacing.lg, marginTop: 6 }}>
             <SegmentedControl scrollable value={tab!.key} onChange={setPicked} options={tabs.map((x) => ({ value: x.key, label: x.label, count: x.count }))} />

@@ -21,6 +21,12 @@ const refreshPages = (qc: QueryClient) => {
   for (const queryKey of [['page'], ['rows']]) void qc.invalidateQueries({ queryKey });
 };
 
+/** Every screen that may show a task that was just changed. */
+export const refreshAfterTask = (qc: QueryClient) => {
+  refreshPages(qc);
+  for (const queryKey of [keys.tasks, ['task'], ['contact']]) void qc.invalidateQueries({ queryKey });
+};
+
 export function useTasks() {
   return useQuery({ queryKey: keys.tasks, queryFn: () => api.listTasks({ status: 'all' }) });
 }
@@ -63,12 +69,7 @@ function patchTaskInCaches(qc: ReturnType<typeof useQueryClient>, id: string, pa
 
 export function useTaskMutations() {
   const qc = useQueryClient();
-  const invalidateAfter = () => {
-    refreshPages(qc);
-    void qc.invalidateQueries({ queryKey: keys.tasks });
-    void qc.invalidateQueries({ queryKey: ['task'] });
-    void qc.invalidateQueries({ queryKey: ['contact'] });
-  };
+  const invalidateAfter = () => refreshAfterTask(qc);
 
   const complete = useMutation({
     mutationFn: ({ task, withChildren }: { task: Task; withChildren?: boolean }) => api.patchTask(task.id, { status: 'done', version: task.version, withChildren }),

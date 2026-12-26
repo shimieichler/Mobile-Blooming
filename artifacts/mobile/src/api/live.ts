@@ -32,6 +32,8 @@ export class HttpError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
+    /** What the platform says about each refused field. */
+    readonly fields: Record<string, string> = {},
   ) {
     super(message);
   }
@@ -52,7 +54,7 @@ export async function request<T>(method: 'GET' | 'POST', path: string, body?: un
     const data = (await res.json().catch(() => null)) as T & { code?: string; message?: string; fields?: Record<string, string> };
     const code = res.status === 202 ? 'needs_approval' : data?.fields?.confirm ? 'needs_confirm' : (data?.code ?? 'http_error');
     if (res.status === 401) onEnded();
-    if (!res.ok || res.status === 202) throw new HttpError(res.status, code, data?.message ?? `HTTP ${res.status}`);
+    if (!res.ok || res.status === 202) throw new HttpError(res.status, code, data?.message ?? `HTTP ${res.status}`, data?.fields);
     return data;
   } finally {
     clearTimeout(timer);

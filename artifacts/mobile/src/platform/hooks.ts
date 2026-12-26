@@ -1,7 +1,7 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { fetchFieldOptions, fetchPage, fetchRows, fetchShell, type Option, type Page, type RowCtx, type RowsRequest, type Shell } from './api';
+import { fetchFieldOptions, fetchPage, fetchRows, fetchShell, type Option, type Page, type RowCtx, type RowsRequest, type Shell, type ViewNode } from './api';
 
 // Labels come in the member's language, so every answer is kept per language.
 const HOUR = 3600_000;
@@ -33,6 +33,12 @@ export function useRows(ask: RowsRequest | null, first?: { answer: NonNullable<P
 export function useFieldOptions(entity: string, field: string): Option[] {
   const { lang } = useTheme();
   return useQuery({ queryKey: ['fieldOptions', lang, entity, field], queryFn: () => fetchFieldOptions(entity, field), staleTime: HOUR }).data ?? [];
+}
+
+/** Whether a list can be worked through one by one: the platform puts that action on the list's own bar. */
+export function useCanWork(): (node: ViewNode | undefined) => boolean {
+  const actions = useShell().data?.catalogue.actions;
+  return useCallback((node) => !!node?.list?.actions?.toolbar.some((key) => actions?.[key]?.runs === 'display'), [actions]);
 }
 
 type Options = Shell['catalogue']['options'];

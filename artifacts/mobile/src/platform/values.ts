@@ -75,12 +75,14 @@ function steps(value: unknown): string {
   return [when, actions.join(', ')].filter(Boolean).join(' → ') || EMPTY;
 }
 
+/** Computed times come as "2026-10-27 14:00:00+00", which phones cannot read. */
+const readable = (value: string) => value.replace(/^(\d{4}-\d{2}-\d{2}) /, '$1T').replace(/([+-]\d{2})$/, (zone, _z, at: number) => (at > 10 ? zone + ':00' : zone));
 const day = (value: string, lang: Lang) => dateShort(DAY.test(value) ? value + 'T12:00:00' : value, lang);
 
 /** A cell as the reader sees it. */
 export function wordsOf({ type, unit, dateStyle }: Pick<Column, 'type' | 'unit' | 'dateStyle'>, value: unknown, w: Words): string {
   if (isBlank(value)) return EMPTY;
-  const text = typeof value === 'string' ? value : null;
+  const text = typeof value !== 'string' ? null : type === 'date' || type === 'datetime' ? readable(value) : value;
   const n = typeof value === 'number' ? value : text !== null && text.trim() !== '' && Number.isFinite(Number(text)) ? Number(text) : null;
   const withUnit = (s: string) => (unit ? s + ' ' + unit : s);
   switch (type) {
@@ -115,6 +117,15 @@ export function wordsOf({ type, unit, dateStyle }: Pick<Column, 'type' | 'unit' 
 export function levelOf(value: unknown, lang: Lang): { score: number | null; tone: string; words: string } | null {
   const level = (Array.isArray(value) ? value : []).map(obj).find((i) => i?.kind === 'level');
   return level ? { score: typeof level.score === 'number' ? level.score : null, tone: typeof level.tone === 'string' ? level.tone : 'neutral', words: said(level.label, lang) } : null;
+}
+
+/** Why a row matters now: the strongest reasons it is served with, in words. */
+export function reasonsOf(value: unknown, lang: Lang, max: number): string[] {
+  return (Array.isArray(value) ? value : []).map(obj).filter((i) => i?.kind === 'term').slice(0, max).map((i) => {
+    const v = obj(i!.value);
+    const amount = typeof v?.number === 'number' ? (v.unit === 'money' ? money(v.number) : [number(v.number), said(v.unit_label, lang)].filter(Boolean).join(' ')) : said(i!.value, lang);
+    return [said(i!.label, lang), amount].filter(Boolean).join(': ');
+  });
 }
 
 /** A choice cell that carries a colour (a stage, a status). */
