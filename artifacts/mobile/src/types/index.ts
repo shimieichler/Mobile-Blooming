@@ -34,7 +34,19 @@ export type ContactRole = z.infer<typeof ContactRole>;
 /** Contacts filter that is not a contact type: nobody has reached them yet. */
 export const NOT_CONTACTED = 'not_contacted';
 
-export const ContactSource = z.enum(['website', 'map_area', 'manual', 'referral', 'import']);
+// The web platform's sources (seed/sources.json).
+export const ContactSource = z.enum([
+  'fsbo_sign',
+  'referral',
+  'expired',
+  'long_tenure',
+  'map_extraction',
+  'website',
+  'cold_call',
+  'address_list',
+  'manual',
+  'import',
+]);
 export const Channel = z.enum(['call', 'sms', 'email', 'chat']);
 export type Channel = z.infer<typeof Channel>;
 

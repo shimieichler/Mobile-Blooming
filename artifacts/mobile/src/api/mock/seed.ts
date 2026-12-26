@@ -17,7 +17,7 @@ import type {
 } from '@/src/types';
 import { computePriority } from '@/src/utils/priority';
 
-export const SEED_VERSION = 'mobile-draft-4';
+export const SEED_VERSION = 'mobile-draft-5';
 
 export type SeedData = {
   version: string;
@@ -166,7 +166,7 @@ export function buildSeed(now: number = Date.now()): SeedData {
       phones: [{ label: 'Mobile', number: '+18453210014', primary: true }],
       emails: [],
       language: 'yi',
-      source: 'map_area',
+      source: 'map_extraction',
       lastContactedAt: at(-5 * H),
     }),
     baseContact({

@@ -334,6 +334,19 @@ fromWeb('enum.contactRole', {
   "renter": ["Renter", "מיטער"],
   "property_manager": ["Property manager", "פּראָפּערטי מענעדזשער"],
 });
+// seed/sources.json
+fromWeb('enum.source', {
+  "fsbo_sign": ["FSBO sign", "FSBO שילד"],
+  "referral": ["Word of mouth / referral", "רעפֿעראַל"],
+  "expired": ["Expired listing", "אויסגעלאָפֿענע ליסטינג"],
+  "long_tenure": ["Long tenure", "לאַנגע וווינונג"],
+  "map_extraction": ["Map extraction", "מאַפּע אויסצוג"],
+  "website": ["Website", "וועבזײַטל"],
+  "cold_call": ["Cold call", "קאַלטער רוף"],
+  "address_list": ["Address list", "אַדרעס ליסטע"],
+  "manual": ["Manual entry", "מאַנועל"],
+  "import": ["Import", "אימפּאָרט"],
+});
 // Align mobile-only Yiddish with the web glossary (no rafe dot, אויפגאַבע for task, etc.).
 const glossaryFixes = [
   ['נײַער טאַסק', 'נײַע אויפגאַבע'],
