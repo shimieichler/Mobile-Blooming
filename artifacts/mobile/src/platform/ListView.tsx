@@ -9,7 +9,7 @@ import { useDebounced } from '@/src/features/useDebounced';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing } from '@/src/theme/tokens';
 import { OpenRuns, WORK_BUTTONS_HEIGHT, WorkButtons } from '@/src/work/WorkBar';
-import type { Column, FilterRow, Page, PlatformRow, RowsRequest } from './api';
+import type { Column, FilterRow, Page, PlatformRow, RowsAnswer, RowsRequest } from './api';
 import { CalendarView } from './CalendarView';
 import { CreateModal } from './CreateModal';
 import { DataIcon } from './DataIcon';
@@ -31,8 +31,22 @@ export function pageTitle(page: Page | undefined): string | undefined {
   return page?.rows?.answer.view.label ?? page?.view.label;
 }
 
+type Props = {
+  /** The list to start on, when not the page's own. */
+  open?: string;
+  /** Narrows the list, whatever else is picked; such a page has one list, no counts and no work mode. */
+  within?: FilterRow[];
+  /** What an empty list says, when not the platform's words. */
+  emptyText?: string;
+  /** Draws a row its own way. */
+  renderRow?: (row: PlatformRow, answer: RowsAnswer, onPress: (() => void) | null) => React.ReactElement;
+  header: (title: string | undefined, count: number | undefined) => React.ReactNode;
+  bottomInset: number;
+  onLongPress?: (row: PlatformRow) => void;
+} & ({ path: string } | { /** A list no menu page holds. */ path?: undefined; open: string });
+
 /** Any list page of the platform: its lists, counts, search, filters and rows, all as served for `path`. */
-export function ListView({ path, open, header, bottomInset, onLongPress }: { path: string; /** The list to start on, when not the page's own. */ open?: string; header: (title: string | undefined, count: number | undefined) => React.ReactNode; bottomInset: number; onLongPress?: (row: PlatformRow) => void }) {
+export function ListView({ path, open, within, emptyText, renderRow, header, bottomInset, onLongPress }: Props) {
   const { t } = useTranslation();
   const { c, lang, rtl } = useTheme();
   const qc = useQueryClient();
@@ -54,14 +68,14 @@ export function ListView({ path, open, header, bottomInset, onLongPress }: { pat
   const [changing, setChanging] = useState<{ row: PlatformRow; column?: Column } | null>(null);
   const canWork = useCanWork();
 
-  const page = usePage(list ? { path, list } : { path });
+  const page = usePage(path === undefined ? { list: list ?? open! } : list ? { path, list } : { path });
   const served = page.data?.rows;
   const parts = page.data?.view.children ?? [];
   const sections = parts.filter((n) => typeof n.settings.list === 'string' && n.display.renderer !== 'count');
   const section = sections.find((n) => n.id === sectionId) ?? sections[0];
   const base: RowsRequest | undefined = !section || (!sectionList && section.settings.list === served?.request.list) ? served?.request : { list: sectionList ?? (section.settings.list as string) };
   const asServed = !!served && base === served.request;
-  const tiles = parts.filter((n) => n.display.renderer === 'count' && (!section || (!sectionList && n.settings.list === section.settings.list)));
+  const tiles = within ? [] : parts.filter((n) => n.display.renderer === 'count' && (!section || (!sectionList && n.settings.list === section.settings.list)));
   const tapped = tiles.find((n) => n.id === tile);
 
   const chosen: FilterRow[] = [
@@ -69,9 +83,10 @@ export function ListView({ path, open, header, bottomInset, onLongPress }: { pat
     ...Object.entries(filters).filter(([, v]) => v.length).map(([field, value]) => ({ field, op: PICKS, value })),
   ];
   const narrowed = !!search || chosen.length > 0;
-  const ask: RowsRequest | null = base ? { ...base, ...(search ? { search } : {}), ...(chosen.length ? { filters: chosen } : {}) } : null;
-  const rows = useRows(ask, !narrowed && asServed ? { answer: served.answer, at: page.dataUpdatedAt } : undefined);
-  const answer = rows.data?.pages[0] ?? (asServed ? served?.answer : undefined);
+  const asked = [...(within ?? []), ...chosen];
+  const ask: RowsRequest | null = base ? { ...base, ...(search ? { search } : {}), ...(asked.length ? { filters: asked } : {}) } : null;
+  const rows = useRows(ask, !narrowed && !within && asServed ? { answer: served.answer, at: page.dataUpdatedAt } : undefined);
+  const answer = rows.data?.pages[0] ?? (asServed && !within ? served?.answer : undefined);
   const items = useMemo(() => rows.data?.pages.flatMap((p) => p.rows) ?? [], [rows.data]);
 
   const panel = (section ?? page.data?.view)?.list?.panel;
@@ -96,7 +111,7 @@ export function ListView({ path, open, header, bottomInset, onLongPress }: { pat
     reset();
     setSheet(null);
   };
-  const work = canWork(section ?? page.data?.view);
+  const work = !within && canWork(section ?? page.data?.view);
   const make = useMaking(section ?? page.data?.view, answer);
   const selected = work ? picked.filter((id) => items.some((r) => r.id === id)) : [];
   const pick = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
@@ -109,7 +124,7 @@ export function ListView({ path, open, header, bottomInset, onLongPress }: { pat
 
   const counts = page.data?.counts.answer.nodes ?? [];
   /** Which of the page's lists is open: its section, else the list itself. Chosen in a sheet, to leave the rows the screen. */
-  const chooser = sections.length > 1 ? 'sections' : nodes.length > 1 ? 'lists' : null;
+  const chooser = within ? null : sections.length > 1 ? 'sections' : nodes.length > 1 ? 'lists' : null;
   const chooserLabel = sectionList || sections.length < 2 ? (answer?.view.label ?? section?.label ?? t('m.list.lists')) : section!.label;
   const countOf = (id: string) => counts.find((x) => x.id === id);
   const numbered = (n: { id: string; label: string }) => n.label + (typeof countOf(n.id)?.value === 'number' ? '  ' + countOf(n.id)!.value : '');
@@ -172,7 +187,7 @@ export function ListView({ path, open, header, bottomInset, onLongPress }: { pat
         <FlatList
           data={shown ? items : []}
           keyExtractor={(r) => r.id}
-          renderItem={({ item }) => <RowItem row={item} answer={shown!} onPress={selected.length ? () => pick(item.id) : onRow(item)} onLongPress={onLongPress ? () => onLongPress(item) : work ? () => pick(item.id) : undefined} picked={selected.length ? selected.includes(item.id) : undefined} />}
+          renderItem={({ item }) => renderRow ? renderRow(item, shown!, onRow(item)) : <RowItem row={item} answer={shown!} onPress={selected.length ? () => pick(item.id) : onRow(item)} onLongPress={onLongPress ? () => onLongPress(item) : work ? () => pick(item.id) : undefined} picked={selected.length ? selected.includes(item.id) : undefined} />}
           ItemSeparatorComponent={() => <Divider style={{ marginHorizontal: spacing.lg }} />}
           ListHeaderComponent={top}
           contentContainerStyle={{ paddingBottom: bottomInset + 24 + (working ? WORK_BUTTONS_HEIGHT : 0) }}
@@ -202,7 +217,7 @@ export function ListView({ path, open, header, bottomInset, onLongPress }: { pat
             ) : narrowed ? (
               <EmptyState icon={<Inbox size={24} color={c.primary} />} title={t('m.list.noMatch')} action={chosen.length ? <Button title={t('m.tasks.clearFilters')} variant="secondary" onPress={reset} /> : undefined} />
             ) : (
-              <EmptyState icon={<Inbox size={24} color={c.primary} />} title={shown.emptyText ?? t('m.list.empty')} />
+              <EmptyState icon={<Inbox size={24} color={c.primary} />} title={emptyText ?? shown.emptyText ?? t('m.list.empty')} />
             )
           }
         />

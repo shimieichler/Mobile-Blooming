@@ -204,6 +204,9 @@ async function taskPages(params: string): Promise<Task[]> {
   return out;
 }
 
+/** The shared tasks waiting in one of the office's queues, as this person may see them. */
+export const queueTasks = (queue: string) => taskPages(`view=queue&queue=${encodeURIComponent(queue)}`);
+
 /** The tasks a list shows once, in the order given. */
 const once = (tasks: Task[]) => [...new Map(tasks.map((t) => [t.id, t])).values()];
 

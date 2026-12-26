@@ -13,7 +13,7 @@ export function useShell() {
   return useQuery({ queryKey: ['shell', lang], queryFn: fetchShell, staleTime: 5 * 60_000 });
 }
 
-export function usePage(ask: { path: string; list?: string } | { ctx: RowCtx }) {
+export function usePage(ask: { path: string; list?: string } | { list: string } | { ctx: RowCtx }) {
   const { lang } = useTheme();
   return useQuery({ queryKey: ['page', lang, ask], queryFn: () => fetchPage(ask), staleTime: 15_000, placeholderData: keepPreviousData });
 }

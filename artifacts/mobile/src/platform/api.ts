@@ -122,7 +122,7 @@ export type Page = {
 };
 
 export const fetchShell = () => request<Shell>('GET', '/shell');
-export const fetchPage = (ask: { path: string; list?: string } | { ctx: RowCtx }) => request<Page>('POST', '/page', ask);
+export const fetchPage = (ask: { path: string; list?: string } | { list: string } | { ctx: RowCtx }) => request<Page>('POST', '/page', ask);
 export const fetchRows = (ask: RowsRequest, cursor?: string) => request<RowsAnswer>('POST', '/views/query', cursor ? { ...ask, cursor } : ask);
 /** The choices of one field, as the platform offers them. */
 export async function fetchFieldOptions(entity: string, field: string): Promise<Option[]> {

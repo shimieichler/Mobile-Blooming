@@ -13,9 +13,11 @@ import { radius, shadow, spacing } from '@/src/theme/tokens';
 import { Avatar, Button, Divider, IconButton, T } from './ui';
 
 /** Where a menu page opens in this app when it has a screen of its own; any other page opens the general list screen. */
-const OWN: Record<string, string> = { '/today': '/work', '/tasks': '/tasks', '/contacts': '/contacts', '/dashboard': '/dashboard', '/calendar': '/calendar' };
+const OWN: Record<string, string> = { '/today': '/work', '/tasks': '/tasks', '/contacts': '/contacts', '/dashboard': '/dashboard', '/calendar': '/calendar', '/team': '/team', '/inbox': '/inbox' };
+/** Pages this app has a first part of while the platform still calls them planned: the Inbox shows the calls. */
+const STARTED = new Set(['/inbox']);
 /** Pages of the platform that are not lists and have no screen here yet. */
-const NOT_HERE = new Set(['/team', '/payments']);
+const NOT_HERE = new Set(['/payments']);
 type Entry = { key: string; label: string; icon?: string; route?: string };
 
 /** Who is offered the office's settings. The platform still decides what each of them may see or change. */
@@ -44,7 +46,7 @@ export function ModuleDrawer({ visible, onClose }: { visible: boolean; onClose: 
   if (!mounted) return null;
 
   const sections = shell.data?.nav.sidebar.sections ?? [];
-  const entry = (i: NavItem): Entry => ({ key: i.key, label: i.label, icon: i.icon, route: i.soon || NOT_HERE.has(i.path) ? undefined : (OWN[i.path] ?? '/list' + i.path) });
+  const entry = (i: NavItem): Entry => ({ key: i.key, label: i.label, icon: i.icon, route: (i.soon && !STARTED.has(i.path)) || NOT_HERE.has(i.path) ? undefined : (OWN[i.path] ?? '/list' + i.path) });
   const open = (m: Entry) => {
     onClose();
     if (m.route && m.route !== pathname) router.navigate(m.route as never);
