@@ -1,22 +1,30 @@
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
+import { StatusBar } from 'expo-status-bar';
 import { Languages, Moon, Sun } from 'lucide-react-native';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
-import { BrandHero } from '@/src/components/BrandHero';
+import { Glass } from '@/src/components/Glass';
 import { T } from '@/src/components/ui';
 import { SignInForm } from '@/src/features/SignInForm';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { colors, radius, spacing } from '@/src/theme/tokens';
+
+/** The top row's height, and the glass of its buttons. */
+const ROW = 36;
+const BUTTON_GLASS = 'rgba(255,255,255,0.3)';
+/** The form's glass lets 30% of the photo through. */
+const FORM_GLASS = { light: 'rgba(249,243,248,0.7)', dark: 'rgba(15,12,17,0.7)' };
 
 /** The logo, light or dark, and the language, over the brand photo. */
 function TopRow() {
   const { t } = useTranslation();
   const { c, lang, font, setLang, setThemePref, rtl } = useTheme();
   return (
-    <View style={{ ...rtl.row, alignItems: 'center', justifyContent: 'space-between' }}>
+    <View style={{ ...rtl.row, height: ROW, alignItems: 'center', justifyContent: 'space-between' }}>
       <Image source={require('@/assets/images/logo-white.png')} style={{ width: 146, height: 34 }} contentFit="contain" accessibilityLabel="Blooming Realty" />
       <View style={{ ...rtl.row, alignItems: 'center', gap: 8 }}>
         <Pressable
@@ -25,20 +33,21 @@ function TopRow() {
           accessibilityRole="switch"
           accessibilityLabel={t('shell.darkMode')}
           accessibilityState={{ checked: c.isDark }}
-          style={({ pressed }) => ({ width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: 'rgba(255,255,255,0.16)', opacity: pressed ? 0.7 : 1 })}
+          style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.94 : 1 }] })}
         >
-          {c.isDark ? <Sun size={17} color="#fff" /> : <Moon size={17} color="#fff" />}
+          <Glass tint={BUTTON_GLASS} dark radius={ROW / 2} style={{ width: ROW, height: ROW, alignItems: 'center', justifyContent: 'center' }}>
+            <View>{c.isDark ? <Sun size={17} color="#fff" /> : <Moon size={17} color="#fff" />}</View>
+          </Glass>
         </Pressable>
-        <Pressable
-          onPress={() => void setLang(lang === 'yi' ? 'en' : 'yi')}
-          hitSlop={{ top: 8, bottom: 8, left: 4, right: 8 }}
-          accessibilityRole="button"
-          style={({ pressed }) => ({ ...rtl.row, alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 12, borderRadius: radius.pill, backgroundColor: 'rgba(255,255,255,0.16)', opacity: pressed ? 0.7 : 1 })}
-        >
-          <Languages size={16} color="#fff" />
-          <T variant="small" color="#fff" style={font('500')}>
-            {lang === 'yi' ? 'English' : 'ייִדיש'}
-          </T>
+        <Pressable onPress={() => void setLang(lang === 'yi' ? 'en' : 'yi')} hitSlop={{ top: 8, bottom: 8, left: 4, right: 8 }} accessibilityRole="button" style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.94 : 1 }] })}>
+          <Glass tint={BUTTON_GLASS} dark radius={ROW / 2} style={{ ...rtl.row, alignItems: 'center', gap: 6, height: ROW, paddingHorizontal: 12 }}>
+            <View>
+              <Languages size={16} color="#fff" />
+            </View>
+            <T variant="small" color="#fff" style={font('500')}>
+              {lang === 'yi' ? 'English' : 'ייִדיש'}
+            </T>
+          </Glass>
         </Pressable>
       </View>
     </View>
@@ -50,21 +59,27 @@ export default function LoginScreen() {
   const { t } = useTranslation();
   const { c, font, lang } = useTheme();
   const insets = useSafeAreaInsets();
+  // The same room above and below, so the form is in the middle of the page and never under the top row.
+  const top = insets.top + 14;
+  const room = Math.max(top + ROW + 16, insets.bottom + 24);
   return (
-    <BrandHero>
-      <KeyboardAwareScrollViewCompat contentContainerStyle={{ flexGrow: 1, justifyContent: 'space-between', gap: 32, paddingTop: insets.top + 14, paddingHorizontal: spacing.lg, paddingBottom: insets.bottom + 24 }} bottomOffset={24} bounces={false}>
-        <TopRow />
-        <View style={{ paddingTop: 24, paddingBottom: 12, paddingHorizontal: spacing.xl, backgroundColor: c.isDark ? c.bg : colors.blush, borderRadius: radius.sheet }}>
-          <T variant="label" muted>
+    <View style={{ flex: 1, backgroundColor: colors.tooltip }}>
+      <StatusBar style="light" />
+      <Image source={require('@/assets/images/signin.jpg')} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />
+      <LinearGradient colors={['rgba(43,17,41,0.55)', 'rgba(43,17,41,0.1)', 'rgba(43,17,41,0.25)']} locations={[0, 0.3, 1]} style={StyleSheet.absoluteFill} />
+      <KeyboardAwareScrollViewCompat contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingVertical: room, paddingHorizontal: spacing.lg }} bottomOffset={24} bounces={false}>
+        <View style={{ position: 'absolute', top, left: spacing.lg, right: spacing.lg }}>
+          <TopRow />
+        </View>
+        <Glass tint={c.isDark ? FORM_GLASS.dark : FORM_GLASS.light} dark={c.isDark} radius={radius.sheet} style={{ paddingTop: 24, paddingBottom: 12, paddingHorizontal: spacing.xl }}>
+          <T variant="label" color={c.text}>
             {t('login.signIn')}
           </T>
           <T style={[font('600'), { fontSize: 24, lineHeight: 32, marginTop: 6, letterSpacing: lang === 'yi' ? 0 : -0.6 }]}>{t('login.eyebrow')}</T>
-          <T muted style={{ marginTop: 2, marginBottom: 22 }}>
-            {t('login.subtitle')}
-          </T>
+          <T style={{ marginTop: 2, marginBottom: 22 }}>{t('login.subtitle')}</T>
           <SignInForm />
-        </View>
+        </Glass>
       </KeyboardAwareScrollViewCompat>
-    </BrandHero>
+    </View>
   );
 }
