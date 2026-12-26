@@ -1,30 +1,24 @@
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
-import { StatusBar } from 'expo-status-bar';
 import { Languages } from 'lucide-react-native';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
+import { BrandHero, HERO_OVERLAP } from '@/src/components/BrandHero';
 import { T } from '@/src/components/ui';
 import { SignInForm } from '@/src/features/SignInForm';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { colors, radius, spacing } from '@/src/theme/tokens';
 
-/** How far the form's sheet rises over the photo. */
-const OVERLAP = 28;
-
-/** The web sign-in's brand panel: the office sign under plum, the logo, the language and the headline. */
+/** The logo, the language and the headline over the brand photo. */
 function LoginHero() {
   const { t } = useTranslation();
   const { lang, font, setLang, rtl } = useTheme();
   const insets = useSafeAreaInsets();
   return (
-    <View style={{ height: insets.top + 288, backgroundColor: colors.tooltip, overflow: 'hidden' }}>
-      <Image source={require('@/assets/images/sign.png')} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="top" accessible={false} />
-      <LinearGradient colors={['rgba(66,23,51,0.45)', 'rgba(66,23,51,0.7)', colors.plum900]} locations={[0, 0.45, 0.95]} style={StyleSheet.absoluteFill} />
-      <View style={{ flex: 1, justifyContent: 'space-between', paddingTop: insets.top + 14, paddingHorizontal: spacing.xl, paddingBottom: OVERLAP + 22 }}>
+    <BrandHero height={insets.top + 288}>
+      <View style={{ flex: 1, justifyContent: 'space-between', paddingTop: insets.top + 14, paddingHorizontal: spacing.xl, paddingBottom: HERO_OVERLAP + 22 }}>
         <View style={{ ...rtl.row, alignItems: 'center', justifyContent: 'space-between' }}>
           <Image source={require('@/assets/images/logo-white.png')} style={{ width: 146, height: 34 }} contentFit="contain" accessibilityLabel="Blooming Realty" />
           <Pressable
@@ -43,7 +37,7 @@ function LoginHero() {
           {t('login.headline')}
         </T>
       </View>
-    </View>
+    </BrandHero>
   );
 }
 
@@ -55,10 +49,9 @@ export default function LoginScreen() {
   const bg = c.isDark ? c.bg : colors.blush;
   return (
     <View style={{ flex: 1, backgroundColor: bg }}>
-      <StatusBar style="light" />
       <KeyboardAwareScrollViewCompat contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom + 24 }} bottomOffset={24} bounces={false}>
         <LoginHero />
-        <View style={{ marginTop: -OVERLAP, paddingTop: 28, paddingHorizontal: spacing.xl, backgroundColor: bg, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet }}>
+        <View style={{ marginTop: -HERO_OVERLAP, paddingTop: 28, paddingHorizontal: spacing.xl, backgroundColor: bg, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet }}>
           <T variant="label" muted>
             {t('login.signIn')}
           </T>
