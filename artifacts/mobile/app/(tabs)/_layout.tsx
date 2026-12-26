@@ -33,7 +33,14 @@ function useTabDefs(): TabDef[] {
 function NativeTabLayout({ tabs }: { tabs: TabDef[] }) {
   const { c, font } = useTheme();
   return (
-    <NativeTabs tintColor={c.primary} iconColor={{ default: c.textMuted, selected: c.primary }} labelStyle={{ ...font('600'), fontSize: 11 }} minimizeBehavior="onScrollDown">
+    <NativeTabs
+      tintColor={c.primary}
+      iconColor={{ default: c.textMuted, selected: c.primary }}
+      labelStyle={{ ...font('600'), fontSize: 11 }}
+      minimizeBehavior="onScrollDown"
+      // The glass follows the phone's own light/dark setting unless it is told the theme chosen in the app.
+      unstable_nativeProps={{ colorScheme: c.isDark ? 'dark' : 'light' }}
+    >
       {tabs.map((tab) => (
         <NativeTabs.Trigger key={tab.name} name={tab.name}>
           <NativeTabs.Trigger.Icon sf={tab.sf as never} />
