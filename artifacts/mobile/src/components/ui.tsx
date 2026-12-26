@@ -26,7 +26,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { radius, shadow, spacing, type as typeTokens } from '@/src/theme/tokens';
+import { colors, radius, shadow, spacing, type as typeTokens } from '@/src/theme/tokens';
 
 // ---------- Text ----------
 type TextVariant = 'display' | 'title' | 'heading' | 'body' | 'bodyStrong' | 'small' | 'caption' | 'label';
@@ -77,7 +77,7 @@ export function T({
 }
 
 // ---------- Button ----------
-type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive';
+type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive' | 'dangerSoft';
 type ButtonSize = 'sm' | 'md' | 'lg';
 
 export function Button({
@@ -121,6 +121,8 @@ export function Button({
         return { bg: 'transparent', fg: c.text, border: c.border, shadow: null };
       case 'destructive':
         return { bg: c.danger, fg: '#FFFFFF', border: 'transparent', shadow: shadow.button };
+      case 'dangerSoft':
+        return { bg: c.dangerSoft, fg: c.isDark ? c.danger : colors.red, border: c.isDark ? c.danger : colors.red, shadow: null };
       default:
         return { bg: 'transparent', fg: c.isDark ? c.primary : c.primaryPressed, border: 'transparent', shadow: null };
     }
@@ -142,7 +144,7 @@ export function Button({
           paddingHorizontal: px,
           borderRadius: radius.pill,
           backgroundColor: palette.bg,
-          borderWidth: variant === 'outline' ? 1 : 0,
+          borderWidth: variant === 'outline' || variant === 'dangerSoft' ? 1 : 0,
           borderColor: palette.border,
           ...rtl.row,
           alignItems: 'center',

@@ -1,20 +1,25 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
-import { Bell, ChevronLeft, Info, Languages, LogOut, Palette } from 'lucide-react-native';
+import { Bell, ChevronLeft, ChevronRight, FileText, Info, Languages, LogOut, Palette, ShieldCheck } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Platform, Pressable, ScrollView, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BrandHero, HERO_OVERLAP } from '@/src/components/BrandHero';
-import { Avatar, Button, Card, Divider, IconButton, T } from '@/src/components/ui';
+import { Avatar, Button, Card, Divider, IconButton, T, useToast } from '@/src/components/ui';
 import type { Lang } from '@/src/i18n';
 import { useAuth, useMe } from '@/src/store/auth';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { colors, radius, raisedPill, raisedPillDark, raisedRed, spacing } from '@/src/theme/tokens';
+import { colors, radius, raisedPill, raisedPillDark, spacing } from '@/src/theme/tokens';
+import { openUrl } from '@/src/utils/phone';
 
 /** Whether this person wants push notifications on this phone. Nothing sends them yet; the sender must check this. */
 const PUSH_KEY = 'br.push';
+
+/** The website's pages. Empty until the address is known; the row then shows as coming soon. */
+const TERMS_URL: string = '';
+const PRIVACY_URL: string = '';
 
 type Icon = React.ComponentType<{ size: number; color: string }>;
 
@@ -31,6 +36,21 @@ function SettingRow({ icon: RowIcon, label, end }: { icon: Icon; label: string; 
       </T>
       {end}
     </View>
+  );
+}
+
+/** A setting that opens a page of the website. */
+function LinkRow({ icon, label, url }: { icon: Icon; label: string; url: string }) {
+  const { t } = useTranslation();
+  const { c, mirror } = useTheme();
+  const toast = useToast();
+  const open = async () => {
+    if (!(await openUrl(url))) toast.show(t('common.error'), 'error');
+  };
+  return (
+    <Pressable onPress={() => void open()} disabled={!url} accessibilityRole="link" accessibilityLabel={label} accessibilityState={{ disabled: !url }} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+      <SettingRow icon={icon} label={label} end={url ? <ChevronRight size={18} color={c.textMuted} style={mirror} /> : <T muted>{t('nav.soon')}</T>} />
+    </Pressable>
   );
 }
 
@@ -89,6 +109,15 @@ export default function SettingsScreen() {
       { text: t('common.cancel'), style: 'cancel' },
       { text: t('shell.signOut'), style: 'destructive', onPress: () => void logout() },
     ]);
+  };
+
+  /** Accounts belong to the web platform, which has no way to delete one from the app yet. */
+  const aboutDelete = () => {
+    const title = t('m.settings.deleteAccount');
+    const body = t('m.settings.deleteBody');
+    // eslint-disable-next-line no-alert
+    if (Platform.OS === 'web') window.alert(`${title}\n\n${body}`);
+    else Alert.alert(title, body);
   };
 
   const bg = c.isDark ? c.bg : colors.blush;
@@ -183,10 +212,17 @@ export default function SettingsScreen() {
             }
           />
           <Divider style={{ marginVertical: 12 }} />
-          <SettingRow icon={Info} label={t('m.settings.version')} end={<T muted>{Constants.expoConfig?.version ?? '1.0.0'}</T>} />
+          <SettingRow icon={Info} label={t('m.settings.version')} end={<T muted>{Constants.expoConfig?.version ?? '—'}</T>} />
+          <Divider style={{ marginVertical: 12 }} />
+          <LinkRow icon={FileText} label={t('m.settings.terms')} url={TERMS_URL} />
+          <Divider style={{ marginVertical: 12 }} />
+          <LinkRow icon={ShieldCheck} label={t('m.settings.privacy')} url={PRIVACY_URL} />
         </Card>
 
-        <Button title={t('shell.signOut')} variant="destructive" size="lg" fullWidth icon={<LogOut size={18} color="#fff" style={mirror} />} onPress={askLogout} style={{ backgroundColor: colors.signOut, borderTopWidth: 0, boxShadow: raisedRed }} />
+        <View style={{ gap: 8 }}>
+          <Button title={t('shell.signOut')} variant="dangerSoft" size="lg" fullWidth icon={<LogOut size={18} color={c.isDark ? c.danger : colors.red} style={mirror} />} onPress={askLogout} />
+          <Button title={t('m.settings.deleteAccount')} variant="ghost" fullWidth onPress={aboutDelete} />
+        </View>
       </ScrollView>
     </View>
   );
