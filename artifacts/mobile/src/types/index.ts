@@ -64,6 +64,15 @@ export const PhoneSchema = z.object({
   primary: z.boolean().default(false),
 });
 
+// The languages a contact may speak (seed/choices.json contact_languages); the app itself stays en/yi.
+export const ContactLanguage = z.enum([
+  'en',
+  'yi',
+  'he',
+  'es',
+  'ru',
+]);
+
 export const AiNoteSchema = z.object({
   id: z.string(),
   text: z.string(),
@@ -92,7 +101,7 @@ export const ContactSchema = z.object({
   phones: z.array(PhoneSchema),
   emails: z.array(z.string()),
   address: z.string().nullable(),
-  language: z.enum(['en', 'yi']),
+  language: ContactLanguage,
   tags: z.array(z.string()),
   preferences: z.object({
     doNotContact: z.boolean(),

@@ -347,6 +347,14 @@ fromWeb('enum.source', {
   "manual": ["Manual entry", "מאַנועל"],
   "import": ["Import", "אימפּאָרט"],
 });
+// seed/choices.json contact_languages
+fromWeb('m.contact.lang', {
+  "en": ["English", "ענגליש"],
+  "yi": ["Yiddish", "ייִדיש"],
+  "he": ["Hebrew", "העברעיש"],
+  "es": ["Spanish", "שפּאַניש"],
+  "ru": ["Russian", "רוסיש"],
+});
 // Align mobile-only Yiddish with the web glossary (no rafe dot, אויפגאַבע for task, etc.).
 const glossaryFixes = [
   ['נײַער טאַסק', 'נײַע אויפגאַבע'],
