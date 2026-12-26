@@ -70,6 +70,36 @@ const GAP = 12;
 /** The room the floating buttons take over the end of a list. */
 export const WORK_BUTTONS_HEIGHT = 2 * ROUND + 2 * GAP;
 
+/** One raised round button, for floating over a page; `pale` is the one that stands beside the main one. */
+function RoundButton({ label, pale, onPress, children }: { label: string; pale?: boolean; onPress: () => void; children: React.ReactNode }) {
+  const { c } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => ({ width: ROUND, height: ROUND, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: pale ? c.primarySoft : c.isDark ? c.primarySoftBorder : colors.plum200, boxShadow: c.isDark ? raisedPillDark : raisedPill, transform: [{ scale: pressed ? 0.95 : 1 }] })}
+    >
+      {children}
+    </Pressable>
+  );
+}
+
+/** Home's way to the Work Mode page, in the same place as that page's own buttons. */
+export function WorkPageButton({ label, bottomInset }: { label: string; bottomInset: number }) {
+  const { c, rtl } = useTheme();
+  const router = useRouter();
+  return (
+    <View pointerEvents="box-none" style={{ position: 'absolute', bottom: bottomInset + GAP, ...rtl.position({ end: spacing.lg }) }}>
+      <RoundButton label={label} onPress={() => router.navigate('/work')}>
+        <Play size={24} color={c.isDark ? c.primary : c.primaryPressed} />
+      </RoundButton>
+    </View>
+  );
+}
+/** The room that one button takes over the end of the page. */
+export const WORK_PAGE_BUTTON_HEIGHT = ROUND + GAP;
+
 /** The way into work mode on a list page: round buttons floating over it, the Live Agent above Work Through. */
 export function WorkButtons({ bottomInset, ...props }: Props & { bottomInset: number }) {
   const { t } = useTranslation();
@@ -78,21 +108,17 @@ export function WorkButtons({ bottomInset, ...props }: Props & { bottomInset: nu
   const ink = c.isDark ? c.primary : c.primaryPressed;
   const picked = props.selected?.length ?? 0;
   if (!total) return null;
-  const round = (name: string, icon: React.ReactNode, fill: string, onPress: () => void) => (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={name}
-      style={({ pressed }) => ({ width: ROUND, height: ROUND, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: fill, boxShadow: c.isDark ? raisedPillDark : raisedPill, transform: [{ scale: pressed ? 0.95 : 1 }] })}
-    >
-      {icon}
-    </Pressable>
-  );
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', bottom: bottomInset + GAP, ...rtl.position({ end: spacing.lg }), alignItems: 'center', gap: GAP }}>
       {picked ? <Pill size="sm" label={String(picked)} icon={<X size={14} color={c.text} />} onPress={props.onClear} accessibilityLabel={t('m.work.unpick', { n: picked })} /> : null}
-      {canGuide(props.answer.view.entity) ? round(t('m.work.agent'), <AudioLines size={24} color={ink} />, c.primarySoft, () => go(true)) : null}
-      {round(label, <Play size={24} color={ink} />, c.isDark ? c.primarySoftBorder : colors.plum200, () => go(false))}
+      {canGuide(props.answer.view.entity) ? (
+        <RoundButton label={t('m.work.agent')} pale onPress={() => go(true)}>
+          <AudioLines size={24} color={ink} />
+        </RoundButton>
+      ) : null}
+      <RoundButton label={label} onPress={() => go(false)}>
+        <Play size={24} color={ink} />
+      </RoundButton>
     </View>
   );
 }
