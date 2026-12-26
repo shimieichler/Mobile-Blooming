@@ -145,7 +145,8 @@ export default function TaskDetailScreen() {
                   <View style={{ flex: 1 }}>
                     <T variant="bodyStrong">{property.address.street}</T>
                     <T variant="small" muted>
-                      {property.address.city} · {t(`enum.propertyStatus.${property.status}`)}
+                      {property.address.city}
+                      {property.status ? ` · ${t(`enum.propertyStatus.${property.status}`)}` : ''}
                     </T>
                   </View>
                 </View>

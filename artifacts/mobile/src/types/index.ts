@@ -80,13 +80,24 @@ export const AiNoteSchema = z.object({
   createdAt: z.string(),
 });
 
+// The web platform's property types (seed/choices.json property_types).
+export const PropertyType = z.enum([
+  'single_family',
+  'single_family_accessory',
+  'two_family',
+  'multi_family',
+  'condo',
+  'townhouse',
+  'land',
+]);
+
 export const InvestorProfileSchema = z.object({
   budgetMin: z.number().nullable(),
   budgetMax: z.number().nullable(),
   strategy: z.string().nullable(),
   financing: z.string().nullable(),
   locations: z.array(z.string()),
-  propertyTypes: z.array(z.string()),
+  propertyTypes: z.array(PropertyType),
   timing: z.string().nullable(),
   pastPurchases: z.array(z.string()),
 });
@@ -117,7 +128,18 @@ export const ContactSchema = z.object({
 });
 export type Contact = z.infer<typeof ContactSchema>;
 
-export const PropertyStatus = z.enum(['active', 'pending', 'sold', 'rented', 'off_market', 'draft']);
+// The web platform's MLS statuses (seed/choices.json mls_standard_status); null: not listed.
+export const PropertyStatus = z.enum([
+  'active',
+  'active_under_contract',
+  'pending',
+  'closed',
+  'withdrawn',
+  'expired',
+  'canceled',
+  'hold',
+  'coming_soon',
+]);
 
 export const PropertyDataSchema = z.object({
   price: z.number().nullable().optional(),
@@ -126,7 +148,7 @@ export const PropertyDataSchema = z.object({
   sqft: z.number().nullable().optional(),
   lotSize: z.string().nullable().optional(),
   yearBuilt: z.number().nullable().optional(),
-  propertyType: z.string().nullable().optional(),
+  propertyType: PropertyType.nullable().optional(),
   taxes: z.number().nullable().optional(),
   description: z.string().nullable().optional(),
 });
@@ -138,7 +160,7 @@ export const PropertySchema = z.object({
   mlsNumber: z.string().nullable(),
   mlsData: PropertyDataSchema,
   verifiedData: PropertyDataSchema,
-  status: PropertyStatus,
+  status: PropertyStatus.nullable(),
   photos: z.array(z.string()),
   ownerContactId: z.string().nullable(),
   tenantContactIds: z.array(z.string()),

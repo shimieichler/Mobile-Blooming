@@ -370,6 +370,28 @@ fromWeb('stages', {
   "deal.fell_through": ["Fell through", "דורכגעפֿאַלן"],
 });
 fromWeb('enum.dealType', {}); // the web has no deal types
+// seed/choices.json mls_standard_status
+fromWeb('enum.propertyStatus', {
+  "active": ["Active", "אַקטיוו"],
+  "active_under_contract": ["Active under contract", "אַקטיוו אונטער קאָנטראַקט"],
+  "pending": ["Pending", "וואַרט"],
+  "closed": ["Closed", "פֿאַרמאַכט"],
+  "withdrawn": ["Withdrawn", "צוריקגעצויגן"],
+  "expired": ["Expired", "אויסגעגאַנגען"],
+  "canceled": ["Canceled", "אָפּגערופֿן"],
+  "hold": ["On hold", "אויף האַלט"],
+  "coming_soon": ["Coming soon", "קומט באַלד"],
+});
+// seed/choices.json property_types
+fromWeb('enum.propertyType', {
+  "single_family": ["Single family", "איין פֿאַמיליע"],
+  "single_family_accessory": ["Single family with accessory apartment", "איין פֿאַמיליע מיט אַ דירה"],
+  "two_family": ["Two family", "צוויי פֿאַמיליע"],
+  "multi_family": ["Multi family", "מערערע פֿאַמיליעס"],
+  "condo": ["Condo", "קאָנדאָ"],
+  "townhouse": ["Townhouse", "טאַונהויז"],
+  "land": ["Land", "לאַנד"],
+});
 // Align mobile-only Yiddish with the web glossary (no rafe dot, אויפגאַבע for task, etc.).
 const glossaryFixes = [
   ['נײַער טאַסק', 'נײַע אויפגאַבע'],

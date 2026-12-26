@@ -101,7 +101,7 @@ export default function PropertySheet() {
         <View style={{ padding: spacing.lg, gap: 14 }}>
           <View style={{ gap: 6 }}>
             <View style={{ ...rtl.row, alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <Badge label={t(`enum.propertyStatus.${p.status}`)} tone={p.status === 'active' ? 'success' : p.status === 'pending' ? 'warning' : 'neutral'} />
+              {p.status ? <Badge label={t(`enum.propertyStatus.${p.status}`)} tone={p.status === 'active' ? 'success' : p.status === 'pending' ? 'warning' : 'neutral'} /> : null}
               {p.mlsNumber ? <Badge label={`${t('m.property.mls')} ${p.mlsNumber}`} /> : null}
               {!mine ? <Badge label={t('m.property.notMine')} tone="info" /> : null}
             </View>
@@ -147,7 +147,7 @@ export default function PropertySheet() {
                 </View>
               ))}
             </View>
-            <KV label={t('m.property.type')} value={ptype.value ?? null} trailing={<Verified on={ptype.verified} />} />
+            <KV label={t('m.property.type')} value={ptype.value ? t(`enum.propertyType.${ptype.value}`) : null} trailing={<Verified on={ptype.verified} />} />
             <KV label={t('m.property.yearBuilt')} value={year.value != null ? String(year.value) : null} trailing={<Verified on={year.verified} />} />
             <KV label={t('m.property.lotSize')} value={lot.value ?? null} trailing={<Verified on={lot.verified} />} />
             <KV label={t('m.property.taxes')} value={taxes.value != null ? money(taxes.value) : null} trailing={<Verified on={taxes.verified} />} />

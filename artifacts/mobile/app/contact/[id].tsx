@@ -172,7 +172,7 @@ export default function ContactDetailScreen() {
                 <View style={{ flex: 1 }}>
                   <T variant="bodyStrong">{p.address.street}</T>
                   <T variant="small" muted>
-                    {p.ownerContactId === contact.id ? t('contact.owner') : t('contact.tenant')} · {t(`enum.propertyStatus.${p.status}`)} · {money(p.verifiedData.price ?? p.mlsData.price)}
+                    {p.ownerContactId === contact.id ? t('contact.owner') : t('contact.tenant')} · {p.status ? `${t(`enum.propertyStatus.${p.status}`)} · ` : ''}{money(p.verifiedData.price ?? p.mlsData.price)}
                   </T>
                 </View>
               </View>
@@ -264,7 +264,7 @@ export default function ContactDetailScreen() {
             <KV label={t('m.profile.strategy')} value={inv.strategy} />
             <KV label={t('m.profile.financing')} value={inv.financing} />
             <KV label={t('m.profile.locations')} value={inv.locations.join(', ') || null} />
-            <KV label={t('m.profile.propertyTypes')} value={inv.propertyTypes.join(', ') || null} />
+            <KV label={t('m.profile.propertyTypes')} value={inv.propertyTypes.map((x) => t(`enum.propertyType.${x}`)).join(', ') || null} />
             <KV label={t('m.profile.timing')} value={inv.timing} />
             <KV label={t('m.profile.pastPurchases')} value={inv.pastPurchases.join(', ') || null} />
           </>
