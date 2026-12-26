@@ -6,17 +6,16 @@ import * as Haptics from 'expo-haptics';
 import { Phone } from 'lucide-react-native';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AppState, Platform, Pressable, Switch, View } from 'react-native';
+import { AppState, Platform, Switch, View } from 'react-native';
 import { useLogCall } from '@/src/features/hooks';
-import { relative } from '@/src/i18n/format';
+import { dateTime, relative } from '@/src/i18n/format';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { radius } from '@/src/theme/tokens';
-import type { Contact } from '@/src/types';
+import { CallResult, type Contact } from '@/src/types';
+import { followUpFor, REACHED, type FollowUp } from '@/src/utils/callResults';
 import { formatPhone, openUrl, telUrl } from '@/src/utils/phone';
-import { Button, Input, Sheet, SheetOption, T, useToast } from '@/src/components/ui';
+import { Button, Input, Pill, Sheet, SheetOption, T, useToast } from '@/src/components/ui';
 
 type Pending = { contact: Contact; startedAt: number; returnsCommunicationId: string | null };
-type Outcome = 'reached' | 'voicemail' | 'no_answer';
 
 type CallsContextValue = {
   startCall: (contact: Contact, opts?: { returnsCommunicationId?: string | null }) => void;
@@ -124,7 +123,7 @@ export function CallsProvider({ children }: { children: React.ReactNode }) {
                 durationSec: data.minutes * 60,
                 note: data.note,
                 startedAt: new Date(logFor.startedAt).toISOString(),
-                createFollowUp: data.createFollowUp,
+                followUp: data.followUp,
                 returnsCommunicationId: logFor.returnsCommunicationId,
               });
               setLogFor(null);
@@ -152,25 +151,19 @@ function CallLogSheet({
   startedLabel,
 }: {
   pending: Pending;
-  onSave: (d: { outcome: Outcome; minutes: number; note: string; createFollowUp: boolean }) => void;
+  onSave: (d: { outcome: CallResult; minutes: number; note: string; followUp: FollowUp | null }) => void;
   onSkip: () => void;
   saving: boolean;
   startedLabel: string;
 }) {
   const { t } = useTranslation();
-  const { c, font, rtl } = useTheme();
+  const { c, lang, rtl } = useTheme();
   const estimated = Math.max(1, Math.round((Date.now() - pending.startedAt) / 60000));
-  const [outcome, setOutcome] = useState<Outcome>('reached');
+  const [outcome, setOutcome] = useState<CallResult | null>(null);
   const [minutes, setMinutes] = useState(String(estimated));
   const [note, setNote] = useState('');
-  const [createFollowUp, setCreateFollowUp] = useState(false);
-
-  const pickOutcome = (o: Outcome) => {
-    setOutcome(o);
-    if (o === 'no_answer') setCreateFollowUp(true);
-  };
-
-  const outcomes: Outcome[] = ['reached', 'voicemail', 'no_answer'];
+  const [wantFollowUp, setWantFollowUp] = useState(true);
+  const followUp = useMemo(() => (outcome ? followUpFor(outcome, pending.contact.roles) : null), [outcome, pending.contact.roles]);
 
   return (
     <Sheet
@@ -183,7 +176,8 @@ function CallLogSheet({
           <Button
             title={t('m.call.save')}
             loading={saving}
-            onPress={() => onSave({ outcome, minutes: Math.max(0, parseInt(minutes, 10) || 0), note, createFollowUp })}
+            disabled={!outcome}
+            onPress={() => outcome && onSave({ outcome, minutes: Math.max(0, parseInt(minutes, 10) || 0), note, followUp: wantFollowUp ? followUp : null })}
             style={{ flex: 2 }}
           />
         </View>
@@ -195,35 +189,13 @@ function CallLogSheet({
       <T variant="label" muted style={{ marginBottom: 8 }}>
         {t('m.call.outcome')}
       </T>
-      <View style={{ ...rtl.row, gap: 8, marginBottom: 16 }}>
-        {outcomes.map((o) => {
-          const active = o === outcome;
-          return (
-            <Pressable
-              key={o}
-              onPress={() => pickOutcome(o)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
-              style={{
-                flex: 1,
-                height: 40,
-                borderRadius: radius.pill,
-                backgroundColor: active ? c.primary : c.card,
-                borderWidth: 1,
-                borderColor: active ? 'transparent' : c.border,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <T variant="small" color={active ? c.onPrimary : c.text} style={font('600')}>
-                {t(`m.call.outcome.${o}`)}
-              </T>
-            </Pressable>
-          );
-        })}
+      <View style={{ ...rtl.row, flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
+        {CallResult.options.map((o) => (
+          <Pill key={o} label={t(`enum.callResult.${o}`)} selected={outcome === o} tone={o === 'do_not_call' ? 'danger' : 'neutral'} onPress={() => setOutcome(o)} />
+        ))}
       </View>
 
-      {outcome === 'reached' ? (
+      {outcome === REACHED ? (
         <>
           <T variant="label" muted style={{ marginBottom: 8 }}>
             {t('m.call.duration')}
@@ -237,10 +209,17 @@ function CallLogSheet({
       </T>
       <Input value={note} onChangeText={setNote} multiline placeholder={t('m.call.notePlaceholder')} containerStyle={{ marginBottom: 16 }} />
 
-      <View style={{ ...rtl.row, alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-        <T variant="body">{t('m.call.createFollowUp')}</T>
-        <Switch value={createFollowUp} onValueChange={setCreateFollowUp} trackColor={{ true: c.primary }} thumbColor="#fff" />
-      </View>
+      {followUp ? (
+        <View style={{ ...rtl.row, alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 8 }}>
+          <View style={{ flex: 1 }}>
+            <T variant="body">{t('m.call.createFollowUp')}</T>
+            <T variant="small" muted>
+              {t(`enum.taskType.${followUp.type}`)} · {dateTime(followUp.dueAt, lang)}
+            </T>
+          </View>
+          <Switch value={wantFollowUp} onValueChange={setWantFollowUp} trackColor={{ true: c.primary }} thumbColor="#fff" />
+        </View>
+      ) : null}
     </Sheet>
   );
 }

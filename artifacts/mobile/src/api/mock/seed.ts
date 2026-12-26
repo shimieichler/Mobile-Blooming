@@ -17,7 +17,7 @@ import type {
 } from '@/src/types';
 import { computePriority } from '@/src/utils/priority';
 
-export const SEED_VERSION = 'mobile-draft-2';
+export const SEED_VERSION = 'mobile-draft-3';
 
 export type SeedData = {
   version: string;
@@ -752,11 +752,11 @@ export function buildSeed(now: number = Date.now()): SeedData {
   const communications: Communication[] = [
     // c8 Menachem Roth — missed, not returned
     comm({ id: 'm1', contactId: 'c8', channel: 'call', direction: 'in', at: at(-9 * H), missed: true, read: false }),
-    comm({ id: 'm2', contactId: 'c8', channel: 'call', direction: 'out', at: at(-2 * D), durationSec: 540, outcome: 'reached', recordingAvailable: true, summary: 'Reviewed the closing checklist. Bank commitment letter expected this week; he asked whether the closing can move up a week.', transcript: 'Agent: Hi Menachem, calling about Schunnemunk. Menachem: Yes — the bank said the commitment should come Thursday. Can we close earlier? Agent: Let me check with the attorney and get back to you.' }),
+    comm({ id: 'm2', contactId: 'c8', channel: 'call', direction: 'out', at: at(-2 * D), durationSec: 540, outcome: 'good_number', recordingAvailable: true, summary: 'Reviewed the closing checklist. Bank commitment letter expected this week; he asked whether the closing can move up a week.', transcript: 'Agent: Hi Menachem, calling about Schunnemunk. Menachem: Yes — the bank said the commitment should come Thursday. Can we close earlier? Agent: Let me check with the attorney and get back to you.' }),
     comm({ id: 'm3', contactId: 'c8', channel: 'sms', direction: 'in', at: at(-2 * D + 2 * H), body: 'Thank you. Please let me know what the attorney says.', status: 'delivered' }),
     comm({ id: 'm4', contactId: 'c8', channel: 'sms', direction: 'out', at: at(-2 * D + 3 * H), body: 'Will do — I should hear back tomorrow.', status: 'delivered' }),
     // c1 Moshe Weiss — SMS thread with unread incoming
-    comm({ id: 'm5', contactId: 'c1', channel: 'call', direction: 'out', at: at(-1 * D - 2 * H), durationSec: 410, outcome: 'reached', recordingAvailable: true, summary: 'Moshe will decide after walking 14 Forest Rd. Interested in rent roll for the lower unit; cash close possible under $1.3M.', transcript: 'Agent: The seller came down to 1,285. Moshe: If the lower unit really gets 3,200 I can do cash. Let me walk it first.' }),
+    comm({ id: 'm5', contactId: 'c1', channel: 'call', direction: 'out', at: at(-1 * D - 2 * H), durationSec: 410, outcome: 'good_number', recordingAvailable: true, summary: 'Moshe will decide after walking 14 Forest Rd. Interested in rent roll for the lower unit; cash close possible under $1.3M.', transcript: 'Agent: The seller came down to 1,285. Moshe: If the lower unit really gets 3,200 I can do cash. Let me walk it first.' }),
     comm({ id: 'm6', contactId: 'c1', channel: 'sms', direction: 'out', at: at(-1 * D), body: 'Confirmed — showing at 14 Forest Rd today at 3:30. I will bring the rent comps.', status: 'delivered' }),
     comm({ id: 'm7', contactId: 'c1', channel: 'sms', direction: 'in', at: at(-40 * 60 * 1000), body: 'Good. Is the basement apartment legal? My son-in-law asked.', status: 'delivered', read: false }),
     comm({ id: 'm8', contactId: 'c1', channel: 'email', direction: 'out', at: at(-6 * D), subject: 'Rent roll — 14 Forest Rd', body: 'Attached is the current rent roll and the 2025 tax bill for 14 Forest Rd. Lower unit is $3,200/mo, month-to-month.' }),
@@ -764,10 +764,10 @@ export function buildSeed(now: number = Date.now()): SeedData {
     comm({ id: 'm9', contactId: 'c2', channel: 'sms', direction: 'out', at: at(-3 * D), body: 'Hi Sarah, two new 4-bedrooms came up near Bakertown. Want me to send them over?', status: 'delivered' }),
     comm({ id: 'm10', contactId: 'c2', channel: 'sms', direction: 'in', at: at(-3 * D + 1 * H), body: 'Yes please! Anything with a big porch.', status: 'delivered' }),
     // c3 Avrum Lebovits
-    comm({ id: 'm11', contactId: 'c3', channel: 'call', direction: 'in', at: at(-2 * D - 4 * H), durationSec: 300, outcome: 'reached', recordingAvailable: true, summary: 'Asked for the weekly showing update. Open to a 60-day exclusivity extension if we keep weekly reporting.', transcript: 'Avrum: How many showings this week? Agent: Three, one serious. Avrum: If Weiss offers, I want to know same day.' }),
+    comm({ id: 'm11', contactId: 'c3', channel: 'call', direction: 'in', at: at(-2 * D - 4 * H), durationSec: 300, outcome: 'good_number', recordingAvailable: true, summary: 'Asked for the weekly showing update. Open to a 60-day exclusivity extension if we keep weekly reporting.', transcript: 'Avrum: How many showings this week? Agent: Three, one serious. Avrum: If Weiss offers, I want to know same day.' }),
     comm({ id: 'm12', contactId: 'c3', channel: 'email', direction: 'in', at: at(-5 * D), subject: 'Disclosure forms', body: 'Signed and attached. Let me know if the buyer needs anything else.' }),
     // c4 Dovid Katz
-    comm({ id: 'm13', contactId: 'c4', channel: 'call', direction: 'out', at: at(-5 * H), durationSec: 180, outcome: 'reached', summary: 'Agreed on $3,400 with heat included pending owner approval of a 2-year term.' }),
+    comm({ id: 'm13', contactId: 'c4', channel: 'call', direction: 'out', at: at(-5 * H), durationSec: 180, outcome: 'good_number', summary: 'Agreed on $3,400 with heat included pending owner approval of a 2-year term.' }),
     comm({ id: 'm14', contactId: 'c4', channel: 'sms', direction: 'in', at: at(-4 * H), body: 'Can we do 18 months instead of 24?', status: 'delivered', read: false }),
     // c5 Esther Gold — missed call yesterday, not returned
     comm({ id: 'm15', contactId: 'c5', channel: 'call', direction: 'in', at: at(-1 * D - 6 * H), missed: true, read: false }),
@@ -775,14 +775,14 @@ export function buildSeed(now: number = Date.now()): SeedData {
     comm({ id: 'm16', contactId: 'c9', channel: 'call', direction: 'out', at: at(-8 * D), durationSec: 0, outcome: 'voicemail', summary: 'Left a voicemail about listing 18 Lemberg Ct.' }),
     // c10 Baruch Spitzer
     comm({ id: 'm17', contactId: 'c10', channel: 'email', direction: 'out', at: at(-6 * D), subject: '1031 candidates in Monroe', body: 'Baruch, three multi-family candidates attached. 51 Seven Springs is the strongest on cap rate.' }),
-    comm({ id: 'm18', contactId: 'c10', channel: 'call', direction: 'in', at: at(-6 * D + 3 * H), durationSec: 720, outcome: 'reached', recordingAvailable: true, summary: 'Wants to walk 51 Seven Springs next week. Identification deadline is Dec 15.' }),
+    comm({ id: 'm18', contactId: 'c10', channel: 'call', direction: 'in', at: at(-6 * D + 3 * H), durationSec: 720, outcome: 'good_number', recordingAvailable: true, summary: 'Wants to walk 51 Seven Springs next week. Identification deadline is Dec 15.' }),
     // c11 Chana Landau
-    comm({ id: 'm19', contactId: 'c11', channel: 'call', direction: 'out', at: at(-4 * D), durationSec: 240, outcome: 'reached', summary: 'Photographer scheduling — she prefers Tuesday or Wednesday mornings.' }),
+    comm({ id: 'm19', contactId: 'c11', channel: 'call', direction: 'out', at: at(-4 * D), durationSec: 240, outcome: 'good_number', summary: 'Photographer scheduling — she prefers Tuesday or Wednesday mornings.' }),
     comm({ id: 'm20', contactId: 'c11', channel: 'sms', direction: 'in', at: at(-4 * D + 2 * H), body: 'Wednesday 9am works. Please tell him to park on the street.', status: 'delivered' }),
     // c6 Berger
     comm({ id: 'm21', contactId: 'c6', channel: 'email', direction: 'out', at: at(-12 * D), subject: 'Leases for 22 Acres Rd', body: 'Could you send the current leases for all three units?' }),
     // c12 Mandel
-    comm({ id: 'm22', contactId: 'c12', channel: 'call', direction: 'in', at: at(-20 * D), durationSec: 95, outcome: 'reached', summary: 'Renewed for another year at the same rent.' }),
+    comm({ id: 'm22', contactId: 'c12', channel: 'call', direction: 'in', at: at(-20 * D), durationSec: 95, outcome: 'good_number', summary: 'Renewed for another year at the same rent.' }),
     // c13 belongs to u4 — must not appear for u3
     comm({ id: 'm23', contactId: 'c13', channel: 'sms', direction: 'in', at: at(-1 * H), body: 'Sent the pre-approval letter', status: 'delivered', read: false, userId: 'u4' }),
   ];

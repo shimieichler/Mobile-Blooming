@@ -184,6 +184,18 @@ export const TaskSchema = z.object({
 });
 export type Task = z.infer<typeof TaskSchema>;
 
+// The web platform's call results (seed/choices.json call_result), same keys and order.
+export const CallResult = z.enum([
+  'no_answer',
+  'busy',
+  'voicemail',
+  'not_in_service',
+  'good_number',
+  'do_not_call',
+  'wrong_person',
+]);
+export type CallResult = z.infer<typeof CallResult>;
+
 export const CommunicationSchema = z.object({
   id: z.string(),
   contactId: z.string(),
@@ -201,7 +213,7 @@ export const CommunicationSchema = z.object({
   recordingAvailable: z.boolean(),
   status: z.enum(['pending', 'sent', 'failed', 'delivered']).nullable(),
   read: z.boolean(),
-  outcome: z.enum(['reached', 'voicemail', 'no_answer']).nullable(),
+  outcome: CallResult.nullable(),
 });
 export type Communication = z.infer<typeof CommunicationSchema>;
 

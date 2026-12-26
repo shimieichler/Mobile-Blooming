@@ -3,6 +3,7 @@
  * this interface, so switching is a config change (EXPO_PUBLIC_USE_MOCK).
  */
 import type {
+  CallResult,
   AssistantMessage,
   AssistantResponse,
   AutomationRule,
@@ -55,11 +56,11 @@ export type ContactDetail = {
 export type SendSmsInput = { contactId: string; body: string };
 export type CallLogInput = {
   contactId: string;
-  outcome: 'reached' | 'voicemail' | 'no_answer';
+  outcome: CallResult;
   durationSec: number;
   note: string;
   startedAt: string;
-  createFollowUp: boolean;
+  followUp: { type: TaskType; dueAt: string } | null;
   returnsCommunicationId?: string | null;
 };
 export type CallLogResult = { communication: Communication; followUpTask: Task | null };

@@ -14,6 +14,7 @@ import type {
 import { computePriority } from '@/src/utils/priority';
 import { digitsOnly } from '@/src/utils/phone';
 import type { Api, CallLogInput, InboxThread, TaskPatch } from '../endpoints';
+import { REACHED } from '@/src/utils/callResults';
 import { getState, newId, persist, resetState, type MockState } from './store';
 
 const SESSION_KEY = 'br.mock.session';
@@ -323,7 +324,7 @@ export const mockApi: Api = {
       channel: 'call',
       direction: 'out',
       at: input.startedAt,
-      durationSec: input.outcome === 'reached' ? input.durationSec : 0,
+      durationSec: input.outcome === REACHED ? input.durationSec : 0,
       missed: false,
       returnedAt: null,
       body: null,
@@ -336,7 +337,8 @@ export const mockApi: Api = {
       outcome: input.outcome,
     };
     s.communications.push(communication);
-    contact.lastContactedAt = nowIso;
+    if (input.outcome === REACHED) contact.lastContactedAt = nowIso;
+    if (input.outcome === 'do_not_call') contact.preferences.doNotContact = true;
     // Mark missed inbound calls from this contact as returned
     for (const c of s.communications) {
       if (c.contactId === input.contactId && c.channel === 'call' && c.missed && !c.returnedAt) {
@@ -345,13 +347,11 @@ export const mockApi: Api = {
       }
     }
     let followUpTask: Task | null = null;
-    if (input.createFollowUp) {
-      const due = new Date(Date.now() + 24 * 3600 * 1000);
-      due.setHours(10, 0, 0, 0);
+    if (input.followUp && input.outcome !== 'do_not_call') {
       followUpTask = await mockApi.createTask({
-        title: `Follow up with ${contactName(contact)}`,
-        type: 'follow_up',
-        dueAt: due.toISOString(),
+        title: `${input.followUp.type === 'call' ? 'Call' : 'Follow up with'} ${contactName(contact)}`,
+        type: input.followUp.type,
+        dueAt: input.followUp.dueAt,
         relatedContactId: contact.id,
         description: input.note.trim() || null,
       });

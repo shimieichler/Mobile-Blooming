@@ -41,6 +41,7 @@ import { dateShort, dayHeader, dueLabel, durationMin, relative, time } from '@/s
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing } from '@/src/theme/tokens';
 import type { Communication, Contact, Notification, NotificationType, Task, TaskType } from '@/src/types';
+import { REACHED } from '@/src/utils/callResults';
 import { isOverdue } from '@/src/utils/priority';
 import { Avatar, Badge, Card, Row, Sheet, SheetOption, T, useToast, type Tone } from './ui';
 
@@ -410,8 +411,8 @@ export function TimelineItem({
               <Row gap={6} style={{ flexWrap: 'wrap' }}>
                 {missed ? (
                   <Badge label={item.returnedAt ? t('m.timeline.returned') : t('contact.missed')} tone={item.returnedAt ? 'success' : 'danger'} />
-                ) : item.outcome && item.outcome !== 'reached' ? (
-                  <Badge label={item.outcome === 'voicemail' ? t('m.timeline.voicemail') : t('m.timeline.noAnswer')} tone="warning" />
+                ) : item.outcome && item.outcome !== REACHED ? (
+                  <Badge label={t(`enum.callResult.${item.outcome}`)} tone={item.outcome === 'do_not_call' ? 'danger' : 'warning'} />
                 ) : item.durationSec ? (
                   <Badge label={t('m.timeline.duration', { minutes: durationMin(item.durationSec) })} />
                 ) : null}
