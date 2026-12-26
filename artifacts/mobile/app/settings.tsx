@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
-import { Bell, ChevronLeft, ChevronRight, FileText, Info, Languages, LogOut, Palette, ShieldCheck } from 'lucide-react-native';
+import { Bell, ChevronLeft, ChevronRight, FileText, Info, Languages, LogOut, Palette, Settings, ShieldCheck } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Platform, Pressable, ScrollView, Switch, View } from 'react-native';
@@ -132,9 +132,13 @@ export default function SettingsScreen() {
               onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)'))}
               style={{ backgroundColor: 'rgba(255,255,255,0.16)' }}
             />
-            <T accessibilityRole="header" color="#fff" style={[font('600'), { flex: 1, fontSize: 24, lineHeight: 32, letterSpacing: lang === 'yi' ? 0 : -0.6 }]}>
+            <T accessibilityRole="header" color="#fff" style={[font('600'), { flex: 1, textAlign: 'center', fontSize: 24, lineHeight: 32, letterSpacing: lang === 'yi' ? 0 : -0.6 }]}>
               {t('m.settings.title')}
             </T>
+            {/* The page's icon, the back button's size so the title stays centered. */}
+            <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.16)' }}>
+              <Settings size={22} color="#fff" />
+            </View>
           </View>
           <View style={{ ...rtl.row, alignItems: 'center', gap: 14 }}>
             <View style={{ borderRadius: 34, borderWidth: 2, borderColor: 'rgba(255,255,255,0.85)' }}>
@@ -212,11 +216,12 @@ export default function SettingsScreen() {
             }
           />
           <Divider style={{ marginVertical: 12 }} />
-          <SettingRow icon={Info} label={t('m.settings.version')} end={<T muted>{Constants.expoConfig?.version ?? '—'}</T>} />
-          <Divider style={{ marginVertical: 12 }} />
           <LinkRow icon={FileText} label={t('m.settings.terms')} url={TERMS_URL} />
           <Divider style={{ marginVertical: 12 }} />
           <LinkRow icon={ShieldCheck} label={t('m.settings.privacy')} url={PRIVACY_URL} />
+          <Divider style={{ marginVertical: 12 }} />
+          {/* The version always stays last. */}
+          <SettingRow icon={Info} label={t('m.settings.version')} end={<T muted>{Constants.expoConfig?.version ?? '—'}</T>} />
         </Card>
 
         <View style={{ gap: 8 }}>
