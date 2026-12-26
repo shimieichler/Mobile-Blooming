@@ -17,7 +17,7 @@ import type {
 } from '@/src/types';
 import { computePriority } from '@/src/utils/priority';
 
-export const SEED_VERSION = 'mobile-draft-9';
+export const SEED_VERSION = 'mobile-draft-10';
 
 export type SeedData = {
   version: string;
@@ -74,6 +74,7 @@ export function buildSeed(now: number = Date.now()): SeedData {
   ];
 
   const baseContact = (c: Partial<Contact> & Pick<Contact, 'id' | 'firstName' | 'lastName' | 'roles'>): Contact => ({
+    company: null,
     phones: [],
     emails: [],
     address: null,
@@ -83,6 +84,7 @@ export function buildSeed(now: number = Date.now()): SeedData {
     investorProfile: null,
     assignedAgentId: 'u3',
     source: 'manual',
+    sourceDetail: null,
     lastContactedAt: null,
     aiNotes: [],
     portalLink: null,
@@ -98,7 +100,7 @@ export function buildSeed(now: number = Date.now()): SeedData {
       roles: ['investor', 'buyer'],
       phones: [{ label: 'Mobile', number: '+18453210011', primary: true }, { label: 'Office', number: '+18457821200', primary: false }],
       emails: ['moshe.weiss@gmail.com'],
-      address: '12 Satmar Dr, Monroe, NY 10950',
+      address: { street: '12 Satmar Dr', city: 'monroe', state: 'NY', zip: '10950' },
       language: 'yi',
       tags: ['cash buyer', 'repeat client'],
       preferences: { doNotContact: false, channels: ['call', 'sms', 'email'], topics: ['property_opportunities', 'jewish_holidays'] },
@@ -127,7 +129,7 @@ export function buildSeed(now: number = Date.now()): SeedData {
       roles: ['buyer'],
       phones: [{ label: 'Mobile', number: '+18453210012', primary: true }],
       emails: ['sweiss@outlook.com'],
-      address: '12 Satmar Dr, Monroe, NY 10950',
+      address: { street: '12 Satmar Dr', city: 'monroe', state: 'NY', zip: '10950' },
       language: 'en',
       tags: ['family'],
       source: 'referral',
@@ -141,7 +143,7 @@ export function buildSeed(now: number = Date.now()): SeedData {
       roles: ['seller'],
       phones: [{ label: 'Mobile', number: '+18453210013', primary: true }],
       emails: ['alebovits@gmail.com'],
-      address: '14 Forest Rd, Monroe, NY 10950',
+      address: { street: '14 Forest Rd', city: 'monroe', state: 'NY', zip: '10950' },
       language: 'yi',
       tags: ['exclusive listing'],
       source: 'website',
@@ -259,7 +261,7 @@ export function buildSeed(now: number = Date.now()): SeedData {
       roles: ['seller'],
       phones: [{ label: 'Home', number: '+18453210021', primary: true }],
       emails: ['chanalandau@gmail.com'],
-      address: '7 Bakertown Rd, Monroe, NY 10950',
+      address: { street: '7 Bakertown Rd', city: 'monroe', state: 'NY', zip: '10950' },
       language: 'yi',
       source: 'manual',
       lastContactedAt: at(-4 * D),
@@ -271,7 +273,7 @@ export function buildSeed(now: number = Date.now()): SeedData {
       roles: ['renter'],
       phones: [{ label: 'Mobile', number: '+18453210022', primary: true }],
       emails: [],
-      address: '22 Acres Rd Apt 2, Monroe, NY 10950',
+      address: { street: '22 Acres Rd Apt 2', city: 'monroe', state: 'NY', zip: '10950' },
       language: 'yi',
       source: 'manual',
       lastContactedAt: at(-20 * D),

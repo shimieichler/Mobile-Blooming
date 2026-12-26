@@ -14,6 +14,19 @@ export function formatPhone(e164: string): string {
   return e164;
 }
 
+/**
+ * A typed number as E.164, or null when it is not one. Same rules as the web platform:
+ * US numbers have 10 digits (or 11 starting with 1); "+" numbers keep their country code.
+ */
+export function normalizePhone(input: string): string | null {
+  const typed = input.trim();
+  if (/[^\d\s()+.-]/.test(typed)) return null;
+  const digits = digitsOnly(typed);
+  if (typed.startsWith('+')) return digits.length >= 7 && digits.length <= 15 && !digits.startsWith('0') ? `+${digits}` : null;
+  const national = digits.length === 11 && digits.startsWith('1') ? digits.slice(1) : digits;
+  return national.length === 10 && !/^[01]/.test(national) ? `+1${national}` : null;
+}
+
 export function telUrl(e164: string): string {
   return `tel:${e164}`;
 }

@@ -2,6 +2,7 @@
  * API contract (guide §10). The mock layer and the real client both implement
  * this interface, so switching is a config change (EXPO_PUBLIC_USE_MOCK).
  */
+import type { ContactEdit } from '@/src/utils/contactEdit';
 import type {
   CallResult,
   AssistantMessage,
@@ -106,6 +107,7 @@ export interface Api {
   // contacts
   listContacts(params?: ContactListParams): Promise<Contact[]>;
   getContact(id: string): Promise<ContactDetail>;
+  updateContact(id: string, edit: ContactEdit): Promise<Contact>;
   listCommunications(contactId: string): Promise<Communication[]>;
   // communications
   sendSms(input: SendSmsInput): Promise<Communication>;

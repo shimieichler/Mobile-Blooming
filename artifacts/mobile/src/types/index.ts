@@ -73,6 +73,16 @@ export const ContactLanguage = z.enum([
   'ru',
 ]);
 
+// The web platform's cities (seed/choices.json cities).
+export const ContactCity = z.enum(['monroe', 'kiryas_joel', 'blooming_grove', 'chester']);
+
+export const ContactAddressSchema = z.object({
+  street: z.string().nullable(),
+  city: ContactCity.nullable(),
+  state: z.string().nullable(),
+  zip: z.string().nullable(),
+});
+
 export const AiNoteSchema = z.object({
   id: z.string(),
   text: z.string(),
@@ -107,10 +117,11 @@ export const ContactSchema = z.object({
   id: z.string(),
   firstName: z.string(),
   lastName: z.string(),
+  company: z.string().nullable(),
   roles: z.array(ContactRole),
   phones: z.array(PhoneSchema),
   emails: z.array(z.string()),
-  address: z.string().nullable(),
+  address: ContactAddressSchema.nullable(),
   language: ContactLanguage,
   tags: z.array(z.string()),
   preferences: z.object({
@@ -121,6 +132,7 @@ export const ContactSchema = z.object({
   investorProfile: InvestorProfileSchema.nullable(),
   assignedAgentId: z.string().nullable(),
   source: ContactSource,
+  sourceDetail: z.string().nullable(),
   lastContactedAt: z.string().nullable(),
   aiNotes: z.array(AiNoteSchema),
   portalLink: z.object({ active: z.boolean(), lastVisitAt: z.string().nullable() }).nullable(),

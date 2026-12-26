@@ -1,13 +1,13 @@
 import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Building2, CheckSquare, ExternalLink, Mail, MessageSquare, Phone, Plus, Sparkles } from 'lucide-react-native';
+import { Building2, CheckSquare, ExternalLink, Mail, MessageSquare, Pencil, Phone, Plus, Sparkles } from 'lucide-react-native';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DayHeader, TaskCard, TimelineItem } from '@/src/components/domain';
 import { ScreenHeader } from '@/src/components/ScreenHeader';
-import { Avatar, Badge, Button, Card, EmptyState, ErrorState, KV, ListSkeleton, Screen, SectionHeader, SegmentedControl, Sheet, SheetOption, T, useToast } from '@/src/components/ui';
+import { Avatar, Badge, Button, Card, EmptyState, ErrorState, IconButton, KV, ListSkeleton, Screen, SectionHeader, SegmentedControl, Sheet, SheetOption, T, useToast } from '@/src/components/ui';
 import { useCalls } from '@/src/features/calls';
 import { useCommunications, useContact, useDirectory } from '@/src/features/hooks';
 import { useTaskActions } from '@/src/features/useTaskActions';
@@ -93,7 +93,10 @@ export default function ContactDetailScreen() {
   const name = `${contact.firstName} ${contact.lastName}`;
   const dnc = contact.preferences.doNotContact;
   const agentName = directory.data?.users.find((u) => u.id === contact.assignedAgentId)?.name;
-  const webUrl = `${settings.webUrl}/contacts/${contact.id}`;
+  const address = contact.address
+    ? [contact.address.street, contact.address.city ? t(`m.contact.cities.${contact.address.city}`) : null, [contact.address.state, contact.address.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ')
+    : null;
+  const editButton = <IconButton label={t('m.contact.edit')} icon={<Pencil size={20} color={c.text} />} onPress={() => router.push(`/contact/${contact.id}/edit`)} />;
 
   const copy = async (v: string) => {
     await Clipboard.setStringAsync(v);
@@ -149,9 +152,11 @@ export default function ContactDetailScreen() {
         {contact.emails.map((e) => (
           <KV key={e} label={t('common.email')} value={e} onPress={() => void copy(e)} />
         ))}
-        {contact.address ? <KV label={t('common.address')} value={contact.address} /> : null}
+        <KV label={t('m.contact.company')} value={contact.company} />
+        <KV label={t('common.address')} value={address} />
         <KV label={t('common.language')} value={t(`m.contact.lang.${contact.language}`)} />
         <KV label={t('common.source')} value={t(`enum.source.${contact.source}`)} />
+        <KV label={t('m.contact.sourceDetail')} value={contact.sourceDetail} />
         <KV label={t('common.assignedAgent')} value={agentName ?? t('common.unassigned')} />
         {contact.tags.length ? (
           <View style={{ ...rtl.row, flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
@@ -201,11 +206,6 @@ export default function ContactDetailScreen() {
           ))}
         </View>
       ) : null}
-
-      <Button title={t('m.contact.editOnWeb')} variant="outline" icon={<ExternalLink size={16} color={c.text} />} onPress={() => void openUrl(webUrl)} />
-      <T variant="caption" muted style={{ textAlign: 'center' }}>
-        {t('m.contact.readOnly')}
-      </T>
     </View>
   );
 
@@ -307,7 +307,7 @@ export default function ContactDetailScreen() {
   if (tab === 'timeline') {
     return (
       <Screen>
-        <ScreenHeader title={name} />
+        <ScreenHeader title={name} right={editButton} />
         <FlatList
           data={timeline}
           keyExtractor={(x) => x.key}
@@ -322,7 +322,7 @@ export default function ContactDetailScreen() {
 
   return (
     <Screen>
-      <ScreenHeader title={name} />
+      <ScreenHeader title={name} right={editButton} />
       <ScrollView>
         {header}
         {tab === 'overview' ? overview : tab === 'tasks' ? tasksTab : profile}

@@ -257,6 +257,17 @@ export const mockApi: Api = {
     return { contact, properties, deals, tasks };
   },
 
+  async updateContact(id, { doNotContact, ...fields }) {
+    await delay();
+    maybeFail();
+    const { s, me } = await ctx();
+    const contact = assertMyContact(s, me, id);
+    const updated: Contact = { ...contact, ...fields, preferences: { ...contact.preferences, doNotContact } };
+    s.contacts[s.contacts.indexOf(contact)] = updated;
+    persist();
+    return updated;
+  },
+
   async listCommunications(contactId) {
     await delay();
     maybeFail();

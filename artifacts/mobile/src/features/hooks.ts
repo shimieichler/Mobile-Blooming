@@ -4,8 +4,9 @@
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/src/api';
-import type { CallLogInput, CreateTaskInput, InboxResult } from '@/src/api/endpoints';
+import type { CallLogInput, ContactDetail, CreateTaskInput, InboxResult } from '@/src/api/endpoints';
 import type { Communication, Notification, Task } from '@/src/types';
+import type { ContactEdit } from '@/src/utils/contactEdit';
 
 export const keys = {
   tasks: ['tasks'] as const,
@@ -211,6 +212,18 @@ export function useSmsMutations(contactId: string) {
   });
 
   return { send, retry, markRead };
+}
+
+export function useUpdateContact(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (edit: ContactEdit) => api.updateContact(id, edit),
+    onSuccess: (contact) => {
+      qc.setQueryData<ContactDetail>(keys.contact(id), (old) => (old ? { ...old, contact } : old));
+      // Every screen that shows the contact's name or details.
+      for (const queryKey of [keys.contact(id), ['contacts'], ['task'], ['property'], keys.directory]) void qc.invalidateQueries({ queryKey });
+    },
+  });
 }
 
 export function useLogCall() {
