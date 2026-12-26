@@ -18,15 +18,21 @@ export const UserSchema = z.object({
 });
 export type User = z.infer<typeof UserSchema>;
 
+// The web platform's contact types (seed/choices.json contact_type).
 export const ContactRole = z.enum([
-  'investor',
-  'buyer',
   'seller',
+  'buyer',
+  'buyers_agent',
+  'vendor',
+  'tenant',
+  'investor',
   'renter',
   'property_manager',
-  'lead',
 ]);
 export type ContactRole = z.infer<typeof ContactRole>;
+
+/** Contacts filter that is not a contact type: nobody has reached them yet. */
+export const NOT_CONTACTED = 'not_contacted';
 
 export const ContactSource = z.enum(['website', 'map_area', 'manual', 'referral', 'import']);
 export const Channel = z.enum(['call', 'sms', 'email', 'chat']);

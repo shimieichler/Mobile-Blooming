@@ -17,7 +17,7 @@ import type {
 } from '@/src/types';
 import { computePriority } from '@/src/utils/priority';
 
-export const SEED_VERSION = 'mobile-draft-3';
+export const SEED_VERSION = 'mobile-draft-4';
 
 export type SeedData = {
   version: string;
@@ -173,7 +173,7 @@ export function buildSeed(now: number = Date.now()): SeedData {
       id: 'c5',
       firstName: 'Esther',
       lastName: 'Gold',
-      roles: ['lead'],
+      roles: ['buyer'],
       stage: 'New',
       phones: [{ label: 'Mobile', number: '+18453210015', primary: true }],
       emails: ['esthergold@yahoo.com'],
@@ -235,7 +235,7 @@ export function buildSeed(now: number = Date.now()): SeedData {
       id: 'c9',
       firstName: 'Leah',
       lastName: 'Hirsch',
-      roles: ['lead'],
+      roles: ['seller'],
       stage: 'Contacted',
       phones: [{ label: 'Mobile', number: '+18453210019', primary: true }],
       emails: [],

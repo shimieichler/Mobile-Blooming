@@ -11,6 +11,7 @@ import { useContacts, useDirectory, useInbox, useTasks } from '@/src/features/ho
 import { useTaskActions } from '@/src/features/useTaskActions';
 import { dayDiff, relative } from '@/src/i18n/format';
 import { useMe } from '@/src/store/auth';
+import { NOT_CONTACTED } from '@/src/types';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, shadow, spacing } from '@/src/theme/tokens';
 import { effectiveStatus, isDueToday, isOverdue, sortTasks } from '@/src/utils/priority';
@@ -74,7 +75,7 @@ export default function TodayScreen() {
   const todayRest = sorted.filter((x) => isDueToday(x, now) && !topIds.has(x.id));
   const overdueCount = open.filter((x) => isOverdue(x, now)).length;
   const todayCount = open.filter((x) => isDueToday(x, now)).length;
-  const newLeads = (contacts.data ?? []).filter((x) => x.roles.includes('lead') && !x.lastContactedAt).length;
+  const notContacted = (contacts.data ?? []).filter((x) => !x.lastContactedAt).length;
   const openDeals = (directory.data?.myDeals ?? []).filter((d) => !/^closed|^lost/i.test(d.stage)).length;
 
   const nameOf = (id: string | null) => directory.data?.contacts.find((x) => x.id === id)?.name ?? null;
@@ -113,7 +114,7 @@ export default function TodayScreen() {
           <HScroll contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: 10, paddingVertical: 6 }}>
             <Kpi label={t('dashboard.kpi.overdue')} value={overdueCount} tone="danger" icon={<AlertTriangle size={16} color={c.danger} />} onPress={() => router.push({ pathname: '/(tabs)/tasks', params: { segment: 'overdue' } })} />
             <Kpi label={t('dashboard.kpi.today')} value={todayCount} icon={<CalendarClock size={16} color={c.primary} />} onPress={() => router.push({ pathname: '/(tabs)/tasks', params: { segment: 'today' } })} />
-            <Kpi label={t('dashboard.kpi.leads')} value={newLeads} icon={<UserPlus size={16} color={c.primary} />} onPress={() => router.push({ pathname: '/(tabs)/contacts', params: { role: 'lead' } })} />
+            <Kpi label={t('m.contacts.notContacted')} value={notContacted} icon={<UserPlus size={16} color={c.primary} />} onPress={() => router.push({ pathname: '/(tabs)/contacts', params: { role: NOT_CONTACTED } })} />
             <Kpi label={t('m.contact.openDeals')} value={openDeals} icon={<Sparkles size={16} color={c.primary} />} onPress={() => router.push('/(tabs)/contacts')} />
           </HScroll>
 

@@ -11,7 +11,7 @@ import { useContacts } from '@/src/features/hooks';
 import { useDebounced } from '@/src/features/useDebounced';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing } from '@/src/theme/tokens';
-import { ContactRole, type Contact } from '@/src/types';
+import { ContactRole, NOT_CONTACTED, type Contact } from '@/src/types';
 import { digitsOnly } from '@/src/utils/phone';
 import { useTabContentInset } from '@/src/features/tabBar';
 
@@ -41,7 +41,9 @@ export default function ContactsScreen() {
     const ql = q.toLowerCase();
     const qd = digitsOnly(q);
     const out = all.filter((x) => {
-      if (role !== 'all' && !x.roles.includes(role as ContactRole)) return false;
+      if (role === NOT_CONTACTED) {
+        if (x.lastContactedAt) return false;
+      } else if (role !== 'all' && !x.roles.includes(role as ContactRole)) return false;
       if (!q) return true;
       const name = `${x.firstName} ${x.lastName}`.toLowerCase();
       if (name.includes(ql)) return true;
@@ -78,6 +80,7 @@ export default function ContactsScreen() {
       </View>
       <HScroll contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: 8, paddingVertical: 8 }}>
         <Pill label={t('common.all')} selected={role === 'all'} onPress={() => setRole('all')} />
+        <Pill label={t('m.contacts.notContacted')} selected={role === NOT_CONTACTED} onPress={() => setRole(NOT_CONTACTED)} />
         {ContactRole.options.map((r) => (
           <Pill key={r} label={t(`enum.contactRole.${r}`)} selected={role === r} onPress={() => setRole(r)} />
         ))}

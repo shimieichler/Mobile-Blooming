@@ -119,6 +119,7 @@ const m = {
   'm.newTask.nextWeek': ['Next week', 'קומענדיקע וואָך'],
   'm.newTask.note': ['Note', 'נאָטיץ'],
   'm.newTask.create': ['Create task', 'שאַפֿן טאַסק'],
+  'm.contacts.notContacted': ['Not contacted yet', 'נאָך נישט קאָנטאַקטירט'],
   'm.contacts.sort': ['Sort', 'סאָרטירן'],
   'm.contacts.sortLast': ['Last contacted', 'לעצט קאָנטאַקטירט'],
   'm.contacts.sortName': ['Name', 'נאָמען'],
@@ -316,6 +317,22 @@ Object.assign(m, {
   'enum.taskType.approve': ['Approve', 'באַשטעטיקן'],
   'enum.taskType.one_off': ['To-do', 'צו טאָן'],
   'enum.taskType.meeting': ['Meeting', 'באַגעגעניש'],
+});
+// Word lists owned by the web platform: they replace the review sheet's older ones.
+function fromWeb(prefix, words) {
+  for (const o of [en, yi, m]) for (const k of Object.keys(o)) if (k.startsWith(`${prefix}.`)) delete o[k];
+  for (const [k, pair] of Object.entries(words)) m[`${prefix}.${k}`] = pair;
+}
+// seed/choices.json contact_type
+fromWeb('enum.contactRole', {
+  "seller": ["Seller", "פֿאַרקויפֿער"],
+  "buyer": ["Buyer", "קונה"],
+  "buyers_agent": ["Buyer's agent", "קונה'ס אַגענט"],
+  "vendor": ["Vendor", "ליפֿערער"],
+  "tenant": ["Tenant", "דירה-נעמער"],
+  "investor": ["Investor", "אינוועסטאָר"],
+  "renter": ["Renter", "מיטער"],
+  "property_manager": ["Property manager", "פּראָפּערטי מענעדזשער"],
 });
 // Align mobile-only Yiddish with the web glossary (no rafe dot, אויפגאַבע for task, etc.).
 const glossaryFixes = [
