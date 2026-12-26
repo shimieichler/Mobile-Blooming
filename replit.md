@@ -34,7 +34,7 @@ _Describe the high-level user-facing capabilities of this app once they exist._
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- Never use the project tasks feature (no proposed, background or follow-up tasks). Say in chat what needs doing, wait for approval, then do it here.
 
 ## Gotchas
 
