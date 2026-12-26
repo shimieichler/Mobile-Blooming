@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { Button, HScroll, IconButton, Pill } from '@/src/components/ui';
 import type { RowsAnswer, RowsRequest } from '@/src/platform/api';
+import { useCanWork, usePage } from '@/src/platform/hooks';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { colors, radius, raisedPill, raisedPillDark, spacing } from '@/src/theme/tokens';
 import { canGuide, useWork, type WorkRun } from './run';
@@ -85,20 +86,33 @@ function RoundButton({ label, pale, onPress, children }: { label: string; pale?:
   );
 }
 
-/** Home's way to the Work Mode page, in the same place as that page's own buttons. */
-export function WorkPageButton({ label, bottomInset }: { label: string; bottomInset: number }) {
+/** Home's way to the Work Mode page, in the same place as that page's own buttons, under the Live Agent over that page's first list. */
+export function WorkPageButtons({ label, bottomInset }: { label: string; bottomInset: number }) {
+  const { t } = useTranslation();
   const { c, rtl } = useTheme();
   const router = useRouter();
+  const { start } = useWork();
+  const canWork = useCanWork();
+  const ink = c.isDark ? c.primary : c.primaryPressed;
+  const page = usePage({ path: '/today' }).data;
+  const served = page?.rows;
+  const list = page?.view.children.find((n) => typeof n.settings.list === 'string' && n.settings.list === served?.request.list && n.display.renderer !== 'count') ?? page?.view;
+  const known = served?.answer.rows.map((r) => r.id) ?? [];
+  const total = served?.answer.total ?? known.length;
+  const guided = !!served && total > 0 && canWork(list) && canGuide(served.answer.view.entity);
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', bottom: bottomInset + GAP, ...rtl.position({ end: spacing.lg }) }}>
+    <View pointerEvents="box-none" style={{ position: 'absolute', bottom: bottomInset + GAP, ...rtl.position({ end: spacing.lg }), gap: GAP }}>
+      {guided ? (
+        <RoundButton label={t('m.work.agent')} pale onPress={() => start({ ...served, name: list?.label ?? served.answer.view.label, known, selected: [], total, guided: true })}>
+          <AudioLines size={24} color={ink} />
+        </RoundButton>
+      ) : null}
       <RoundButton label={label} onPress={() => router.navigate('/work')}>
-        <Play size={24} color={c.isDark ? c.primary : c.primaryPressed} />
+        <Play size={24} color={ink} />
       </RoundButton>
     </View>
   );
 }
-/** The room that one button takes over the end of the page. */
-export const WORK_PAGE_BUTTON_HEIGHT = ROUND + GAP;
 
 /** The way into work mode on a list page: round buttons floating over it, the Live Agent above Work Through. */
 export function WorkButtons({ bottomInset, ...props }: Props & { bottomInset: number }) {
