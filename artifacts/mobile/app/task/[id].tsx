@@ -1,11 +1,10 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { AlarmClock, Building2, Check, FileSignature, Handshake, Paperclip, Pencil, RotateCcw, User } from 'lucide-react-native';
+import { AlarmClock, Building2, Check, FileSignature, Handshake, Pencil, RotateCcw, User } from 'lucide-react-native';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { USE_MOCK } from '@/src/api';
-import { originIcon, PriorityBadge, taskTypeIcon } from '@/src/components/domain';
+import { PriorityBadge, taskTypeIcon } from '@/src/components/domain';
 import { ScreenHeader } from '@/src/components/ScreenHeader';
 import { Badge, Button, Card, EmptyState, ErrorState, IconButton, KV, ListSkeleton, Screen, SectionHeader, T, useToast } from '@/src/components/ui';
 import { useCalls } from '@/src/features/calls';
@@ -15,7 +14,6 @@ import { dateTime, dueLabel, money, relative } from '@/src/i18n/format';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing } from '@/src/theme/tokens';
 import { errorKey } from '@/src/utils/errorKey';
-import { commissionFor } from '@/src/utils/priority';
 import { effectiveStatus, isOverdue } from '@/src/utils/priority';
 
 export default function TaskDetailScreen() {
@@ -48,12 +46,10 @@ export default function TaskDetailScreen() {
     );
   }
 
-  const { task, contact, property, deal, rule } = q.data;
+  const { task, contact, property, deal } = q.data;
   const status = effectiveStatus(task);
   const overdue = isOverdue(task);
   const due = task.dueAt && dueLabel(task.dueAt, lang, { today: t('common.today'), tomorrow: t('m.newTask.tomorrow'), yesterday: t('m.timeline.yesterday') });
-  // Demo only: the platform does not serve a task's commission to the app yet.
-  const commission = USE_MOCK ? commissionFor(deal, property) : 0;
 
   const confirmComplete = () => {
     if (task.signatureStatus === 'pending') {
@@ -84,11 +80,9 @@ export default function TaskDetailScreen() {
           {status === 'done' && task.completedAt ? <KV label={t('m.tasks.completedAt', { when: relative(task.completedAt, lang) })} value="" /> : null}
           <KV label={t('common.assignee')} value={task.assigneeId ? actions.whoFor(task) : t('m.task.assignedToRole', { role: task.assignedRole ? t(`enum.role.${task.assignedRole}`) : '' })} />
           {status !== 'done' && !task.assigneeId && task.can?.claim !== false ? <Button title={t('m.task.claim')} variant="secondary" size="sm" loading={actions.claiming} onPress={() => actions.doClaim(task)} /> : null}
-          {commission > 0 ? <KV label={t('m.deal.commission')} value={money(commission)} /> : null}
           <View style={{ ...rtl.row, alignItems: 'center', gap: 6, marginTop: 8 }}>
-            {USE_MOCK ? originIcon(task.origin, c.textMuted) : null}
             <T variant="small" muted>
-              {!USE_MOCK ? (task.createdByName ? t('m.task.createdBy', { name: task.createdByName }) : t('m.task.createdAuto')) : task.origin === 'rule' ? t('m.task.origin.rule', { name: rule?.name ?? '' }) : task.origin === 'ai' ? t('m.task.origin.ai') : t('m.task.origin.user')}
+              {task.createdByName ? t('m.task.createdBy', { name: task.createdByName }) : t('m.task.createdAuto')}
             </T>
           </View>
         </Card>
@@ -163,31 +157,6 @@ export default function TaskDetailScreen() {
             ) : null}
           </View>
         )}
-
-        {USE_MOCK ? (
-          <View>
-            <SectionHeader title={t('tasks.attachments')} style={{ paddingHorizontal: 0 }} />
-            {task.attachments.length === 0 ? (
-              <T variant="small" muted>
-                {t('m.task.noAttachments')}
-              </T>
-            ) : (
-              <View style={{ gap: 8 }}>
-                {task.attachments.map((a, i) => (
-                  <Pressable key={i} onPress={() => toast.show(t('m.task.attachmentsMock'), 'hint')} style={{ ...rtl.row, alignItems: 'center', gap: 10, padding: 12, backgroundColor: c.card, borderRadius: radius.card, borderWidth: 1, borderColor: c.border }}>
-                    <Paperclip size={16} color={c.textMuted} />
-                    <T variant="small" style={{ flex: 1 }}>
-                      {a.name}
-                    </T>
-                    <T variant="caption" muted>
-                      {a.type.toUpperCase()}
-                    </T>
-                  </Pressable>
-                ))}
-              </View>
-            )}
-          </View>
-        ) : null}
       </ScrollView>
 
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: spacing.lg, paddingBottom: insets.bottom + 12, backgroundColor: c.bg, borderTopWidth: 1, borderTopColor: c.border, ...rtl.row, gap: 10 }}>

@@ -6,7 +6,6 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useUnreadCounts } from '@/src/features/hooks';
 import { NATIVE_TABS, PILL_HEIGHT, PILL_MARGIN } from '@/src/features/tabBar';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { shadow } from '@/src/theme/tokens';
@@ -31,15 +30,14 @@ function useTabDefs(): TabDef[] {
 }
 
 /** iOS 26+: the system Liquid Glass pill, tinted plum. */
-function NativeTabLayout({ tabs, inbox }: { tabs: TabDef[]; inbox: number }) {
+function NativeTabLayout({ tabs }: { tabs: TabDef[] }) {
   const { c, font } = useTheme();
   return (
-    <NativeTabs tintColor={c.primary} iconColor={{ default: c.textMuted, selected: c.primary }} labelStyle={{ ...font('600'), fontSize: 11 }} badgeBackgroundColor={c.danger} minimizeBehavior="onScrollDown">
+    <NativeTabs tintColor={c.primary} iconColor={{ default: c.textMuted, selected: c.primary }} labelStyle={{ ...font('600'), fontSize: 11 }} minimizeBehavior="onScrollDown">
       {tabs.map((tab) => (
         <NativeTabs.Trigger key={tab.name} name={tab.name}>
           <NativeTabs.Trigger.Icon sf={tab.sf as never} />
           <NativeTabs.Trigger.Label>{tab.label}</NativeTabs.Trigger.Label>
-          {tab.name === 'inbox' && inbox > 0 ? <NativeTabs.Trigger.Badge>{inbox > 99 ? '99+' : String(inbox)}</NativeTabs.Trigger.Badge> : null}
         </NativeTabs.Trigger>
       ))}
     </NativeTabs>
@@ -47,7 +45,7 @@ function NativeTabLayout({ tabs, inbox }: { tabs: TabDef[]; inbox: number }) {
 }
 
 /** Everywhere else: a floating translucent pill that mirrors the glass look. */
-function PillTabLayout({ tabs, inbox }: { tabs: TabDef[]; inbox: number }) {
+function PillTabLayout({ tabs }: { tabs: TabDef[] }) {
   const { c, font } = useTheme();
   const insets = useSafeAreaInsets();
   const bottom = Math.max(insets.bottom, PILL_MARGIN);
@@ -83,7 +81,6 @@ function PillTabLayout({ tabs, inbox }: { tabs: TabDef[]; inbox: number }) {
             <View style={[StyleSheet.absoluteFill, { backgroundColor: glassBg, ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(18px) saturate(160%)', WebkitBackdropFilter: 'blur(18px) saturate(160%)' } as object) : {}) }]} />
           </View>
         ),
-        tabBarBadgeStyle: { backgroundColor: c.danger, color: '#fff', ...font('700'), fontSize: 10 },
       }}
     >
       {tabs.map((tab) => {
@@ -94,7 +91,6 @@ function PillTabLayout({ tabs, inbox }: { tabs: TabDef[]; inbox: number }) {
             name={tab.name}
             options={{
               title: tab.label,
-              tabBarBadge: tab.name === 'inbox' && inbox > 0 ? (inbox > 99 ? '99+' : inbox) : undefined,
               tabBarIcon: ({ color, focused }) => (
                 <View style={{ width: 44, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: focused ? c.primarySoft : 'transparent' }}>
                   <LucideIcon size={21} color={String(color)} />
@@ -110,6 +106,5 @@ function PillTabLayout({ tabs, inbox }: { tabs: TabDef[]; inbox: number }) {
 
 export default function TabLayout() {
   const tabs = useTabDefs();
-  const { inbox } = useUnreadCounts();
-  return NATIVE_TABS ? <NativeTabLayout tabs={tabs} inbox={inbox} /> : <PillTabLayout tabs={tabs} inbox={inbox} />;
+  return NATIVE_TABS ? <NativeTabLayout tabs={tabs} /> : <PillTabLayout tabs={tabs} />;
 }

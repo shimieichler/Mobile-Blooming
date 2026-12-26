@@ -1,6 +1,8 @@
 /**
- * The web platform's address, set in the project's environment: EXPO_PUBLIC_API_URL, for example https://platform.example.com
- * Without it, the app stays in demo sign-in.
+ * The web platform's address: the ONE place the app gets it from. Everyone signs in there with their work account.
+ * This is the platform's development preview; put the published address here when it goes live. EXPO_PUBLIC_API_URL,
+ * when the project's environment sets it, wins.
  */
-export const PLATFORM_URL = (process.env.EXPO_PUBLIC_API_URL ?? '').replace(/\/+$/, '');
-export const REAL_SIGN_IN = !!PLATFORM_URL;
+const ADDRESS = 'https://d6b13dd6-228d-4a89-b5bf-1bb5a0eb9dc8-00-2kmbo1m5bgm5d.riker.replit.dev';
+
+export const PLATFORM_URL = (process.env.EXPO_PUBLIC_API_URL || ADDRESS).replace(/\/+$/, '');

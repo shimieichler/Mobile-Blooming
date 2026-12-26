@@ -1,24 +1,22 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ArrowUpDown, CheckSquare, MessageSquare, Phone, Search, Users } from 'lucide-react-native';
+import { CheckSquare, Phone, Search, Users } from 'lucide-react-native';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, RefreshControl, View } from 'react-native';
-import { api, USE_MOCK } from '@/src/api';
+import { api } from '@/src/api';
 import type { ContactSummary } from '@/src/api/endpoints';
 import { ContactRow } from '@/src/components/domain';
 import { TabHeader } from '@/src/components/TabHeader';
-import { Divider, EmptyState, ErrorState, HScroll, IconButton, Input, ListSkeleton, Pill, Screen, Sheet, SheetOption, T, useToast } from '@/src/components/ui';
+import { Divider, EmptyState, ErrorState, HScroll, Input, ListSkeleton, Pill, Screen, Sheet, SheetOption, T, useToast } from '@/src/components/ui';
 import { useCalls } from '@/src/features/calls';
 import { keys, useContactPages } from '@/src/features/hooks';
 import { useDebounced } from '@/src/features/useDebounced';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing } from '@/src/theme/tokens';
-import { ContactRole, NOT_CONTACTED } from '@/src/types';
+import { ContactRole } from '@/src/types';
 import { errorKey } from '@/src/utils/errorKey';
 import { useTabContentInset } from '@/src/features/tabBar';
-
-type Sort = 'last' | 'name';
 
 export default function ContactsScreen() {
   const { t } = useTranslation();
@@ -32,10 +30,8 @@ export default function ContactsScreen() {
   const [query, setQuery] = useState('');
   const q = useDebounced(query, 250).trim();
   const [role, setRole] = useState<string>('all');
-  const [sort, setSort] = useState<Sort>(USE_MOCK ? 'last' : 'name');
-  const [sortOpen, setSortOpen] = useState(false);
   const [quick, setQuick] = useState<ContactSummary | null>(null);
-  const contacts = useContactPages({ q, role, sort });
+  const contacts = useContactPages({ q, role });
   const list = useMemo(() => contacts.data?.pages.flatMap((p) => p.items) ?? [], [contacts.data]);
 
   useEffect(() => {
@@ -57,7 +53,6 @@ export default function ContactsScreen() {
       <TabHeader
         title={t('contacts.title')}
         subtitle={contacts.data ? t('m.contacts.count', { count: contacts.data.pages[0]?.total ?? list.length }) : undefined}
-        right={USE_MOCK ? <IconButton label={t('m.contacts.sort')} icon={<ArrowUpDown size={22} color={c.text} />} onPress={() => setSortOpen(true)} /> : undefined}
       />
       <View style={{ paddingHorizontal: spacing.lg, paddingBottom: 6 }}>
         <Input
@@ -72,7 +67,6 @@ export default function ContactsScreen() {
       </View>
       <HScroll contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: 8, paddingVertical: 8 }}>
         <Pill label={t('common.all')} selected={role === 'all'} onPress={() => setRole('all')} />
-        {USE_MOCK ? <Pill label={t('m.contacts.notContacted')} selected={role === NOT_CONTACTED} onPress={() => setRole(NOT_CONTACTED)} /> : null}
         {ContactRole.options.map((r) => (
           <Pill key={r} label={t(`enum.contactRole.${r}`)} selected={role === r} onPress={() => setRole(r)} />
         ))}
@@ -99,11 +93,6 @@ export default function ContactsScreen() {
         />
       )}
 
-      <Sheet visible={sortOpen} onClose={() => setSortOpen(false)} title={t('m.contacts.sort')}>
-        <SheetOption label={t('m.contacts.sortLast')} selected={sort === 'last'} onPress={() => { setSort('last'); setSortOpen(false); }} />
-        <SheetOption label={t('m.contacts.sortName')} selected={sort === 'name'} onPress={() => { setSort('name'); setSortOpen(false); }} />
-      </Sheet>
-
       <Sheet visible={!!quick} onClose={() => setQuick(null)} title={quick ? `${quick.firstName} ${quick.lastName}` : undefined}>
         {quick?.doNotContact ? (
           <T variant="small" color={c.danger} style={{ marginBottom: 8 }}>
@@ -119,17 +108,6 @@ export default function ContactsScreen() {
             void call(k.id);
           }}
         />
-        {USE_MOCK ? (
-          <SheetOption
-            label={t('m.contact.sms')}
-            icon={<MessageSquare size={20} color={c.textMuted} />}
-            onPress={() => {
-              const k = quick!;
-              setQuick(null);
-              router.push(`/contact/${k.id}/sms`);
-            }}
-          />
-        ) : null}
         <SheetOption
           label={t('m.contact.newTask')}
           icon={<CheckSquare size={20} color={c.textMuted} />}

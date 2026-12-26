@@ -1,10 +1,9 @@
 import { useRouter } from 'expo-router';
-import { Bell, Menu } from 'lucide-react-native';
+import { Bell, Menu, Settings } from 'lucide-react-native';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useUnreadCounts } from '@/src/features/hooks';
 import { useMe } from '@/src/store/auth';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing } from '@/src/theme/tokens';
@@ -24,13 +23,12 @@ export function TabHeader({ title, subtitle, greeting, right }: { title?: string
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user } = useMe();
-  const { alerts } = useUnreadCounts();
   const [menuOpen, setMenuOpen] = useState(false);
   const firstName = user.name.split(' ')[0] ?? user.name;
 
   return (
     <View style={{ paddingTop: insets.top + 8, paddingHorizontal: spacing.lg, paddingBottom: 10, backgroundColor: c.bg }}>
-      <View style={{ ...rtl.row, alignItems: 'center', gap: 8 }}>
+      <View style={{ ...rtl.row, alignItems: 'center', gap: 4 }}>
         <View style={{ flex: 1 }}>
           {greeting ? (
             <>
@@ -54,9 +52,9 @@ export function TabHeader({ title, subtitle, greeting, right }: { title?: string
         <IconButton
           label={t('m.header.alerts')}
           icon={<Bell size={24} color={c.text} />}
-          badge={alerts}
           onPress={() => router.push('/alerts')}
         />
+        <IconButton label={t('m.header.settings')} icon={<Settings size={24} color={c.text} />} onPress={() => router.push('/settings')} />
         <IconButton label={t('m.menu.title')} icon={<Menu size={24} color={c.text} />} onPress={() => setMenuOpen(true)} />
       </View>
       <ModuleDrawer visible={menuOpen} onClose={() => setMenuOpen(false)} />

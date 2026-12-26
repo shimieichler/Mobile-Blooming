@@ -31,9 +31,6 @@ export const ContactRole = z.enum([
 ]);
 export type ContactRole = z.infer<typeof ContactRole>;
 
-/** Contacts filter that is not a contact type: nobody has reached them yet. */
-export const NOT_CONTACTED = 'not_contacted';
-
 // The web platform's sources (seed/sources.json).
 export const ContactSource = z.enum([
   'fsbo_sign',
@@ -59,7 +56,7 @@ export const BroadcastTopic = z.enum([
 ]);
 
 export const PhoneSchema = z.object({
-  /** The platform's id for the number (none in demo mode). */
+  /** The platform's id for the number. */
   id: z.string().optional(),
   label: z.string(),
   number: z.string(), // E.164
@@ -117,7 +114,7 @@ export type InvestorProfile = z.infer<typeof InvestorProfileSchema>;
 
 export const ContactSchema = z.object({
   id: z.string(),
-  /** The saved version an edit starts from (none in demo mode). */
+  /** The saved version an edit starts from. */
   version: z.number().optional(),
   firstName: z.string(),
   lastName: z.string(),
@@ -125,7 +122,7 @@ export const ContactSchema = z.object({
   roles: z.array(ContactRole),
   phones: z.array(PhoneSchema),
   emails: z.array(z.string()),
-  /** The platform's ids, one for each of `emails` (none in demo mode). */
+  /** The platform's ids, one for each of `emails`. */
   emailIds: z.array(z.string()).optional(),
   address: ContactAddressSchema.nullable(),
   language: ContactLanguage,
@@ -238,7 +235,7 @@ export type TaskStatus = z.infer<typeof TaskStatus>;
 
 export const TaskSchema = z.object({
   id: z.string(),
-  // Set by the platform only (none in demo mode): the saved version, what this person may do with the task, its place in
+  // Set by the platform only: the saved version, what this person may do with the task, its place in
   // the platform's order, whether it counts as overdue, and the names of who and what it is about.
   version: z.number().optional(),
   can: z.object({ complete: z.boolean(), snooze: z.boolean(), claim: z.boolean(), edit: z.boolean(), reopen: z.boolean() }).optional(),
@@ -306,70 +303,5 @@ export const CommunicationSchema = z.object({
 });
 export type Communication = z.infer<typeof CommunicationSchema>;
 
-export const NotificationType = z.enum([
-  'new_task',
-  'property_interest',
-  'missed_call',
-  'overdue',
-  'ai_suggestion',
-  'handoff',
-]);
-export type NotificationType = z.infer<typeof NotificationType>;
-
-export const NotificationSchema = z.object({
-  id: z.string(),
-  userId: z.string(),
-  type: NotificationType,
-  title: z.string(),
-  body: z.string().nullable(),
-  link: z.string().nullable(),
-  read: z.boolean(),
-  createdAt: z.string(),
-});
-export type Notification = z.infer<typeof NotificationSchema>;
-
 export const AutomationRuleSchema = z.object({ id: z.string(), name: z.string() });
 export type AutomationRule = z.infer<typeof AutomationRuleSchema>;
-
-export const SettingsSchema = z.object({
-  priorityWeights: z.object({
-    commissionBands: z.object({ highMin: z.number(), mediumMin: z.number() }),
-  }),
-  followUpTimeframes: z.object({
-    uncontactedLeadDays: z.number(),
-    inactivityMonths: z.number(),
-    missedCallHours: z.number(),
-    unchangedDealDays: z.number(),
-    lowAttentionDays: z.number(),
-    exclusivityWarningDays: z.number(),
-  }),
-  communication: z.object({ recording: z.boolean(), transcription: z.boolean() }),
-  companyName: z.string(),
-});
-export type Settings = z.infer<typeof SettingsSchema>;
-
-// ---- Assistant ----
-export type AssistantRecord =
-  | { kind: 'contact'; id: string; title: string; subtitle: string }
-  | { kind: 'property'; id: string; title: string; subtitle: string }
-  | { kind: 'task'; id: string; title: string; subtitle: string };
-
-export type AssistantProposal = {
-  id: string;
-  title: string;
-  description: string;
-  applied: boolean;
-};
-
-export type AssistantResponse =
-  | { type: 'text'; text: string }
-  | { type: 'records'; text: string; records: AssistantRecord[] }
-  | { type: 'proposal'; text: string; proposal: AssistantProposal };
-
-export type AssistantMessage = {
-  id: string;
-  role: 'user' | 'assistant';
-  at: string;
-  text: string;
-  response?: AssistantResponse;
-};

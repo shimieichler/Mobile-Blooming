@@ -29,7 +29,7 @@ import { ToastProvider } from '@/src/components/ui';
 import { CallsProvider } from '@/src/features/calls';
 import { setupI18n } from '@/src/i18n';
 import { AuthProvider, useAuth } from '@/src/store/auth';
-import { PLATFORM_URL, REAL_SIGN_IN } from '@/src/store/authConfig';
+import { PLATFORM_URL } from '@/src/store/authConfig';
 import { loadThemePref, ThemeProvider, useTheme, type ThemePref } from '@/src/theme/ThemeProvider';
 
 SplashScreen.preventAutoHideAsync();
@@ -41,8 +41,8 @@ const queryClient = new QueryClient({
 });
 // Coming back to the app refreshes what is on screen.
 if (Platform.OS !== 'web') AppState.addEventListener('change', (state) => focusManager.setFocused(state === 'active'));
-// Saved lists are dropped when the app changes between demo data and a platform, so sample records never pass for real ones.
-const CACHE_FOR = `2:${REAL_SIGN_IN ? PLATFORM_URL : 'demo'}`;
+// Saved lists are dropped when the app changes to another platform address.
+const CACHE_FOR = `3:${PLATFORM_URL}`;
 const persister = createAsyncStoragePersister({ storage: AsyncStorage, key: 'br.query-cache' });
 
 function Gate() {
@@ -87,7 +87,6 @@ function Gate() {
         <Stack.Screen name="task/[id]" />
         <Stack.Screen name="task/[id]/edit" options={{ presentation: 'modal' }} />
         <Stack.Screen name="contact/[id]" />
-        <Stack.Screen name="contact/[id]/sms" />
         <Stack.Screen name="contact/[id]/edit" options={{ presentation: 'modal' }} />
         <Stack.Screen name="alerts" />
         <Stack.Screen name="settings" />

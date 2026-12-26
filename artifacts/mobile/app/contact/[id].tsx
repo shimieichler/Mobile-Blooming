@@ -1,27 +1,25 @@
 import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Building2, CheckSquare, Handshake, Mail, MessageSquare, Pencil, Phone, Plus, Sparkles } from 'lucide-react-native';
+import { Building2, CheckSquare, Handshake, Mail, Pencil, Phone, Plus } from 'lucide-react-native';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { USE_MOCK } from '@/src/api';
 import { DayHeader, TaskCard, TimelineItem } from '@/src/components/domain';
 import { ScreenHeader } from '@/src/components/ScreenHeader';
 import { Avatar, Badge, Button, Card, EmptyState, ErrorState, IconButton, KV, ListSkeleton, Screen, SectionHeader, SegmentedControl, Sheet, SheetOption, T, useToast } from '@/src/components/ui';
 import { useCalls } from '@/src/features/calls';
 import { useCommunications, useContact, useDirectory } from '@/src/features/hooks';
 import { useTaskActions } from '@/src/features/useTaskActions';
-import { dateShort, dayKey, money, relative } from '@/src/i18n/format';
+import { dayKey, money, relative } from '@/src/i18n/format';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, shadow, spacing } from '@/src/theme/tokens';
 import type { Communication, Contact } from '@/src/types';
 import { formatPhone, mailtoUrl, openUrl } from '@/src/utils/phone';
 import { effectiveStatus, sortTasks } from '@/src/utils/priority';
 
-type Tab = 'overview' | 'timeline' | 'tasks' | 'profile';
-// The profile (notes, investor details, channels) is not read from the platform yet.
-const TABS: Tab[] = USE_MOCK ? ['overview', 'timeline', 'tasks', 'profile'] : ['overview', 'timeline', 'tasks'];
+type Tab = 'overview' | 'timeline' | 'tasks';
+const TABS: Tab[] = ['overview', 'timeline', 'tasks'];
 
 function ActionButton({ icon, label, onPress, disabled }: { icon: React.ReactNode; label: string; onPress: () => void; disabled?: boolean }) {
   const { c } = useTheme();
@@ -121,7 +119,7 @@ export default function ContactDetailScreen() {
           {dnc ? <Badge label={t('contact.dnc')} tone="danger" /> : null}
         </View>
         <T variant="small" muted>
-          {contact.lastContactedAt ? `${t(USE_MOCK ? 'm.contacts.sortLast' : 'm.contacts.lastCalled')}: ${relative(contact.lastContactedAt, lang)}` : t('contacts.never')}
+          {contact.lastContactedAt ? `${t('m.contacts.lastCalled')}: ${relative(contact.lastContactedAt, lang)}` : t('contacts.never')}
         </T>
       </View>
       {dnc ? (
@@ -133,12 +131,11 @@ export default function ContactDetailScreen() {
       ) : null}
       <View style={{ ...rtl.row, paddingHorizontal: spacing.lg, marginBottom: 14 }}>
         <ActionButton icon={<Phone size={22} color={c.primary} />} label={t('contact.call')} disabled={dnc || !contact.phones.length} onPress={() => startCall(contact)} />
-        {USE_MOCK ? <ActionButton icon={<MessageSquare size={22} color={c.primary} />} label={t('m.contact.sms')} disabled={dnc || !contact.phones.length} onPress={() => router.push(`/contact/${contact.id}/sms`)} /> : null}
         <ActionButton icon={<Mail size={22} color={c.primary} />} label={t('m.contact.email')} disabled={dnc || !contact.emails.length} onPress={email} />
         <ActionButton icon={<CheckSquare size={22} color={c.primary} />} label={t('m.contact.newTask')} onPress={() => router.push({ pathname: '/task/new', params: { contactId: contact.id } })} />
       </View>
       <View style={{ paddingHorizontal: spacing.lg, paddingBottom: 8 }}>
-        <SegmentedControl value={tab} onChange={setTab} options={TABS.map((x) => ({ value: x, label: t(x === 'profile' ? 'm.contact.tab.profile' : `contact.tab.${x}`), count: x === 'tasks' ? openTasks.length : undefined }))} />
+        <SegmentedControl value={tab} onChange={setTab} options={TABS.map((x) => ({ value: x, label: t(`contact.tab.${x}`), count: x === 'tasks' ? openTasks.length : undefined }))} />
       </View>
     </View>
   );
@@ -227,83 +224,6 @@ export default function ContactDetailScreen() {
     </View>
   );
 
-  const inv = contact.investorProfile;
-  const profile = (
-    <View style={{ paddingHorizontal: spacing.lg, gap: 14, paddingBottom: insets.bottom + 40 }}>
-      <Card>
-        <View style={{ ...rtl.row, alignItems: 'center', gap: 8, marginBottom: 8 }}>
-          <Sparkles size={16} color={c.primary} />
-          <T variant="bodyStrong">{t('m.profile.aiNotes')}</T>
-        </View>
-        {contact.aiNotes.length === 0 ? (
-          <T variant="small" muted>
-            {t('m.profile.noNotes')}
-          </T>
-        ) : (
-          contact.aiNotes.map((n) => (
-            <View key={n.id} style={{ paddingVertical: 8, borderTopWidth: 1, borderTopColor: c.border }}>
-              <T variant="body">{n.text}</T>
-              <T variant="caption" muted style={{ marginTop: 4 }}>
-                {t(`m.profile.learnedFrom.${n.source}`)} · {dateShort(n.createdAt, lang)}
-              </T>
-            </View>
-          ))
-        )}
-      </Card>
-      <Card>
-        <T variant="bodyStrong" style={{ marginBottom: 6 }}>
-          {t('contact.investorProfile')}
-        </T>
-        {!inv ? (
-          <T variant="small" muted>
-            {t('m.profile.noInvestor')}
-          </T>
-        ) : (
-          <>
-            <KV label={t('m.profile.budget')} value={inv.budgetMin == null && inv.budgetMax == null ? null : `${money(inv.budgetMin)} – ${money(inv.budgetMax)}`} />
-            <KV label={t('m.profile.strategy')} value={inv.strategy} />
-            <KV label={t('m.profile.financing')} value={inv.financing} />
-            <KV label={t('m.profile.locations')} value={inv.locations.join(', ') || null} />
-            <KV label={t('m.profile.propertyTypes')} value={inv.propertyTypes.map((x) => t(`enum.propertyType.${x}`)).join(', ') || null} />
-            <KV label={t('m.profile.timing')} value={inv.timing} />
-            <KV label={t('m.profile.pastPurchases')} value={inv.pastPurchases.join(', ') || null} />
-          </>
-        )}
-      </Card>
-      <Card>
-        <T variant="bodyStrong" style={{ marginBottom: 6 }}>
-          {t('contact.channels')}
-        </T>
-        <View style={{ ...rtl.row, flexWrap: 'wrap', gap: 6 }}>
-          {contact.preferences.channels.map((ch) => (
-            <Badge key={ch} label={t(`contact.channel.${ch}`)} tone="primary" />
-          ))}
-        </View>
-        {contact.preferences.topics.length ? (
-          <>
-            <T variant="label" muted style={{ marginTop: 12, marginBottom: 6 }}>
-              {t('contact.topics')}
-            </T>
-            <View style={{ ...rtl.row, flexWrap: 'wrap', gap: 6 }}>
-              {contact.preferences.topics.map((tp) => (
-                <Badge key={tp} label={t(`enum.topic.${tp}`, { defaultValue: tp })} />
-              ))}
-            </View>
-          </>
-        ) : null}
-      </Card>
-      {contact.portalLink ? (
-        <Card>
-          <T variant="bodyStrong">{t('contact.portal')}</T>
-          <T variant="small" muted style={{ marginTop: 4 }}>
-            {contact.portalLink.active ? t('contact.portalActive') : t('contact.portalBody')}
-            {contact.portalLink.lastVisitAt ? ` · ${t('contact.lastVisit')}: ${relative(contact.portalLink.lastVisitAt, lang)}` : ` · ${t('contact.neverVisited')}`}
-          </T>
-        </Card>
-      ) : null}
-    </View>
-  );
-
   if (tab === 'timeline') {
     return (
       <Screen>
@@ -312,7 +232,7 @@ export default function ContactDetailScreen() {
           data={timeline}
           keyExtractor={(x) => x.key}
           ListHeaderComponent={header}
-          renderItem={({ item }) => (item.kind === 'day' ? <DayHeader at={item.at} /> : <TimelineItem item={item.item} onCallBack={() => startCall(contact, { returnsCommunicationId: item.item.id })} onOpenThread={() => router.push(`/contact/${contact.id}/sms`)} />)}
+          renderItem={({ item }) => (item.kind === 'day' ? <DayHeader at={item.at} /> : <TimelineItem item={item.item} onCallBack={() => startCall(contact, { returnsCommunicationId: item.item.id })} />)}
           ListEmptyComponent={comms.isLoading ? <ListSkeleton rows={3} /> : <EmptyState title={t('contact.noComms')} />}
           contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
         />
@@ -325,7 +245,7 @@ export default function ContactDetailScreen() {
       <ScreenHeader title={name} right={editButton} />
       <ScrollView>
         {header}
-        {tab === 'overview' ? overview : tab === 'tasks' ? tasksTab : profile}
+        {tab === 'overview' ? overview : tasksTab}
       </ScrollView>
       <Sheet visible={emailPick} onClose={() => setEmailPick(false)} title={t('m.contact.email')}>
         {contact.emails.map((e) => (

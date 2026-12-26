@@ -1,6 +1,6 @@
 /**
  * The web platform's own API (/api/app), for the signed-in member. The platform decides what each person may see and
- * do; nothing here filters or grants anything. Screens the platform does not serve to the app yet answer empty.
+ * do; nothing here filters or grants anything.
  */
 import { randomUUID } from 'expo-crypto';
 import { PLATFORM_URL } from '@/src/store/authConfig';
@@ -308,15 +308,7 @@ const contactFields = (c: Pick<Contact, 'firstName' | 'lastName' | 'company' | '
   do_not_contact: doNotContact,
 });
 
-const notHere = async (): Promise<never> => {
-  throw new HttpError(501, 'not_supported', 'Not in the app yet');
-};
-
 export const liveApi: Api = {
-  login: notHere,
-  me: notHere,
-  logout: async () => {},
-
   listTasks: myTasks,
   async getTask(id) {
     const [task, row] = await Promise.all([
@@ -357,7 +349,6 @@ export const liveApi: Api = {
   },
   claimTask: async (id) => toTask(await action<TaskWire>('claim_task', { taskId: id })),
 
-  listContacts: async () => [],
   pageContacts: (p) => contactPage(p),
   async getContact(id) {
     const [wire, last, own] = await Promise.all([contactWire(id), lastCall(id), taskPages(`entityType=contact&entityId=${id}`)]);
@@ -418,19 +409,4 @@ export const liveApi: Api = {
     const { options } = await request<{ options?: { items: { key: string; label: string }[] } }>('POST', '/views/query', { view: view('task', ['title'], []), optionsFor: { field: 'assignee' } });
     return { contacts: [], properties: [], users: (options?.items ?? []).map((o) => ({ id: o.key, name: o.label })), rules: [], myDeals: [], myDealProperties: [] };
   },
-
-  // Not in the app yet: their screens say so.
-  sendSms: notHere,
-  retrySms: notHere,
-  markThreadRead: async () => {},
-  getInbox: async () => ({ calls: [], threads: [] }),
-  listNotifications: async () => [],
-  patchNotification: notHere,
-  readAllNotifications: async () => {},
-  getProperty: notHere,
-  assistantQuery: notHere,
-  assistantApply: notHere,
-  getAssistantHistory: async () => [],
-  saveAssistantHistory: async () => {},
-  resetDemo: notHere,
 };

@@ -3,7 +3,6 @@ import { CheckSquare, Plus, Search, SlidersHorizontal } from 'lucide-react-nativ
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, RefreshControl, View } from 'react-native';
-import { USE_MOCK } from '@/src/api';
 import { TaskCard } from '@/src/components/domain';
 import { TabHeader } from '@/src/components/TabHeader';
 import { Button, EmptyState, ErrorState, IconButton, Input, ListSkeleton, Pill, Screen, SegmentedControl, Sheet, T } from '@/src/components/ui';
@@ -17,7 +16,6 @@ import { segmentOf, sortTasks, type TaskSegment } from '@/src/utils/priority';
 import { useTabContentInset } from '@/src/features/tabBar';
 
 const SEGMENTS: TaskSegment[] = ['overdue', 'today', 'upcoming', 'snoozed', 'done'];
-type Related = 'any' | 'contact' | 'property';
 
 export default function TasksScreen() {
   const { t } = useTranslation();
@@ -35,7 +33,6 @@ export default function TasksScreen() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [types, setTypes] = useState<Set<TaskType>>(new Set());
   const [bands, setBands] = useState<Set<PriorityBand>>(new Set());
-  const [related, setRelated] = useState<Related>('any');
 
   useEffect(() => {
     if (params.segment && (SEGMENTS as string[]).includes(params.segment)) setSegment(params.segment as TaskSegment);
@@ -50,8 +47,6 @@ export default function TasksScreen() {
     return all.filter((x) => {
       if (types.size && !types.has(x.type)) return false;
       if (bands.size && !bands.has(x.priorityBand)) return false;
-      if (related === 'contact' && !x.relatedContactId) return false;
-      if (related === 'property' && !x.relatedPropertyId) return false;
       if (q) {
         const hay = `${x.title} ${x.description ?? ''} ${nameOf(x.relatedContactId) ?? x.relatedTitle ?? ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -59,7 +54,7 @@ export default function TasksScreen() {
       return true;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tasks.data, types, bands, related, q, directory.data]);
+  }, [tasks.data, types, bands, q, directory.data]);
 
   const counts = useMemo(() => {
     const m: Record<TaskSegment, number> = { overdue: 0, today: 0, upcoming: 0, snoozed: 0, done: 0 };
@@ -74,7 +69,7 @@ export default function TasksScreen() {
     return sortTasks(seg, now);
   }, [filtered, segment, now]);
 
-  const activeFilters = types.size + bands.size + (related !== 'any' ? 1 : 0);
+  const activeFilters = types.size + bands.size;
   const toggle = <V,>(set: Set<V>, v: V, setter: (s: Set<V>) => void) => {
     const n = new Set(set);
     if (n.has(v)) n.delete(v);
@@ -151,7 +146,6 @@ export default function TasksScreen() {
                       onPress={() => {
                         setTypes(new Set());
                         setBands(new Set());
-                        setRelated('any');
                       }}
                     />
                   ) : undefined
@@ -177,7 +171,6 @@ export default function TasksScreen() {
               onPress={() => {
                 setTypes(new Set());
                 setBands(new Set());
-                setRelated('any');
               }}
             />
             <Button title={t('m.tasks.apply')} style={{ flex: 1 }} onPress={() => setFiltersOpen(false)} />
@@ -200,24 +193,6 @@ export default function TasksScreen() {
             <Pill key={b} label={t(`enum.priority.${b}`)} selected={bands.has(b)} onPress={() => toggle(bands, b, setBands)} size="sm" />
           ))}
         </View>
-        {USE_MOCK ? (
-          <>
-            <T variant="label" muted style={{ marginBottom: 8 }}>
-              {t('m.tasks.related')}
-            </T>
-            <View style={{ ...rtl.row, flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
-              {(['any', 'contact', 'property'] as Related[]).map((r) => (
-                <Pill
-                  key={r}
-                  label={r === 'any' ? t('m.tasks.relatedAny') : r === 'contact' ? t('m.tasks.relatedContact') : t('m.tasks.relatedProperty')}
-                  selected={related === r}
-                  onPress={() => setRelated(r)}
-                  size="sm"
-                />
-              ))}
-            </View>
-          </>
-        ) : null}
       </Sheet>
       {actions.snoozeSheet}
     </Screen>

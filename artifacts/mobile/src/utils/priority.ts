@@ -1,36 +1,5 @@
-/**
- * Priority formula and sort order — identical to the web app (guide §5).
- * Server-provided priorityScore/priorityBand always win; this is for the mock
- * layer and optimistic UI only.
- */
-import type { Deal, PriorityBand, Property, Settings, Task, Urgency } from '@/src/types';
-
-export function commissionFor(deal: Deal | null | undefined, property: Property | null | undefined): number {
-  if (deal) return deal.commissionOverride ?? deal.commissionExpected;
-  if (property) {
-    const price = property.verifiedData.price ?? property.mlsData.price ?? 0;
-    return Math.round(price * 0.025);
-  }
-  return 2000;
-}
-
-export function bandFor(commission: number, settings: Settings): PriorityBand {
-  const { highMin, mediumMin } = settings.priorityWeights.commissionBands;
-  return commission >= highMin ? 'high' : commission >= mediumMin ? 'normal' : 'low';
-}
-
-export function scoreFor(commission: number): number {
-  return Math.min(100, Math.round(commission / 600) + 10);
-}
-
-export function computePriority(
-  deal: Deal | null | undefined,
-  property: Property | null | undefined,
-  settings: Settings,
-): { priorityScore: number; priorityBand: PriorityBand } {
-  const commission = commissionFor(deal, property);
-  return { priorityScore: scoreFor(commission), priorityBand: bandFor(commission, settings) };
-}
+/** Sort order and due states of tasks. The platform sets each task's priority. */
+import type { PriorityBand, Task, Urgency } from '@/src/types';
 
 const BAND_RANK: Record<PriorityBand, number> = { high: 0, normal: 1, low: 2 };
 const URGENCY_RANK: Record<Urgency, number> = { critical: 0, high: 1, normal: 2, low: 3 };

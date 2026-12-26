@@ -1,18 +1,14 @@
 /**
- * Domain components: TaskCard, PriorityBadge, ContactRow, TimelineItem, AlertRow, SnoozeSheet.
+ * Domain components: TaskCard, PriorityBadge, ContactRow, TimelineItem, SnoozeSheet.
  */
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import {
   AlarmClock,
-  AlertTriangle,
   ArrowDownLeft,
   ArrowUpRight,
-  Bell,
-  Bot,
   CalendarClock,
   Check,
-  CheckSquare,
   ClipboardList,
   FilePenLine,
   FileSignature,
@@ -27,11 +23,7 @@ import {
   Reply,
   SearchCheck,
   ShieldCheck,
-  Sparkles,
-  User,
   UserCircle,
-  Users,
-  Zap,
 } from 'lucide-react-native';
 import React, { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -41,7 +33,7 @@ import { dateShort, dayHeader, dueLabel, durationMin, relative, time } from '@/s
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing } from '@/src/theme/tokens';
 import type { ContactSummary } from '@/src/api/endpoints';
-import type { Communication, Notification, NotificationType, Task, TaskType } from '@/src/types';
+import type { Communication, Task, TaskType } from '@/src/types';
 import { REACHED } from '@/src/utils/callResults';
 import { isOverdue } from '@/src/utils/priority';
 import { Avatar, Badge, Button, Card, Row, Sheet, SheetOption, T, useToast, type Tone } from './ui';
@@ -64,31 +56,6 @@ export function taskTypeIcon(type: TaskType, color: string, size = 18) {
       return <CalendarClock {...p} />;
     default:
       return <ClipboardList {...p} />;
-  }
-}
-
-export function originIcon(origin: Task['origin'], color: string, size = 14) {
-  if (origin === 'rule') return <Zap size={size} color={color} />;
-  if (origin === 'ai') return <Sparkles size={size} color={color} />;
-  return <User size={size} color={color} />;
-}
-
-export function notifIcon(type: NotificationType, color: string, size = 20) {
-  switch (type) {
-    case 'missed_call':
-      return <PhoneMissed size={size} color={color} />;
-    case 'new_task':
-      return <CheckSquare size={size} color={color} />;
-    case 'overdue':
-      return <AlertTriangle size={size} color={color} />;
-    case 'property_interest':
-      return <Home size={size} color={color} />;
-    case 'ai_suggestion':
-      return <Bot size={size} color={color} />;
-    case 'handoff':
-      return <Users size={size} color={color} />;
-    default:
-      return <Bell size={size} color={color} />;
   }
 }
 
@@ -179,8 +146,6 @@ export function TaskCard({
           ) : null}
           {onClaim && !done && !task.assigneeId && task.can?.claim !== false ? <Button title={t('m.task.claim')} variant="secondary" size="sm" onPress={() => onClaim(task)} /> : null}
         </View>
-        {/* The platform does not say yet whether a person or a rule made a task. */}
-        {task.version === undefined ? <View style={{ marginTop: 4 }}>{originIcon(task.origin, c.textMuted)}</View> : null}
       </Row>
     </Card>
   );
@@ -374,11 +339,9 @@ export function DayHeader({ at }: { at: string }) {
 export function TimelineItem({
   item,
   onCallBack,
-  onOpenThread,
 }: {
   item: Communication;
   onCallBack?: () => void;
-  onOpenThread?: () => void;
 }) {
   const { c, lang, mirror } = useTheme();
   const { t } = useTranslation();
@@ -455,61 +418,16 @@ export function TimelineItem({
                 ) : null}
               </View>
             ) : null}
-            {(missed && !item.returnedAt && onCallBack) || (item.channel === 'sms' && onOpenThread) ? (
+            {missed && !item.returnedAt && onCallBack ? (
               <Row gap={8} style={{ marginTop: 4 }}>
-                {missed && !item.returnedAt && onCallBack ? (
-                  <Pressable onPress={onCallBack} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
-                    <Badge label={t('m.timeline.callBack')} tone="primary" solid icon={<Phone size={12} color={c.onPrimary} />} />
-                  </Pressable>
-                ) : null}
-                {item.channel === 'sms' && onOpenThread ? (
-                  <Pressable onPress={onOpenThread} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
-                    <Badge label={t('m.timeline.openThread')} tone="primary" />
-                  </Pressable>
-                ) : null}
+                <Pressable onPress={onCallBack} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+                  <Badge label={t('m.timeline.callBack')} tone="primary" solid icon={<Phone size={12} color={c.onPrimary} />} />
+                </Pressable>
               </Row>
             ) : null}
           </View>
         </Row>
       </Card>
     </View>
-  );
-}
-
-// ---------- Alert row ----------
-export function AlertRow({ item, onPress }: { item: Notification; onPress: () => void }) {
-  const { c, lang, rtl } = useTheme();
-  const tone = item.type === 'missed_call' || item.type === 'overdue' ? c.danger : c.isDark ? c.primary : c.primaryPressed;
-  const bg = item.type === 'missed_call' || item.type === 'overdue' ? c.dangerSoft : c.primarySoft;
-  return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => ({
-        ...rtl.row,
-        gap: 12,
-        paddingHorizontal: spacing.lg,
-        paddingVertical: 12,
-        backgroundColor: pressed ? c.primarySoft : item.read ? 'transparent' : c.card,
-        alignItems: 'flex-start',
-      })}
-    >
-      <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
-        {notifIcon(item.type, tone, 18)}
-      </View>
-      <View style={{ flex: 1, gap: 2 }}>
-        <T variant={item.read ? 'body' : 'bodyStrong'} numberOfLines={2}>
-          {item.title}
-        </T>
-        {item.body ? (
-          <T variant="small" muted numberOfLines={2}>
-            {item.body}
-          </T>
-        ) : null}
-        <T variant="caption" muted>
-          {relative(item.createdAt, lang)}
-        </T>
-      </View>
-      {!item.read ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.primary, marginTop: 8 }} /> : null}
-    </Pressable>
   );
 }
