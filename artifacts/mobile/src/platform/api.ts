@@ -26,7 +26,22 @@ export type Shell = {
 
 export type FilterRow = { field: string; op: string; value?: unknown };
 export type RowCtx = { type: string; id: string };
-export type RowsRequest = { list?: string; view?: { entity: string; filters: FilterRow[]; sort: never[]; columns: string[] }; path?: string; ctx?: RowCtx; search?: string; filters?: FilterRow[]; limit?: number };
+export type CalendarMode = 'day' | 'week';
+/** Where a calendar display puts its rows, and what may be changed on it. */
+export type CalendarSettings = {
+  modes?: CalendarMode[];
+  start?: string;
+  end?: string;
+  move?: { start: string; end?: string; due?: string };
+  moveAction?: string;
+  resource?: string;
+  resourceAction?: string;
+  resourceInput?: Record<string, string>;
+  hours?: { from: string; to: string };
+};
+type Parts = { leading?: string; primary?: string; secondary?: string };
+export type Suggested = { id: string; start: string; end: string; version?: number; parts: Parts };
+export type RowsRequest = { list?: string; view?: { entity: string; filters: FilterRow[]; sort: { field: string; dir: 'asc' | 'desc' }[]; columns: string[] }; path?: string; display?: string; range?: { date: string; mode: CalendarMode }; optionsFor?: { field: string }; ctx?: RowCtx; search?: string; filters?: FilterRow[]; limit?: number };
 export type Column = {
   field: string;
   label: string;
@@ -52,12 +67,19 @@ export type PlatformRow = {
   editable?: Record<string, boolean | Moves>;
   /** Actions this row does not take. */
   refused?: Record<string, string>;
+  /** On a calendar: when it starts, or the day it only belongs to, its words, and whose column it is in. */
+  slot?: string | null;
+  lane?: string | null;
+  parts?: Parts;
+  resource?: string | null;
 };
 export type Link = { role: string; to?: RowCtx; from?: RowCtx };
 export type RowsAnswer = {
   view: { id: string | null; label: string; entity: string; entityLabel?: { singular: string; plural: string } };
   display: {
-    settings: {
+    key?: string;
+    renderer?: string;
+    settings: CalendarSettings & {
       columns?: { field: string; visible?: boolean; position?: number; label?: string }[];
       primary?: { field: string };
       leading?: { field: string; icons?: Record<string, string> };
@@ -68,7 +90,15 @@ export type RowsAnswer = {
   nextCursor: string | null;
   total?: number;
   emptyText?: string;
-  options?: { items: Option[] };
+  options?: { items: Option[]; capped?: boolean };
+  /** A calendar's shown days, its columns, its empty words, the hour it opens at and the times it suggests. */
+  displays?: { key: string; renderer: string }[];
+  range?: { date: string; mode: CalendarMode; days: string[]; prev: string; next: string };
+  resources?: { value: string | null; label: string; kind?: string; droppable: boolean }[];
+  empty?: string;
+  emptyDate?: string;
+  scrollTo?: string;
+  suggested?: Suggested[];
   /** What every row made from this list starts with. */
   fixed?: { entity: string; values: Record<string, unknown>; link?: Link };
 };

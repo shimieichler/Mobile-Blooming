@@ -10,6 +10,7 @@ import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing } from '@/src/theme/tokens';
 import { OpenRuns, WORK_BUTTONS_HEIGHT, WorkButtons } from '@/src/work/WorkBar';
 import type { Column, FilterRow, Page, PlatformRow, RowsRequest } from './api';
+import { CalendarView } from './CalendarView';
 import { CreateModal } from './CreateModal';
 import { DataIcon } from './DataIcon';
 import { useCanWork, useMaking, usePage, useRows } from './hooks';
@@ -28,14 +29,14 @@ export function pageTitle(page: Page | undefined): string | undefined {
 }
 
 /** Any list page of the platform: its lists, counts, search, filters and rows, all as served for `path`. */
-export function ListView({ path, header, bottomInset, onLongPress }: { path: string; header: (title: string | undefined, count: number | undefined) => React.ReactNode; bottomInset: number; onLongPress?: (row: PlatformRow) => void }) {
+export function ListView({ path, open, header, bottomInset, onLongPress }: { path: string; /** The list to start on, when not the page's own. */ open?: string; header: (title: string | undefined, count: number | undefined) => React.ReactNode; bottomInset: number; onLongPress?: (row: PlatformRow) => void }) {
   const { t } = useTranslation();
   const { c, lang, rtl } = useTheme();
   const qc = useQueryClient();
   const openRow = useOpenRow();
   const router = useRouter();
   const [making, setMaking] = useState(false);
-  const [list, setList] = useState<string | undefined>();
+  const [list, setList] = useState(open);
   const [typed, setTyped] = useState('');
   const search = useDebounced(typed, 250).trim();
   const [tile, setTile] = useState<string | null>(null);
@@ -148,43 +149,51 @@ export function ListView({ path, header, bottomInset, onLongPress }: { path: str
   return (
     <View style={{ flex: 1 }}>
       {header(pageTitle(page.data), answer?.total)}
-      <FlatList
-        data={shown ? items : []}
-        keyExtractor={(r) => r.id}
-        renderItem={({ item }) => <RowItem row={item} answer={shown!} onPress={selected.length ? () => pick(item.id) : openRow({ type: shown!.view.entity, id: item.id })} onLongPress={onLongPress ? () => onLongPress(item) : work ? () => pick(item.id) : undefined} picked={selected.length ? selected.includes(item.id) : undefined} />}
-        ItemSeparatorComponent={() => <Divider style={{ marginHorizontal: spacing.lg }} />}
-        ListHeaderComponent={top}
-        contentContainerStyle={{ paddingBottom: bottomInset + 24 + (working ? WORK_BUTTONS_HEIGHT : 0) }}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        onEndReached={() => {
-          if (rows.hasNextPage && !rows.isFetchingNextPage) void rows.fetchNextPage();
-        }}
-        onEndReachedThreshold={0.6}
-        ListFooterComponent={
-          rows.isFetchingNextPage ? (
-            <ActivityIndicator color={c.primary} style={{ margin: 16 }} />
-          ) : working && !onLongPress && items.length ? (
-            <T variant="caption" muted style={{ textAlign: 'center', padding: 12 }}>
-              {t('m.work.hint')}
-            </T>
-          ) : null
-        }
-        refreshControl={<RefreshControl refreshing={page.isRefetching} onRefresh={refresh} tintColor={c.primary} />}
-        ListEmptyComponent={
-          failed ? (
-            <ErrorState title={t('common.error')} body={t('common.errorBody')} retryLabel={t('common.retry')} onRetry={() => void failed.refetch()} />
-          ) : absent ? (
-            <EmptyState icon={<Inbox size={24} color={c.primary} />} title={t('m.menu.group.coming_soon')} body={t('m.soon.body')} />
-          ) : !shown ? (
-            <ListSkeleton />
-          ) : narrowed ? (
-            <EmptyState icon={<Inbox size={24} color={c.primary} />} title={t('m.list.noMatch')} action={chosen.length ? <Button title={t('m.tasks.clearFilters')} variant="secondary" onPress={reset} /> : undefined} />
-          ) : (
-            <EmptyState icon={<Inbox size={24} color={c.primary} />} title={shown.emptyText ?? t('m.list.empty')} />
-          )
-        }
-      />
+      {shown?.display.renderer === 'calendar' && ask ? (
+        // A calendar scrolls its own hours, so the search and filters stay above it.
+        <>
+          {top}
+          <CalendarView key={JSON.stringify(ask)} request={ask} node={section ?? page.data?.view} canCreate={make?.entity === 'task'} bottomInset={bottomInset + (working ? WORK_BUTTONS_HEIGHT : 0)} />
+        </>
+      ) : (
+        <FlatList
+          data={shown ? items : []}
+          keyExtractor={(r) => r.id}
+          renderItem={({ item }) => <RowItem row={item} answer={shown!} onPress={selected.length ? () => pick(item.id) : openRow({ type: shown!.view.entity, id: item.id })} onLongPress={onLongPress ? () => onLongPress(item) : work ? () => pick(item.id) : undefined} picked={selected.length ? selected.includes(item.id) : undefined} />}
+          ItemSeparatorComponent={() => <Divider style={{ marginHorizontal: spacing.lg }} />}
+          ListHeaderComponent={top}
+          contentContainerStyle={{ paddingBottom: bottomInset + 24 + (working ? WORK_BUTTONS_HEIGHT : 0) }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          onEndReached={() => {
+            if (rows.hasNextPage && !rows.isFetchingNextPage) void rows.fetchNextPage();
+          }}
+          onEndReachedThreshold={0.6}
+          ListFooterComponent={
+            rows.isFetchingNextPage ? (
+              <ActivityIndicator color={c.primary} style={{ margin: 16 }} />
+            ) : working && !onLongPress && items.length ? (
+              <T variant="caption" muted style={{ textAlign: 'center', padding: 12 }}>
+                {t('m.work.hint')}
+              </T>
+            ) : null
+          }
+          refreshControl={<RefreshControl refreshing={page.isRefetching} onRefresh={refresh} tintColor={c.primary} />}
+          ListEmptyComponent={
+            failed ? (
+              <ErrorState title={t('common.error')} body={t('common.errorBody')} retryLabel={t('common.retry')} onRetry={() => void failed.refetch()} />
+            ) : absent ? (
+              <EmptyState icon={<Inbox size={24} color={c.primary} />} title={t('m.menu.group.coming_soon')} body={t('m.soon.body')} />
+            ) : !shown ? (
+              <ListSkeleton />
+            ) : narrowed ? (
+              <EmptyState icon={<Inbox size={24} color={c.primary} />} title={t('m.list.noMatch')} action={chosen.length ? <Button title={t('m.tasks.clearFilters')} variant="secondary" onPress={reset} /> : undefined} />
+            ) : (
+              <EmptyState icon={<Inbox size={24} color={c.primary} />} title={shown.emptyText ?? t('m.list.empty')} />
+            )
+          }
+        />
+      )}
 
       {working ? (
         <WorkButtons

@@ -95,6 +95,8 @@ function Gate() {
         <Stack.Screen name="task/[id]/edit" options={{ presentation: 'modal' }} />
         <Stack.Screen name="contact/[id]" />
         <Stack.Screen name="contact/[id]/edit" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="dashboard" />
+        <Stack.Screen name="calendar" />
         <Stack.Screen name="alerts" />
         <Stack.Screen name="settings" />
       </Stack.Protected>

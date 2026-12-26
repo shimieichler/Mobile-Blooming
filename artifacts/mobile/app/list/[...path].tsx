@@ -9,7 +9,7 @@ import { ListView } from '@/src/platform/ListView';
 
 /** Any list page of the platform's menu, by its address there ("/list/sellers" is the platform's "/sellers"). */
 export default function PlatformListScreen() {
-  const params = useLocalSearchParams<{ path: string[] }>();
+  const params = useLocalSearchParams<{ path: string[]; list?: string }>();
   const path = '/' + (Array.isArray(params.path) ? params.path : [params.path]).join('/');
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -17,12 +17,13 @@ export default function PlatformListScreen() {
   return (
     <Screen>
       <ListView
-        key={path}
+        key={path + (params.list ?? '')}
         path={path}
+        open={params.list}
         bottomInset={insets.bottom}
         header={(title, count) => (
           <ScreenHeader
-            title={name ?? title ?? ''}
+            title={(params.list ? title : name) ?? title ?? ''}
             right={count === undefined ? undefined : <T variant="small" muted tabular accessibilityLabel={t('m.list.count', { count })}>{count}</T>}
           />
         )}

@@ -13,9 +13,9 @@ import { radius, shadow, spacing } from '@/src/theme/tokens';
 import { Avatar, Button, Divider, IconButton, T } from './ui';
 
 /** Where a menu page opens in this app when it has a screen of its own; any other page opens the general list screen. */
-const OWN: Record<string, string> = { '/today': '/work', '/tasks': '/tasks', '/contacts': '/contacts' };
+const OWN: Record<string, string> = { '/today': '/work', '/tasks': '/tasks', '/contacts': '/contacts', '/dashboard': '/dashboard', '/calendar': '/calendar' };
 /** Pages of the platform that are not lists and have no screen here yet. */
-const NOT_HERE = new Set(['/dashboard', '/calendar', '/team', '/payments']);
+const NOT_HERE = new Set(['/team', '/payments']);
 type Entry = { key: string; label: string; icon?: string; route?: string };
 
 const WIDTH = 304;
