@@ -58,6 +58,12 @@ for (const r of rows) {
 
 // Mobile-only keys. English / Yiddish pairs.
 const m = {
+  "m.list.lists": ["Lists", "רשימות"],
+  "m.list.empty": ["Nothing here yet", "דאָ איז נאָך גאָרנישט"],
+  "m.list.noMatch": ["Nothing matches", "גאָרנישט שטימט"],
+  "m.list.more": ["Show more", "ווײַזט מער"],
+  "m.list.count": ["{{count}} in this list", "{{count}} אין דער רשימה"],
+  "m.list.notFound": ["This record was not found", "מען האָט דעם רעקאָרד נישט געפונען"],
   'm.login.pickAgent': ['Choose your name', 'קלײַבט אויס אײַער נאָמען'],
   'm.login.agentsOnly': ['This app is for agents only. Other roles use the web platform.', 'די אַפּ איז נאָר פֿאַר אַגענטן. אַנדערע ראָלעס נוצן די וועב פּלאַטפֿאָרמע.'],
   'm.login.language': ['Language', 'שפּראַך'],

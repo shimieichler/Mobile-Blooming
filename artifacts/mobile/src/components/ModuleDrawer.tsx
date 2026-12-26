@@ -1,73 +1,26 @@
 import { usePathname, useRouter } from 'expo-router';
-import { CalendarDays, CheckCheck, CircleDollarSign, Compass, FolderKanban, Handshake, Home, House, Inbox, KeyRound, LayoutDashboard, Megaphone, Network, Settings, Sparkles, SquareCheck, Tag, UserRound, Users, Workflow, X } from 'lucide-react-native';
+import { X } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { NavItem } from '@/src/platform/api';
+import { DataIcon } from '@/src/platform/DataIcon';
+import { useShell } from '@/src/platform/hooks';
 import { useMe } from '@/src/store/auth';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, shadow, spacing } from '@/src/theme/tokens';
-import { Avatar, Divider, IconButton, T } from './ui';
+import { Avatar, Button, Divider, IconButton, T } from './ui';
 
-/** `route`: a screen in this app. Without one the module has no mobile screen yet and shows as coming soon. */
-type Module = { key: string; icon: React.ComponentType<{ size: number; color: string }>; route?: string };
+/** Where a menu page opens in this app when it has a screen of its own; any other page opens the general list screen. */
+const OWN: Record<string, string> = { '/tasks': '/tasks', '/contacts': '/contacts' };
+/** Pages of the platform that are not lists and have no screen here yet. */
+const NOT_HERE = new Set(['/dashboard', '/today', '/calendar', '/team', '/payments']);
+type Entry = { key: string; label: string; icon?: string; route?: string };
 
-/** The web platform's menu (seed/nav.json), same names, icons and order. */
-const GROUPS: { key: string; items: Module[] }[] = [
-  {
-    key: 'overview',
-    items: [
-      { key: 'm.tabs.today', icon: Home, route: '/' },
-      { key: 'm.menu.dashboard', icon: LayoutDashboard },
-      { key: 'm.menu.today', icon: CheckCheck },
-    ],
-  },
-  {
-    key: 'pipeline_lists',
-    items: [
-      { key: 'm.menu.sellers', icon: Tag },
-      { key: 'm.menu.buyers', icon: KeyRound },
-      { key: 'm.menu.deals', icon: Handshake },
-    ],
-  },
-  {
-    key: 'work',
-    items: [
-      { key: 'm.menu.projects', icon: FolderKanban },
-      { key: 'm.menu.tasks', icon: SquareCheck, route: '/tasks' },
-      { key: 'm.menu.calendar', icon: CalendarDays },
-      { key: 'm.menu.inbox', icon: Inbox, route: '/inbox' },
-      { key: 'm.menu.ai', icon: Sparkles, route: '/assistant' },
-    ],
-  },
-  {
-    key: 'people_places',
-    items: [
-      { key: 'm.menu.contacts', icon: UserRound, route: '/contacts' },
-      { key: 'm.menu.properties', icon: House },
-    ],
-  },
-  {
-    key: 'admin',
-    items: [
-      { key: 'm.menu.team', icon: Users },
-      { key: 'm.menu.payments', icon: CircleDollarSign },
-      { key: 'm.menu.automations', icon: Workflow },
-    ],
-  },
-  {
-    key: 'coming_soon',
-    items: [
-      { key: 'm.menu.campaigns', icon: Megaphone },
-      { key: 'm.menu.matching', icon: Network },
-      { key: 'm.menu.areas', icon: Compass },
-    ],
-  },
-];
-const SETTINGS: Module = { key: 'm.settings.title', icon: Settings, route: '/settings' };
 const WIDTH = 304;
 
-/** Side drawer with every module. Opens from the trailing edge: right in English, left in Yiddish. */
+/** Side drawer with the platform's menu, as it serves it to this person. Opens from the trailing edge: right in English, left in Yiddish. */
 export function ModuleDrawer({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { t } = useTranslation();
   const { c, rtl } = useTheme();
@@ -75,6 +28,7 @@ export function ModuleDrawer({ visible, onClose }: { visible: boolean; onClose: 
   const router = useRouter();
   const pathname = usePathname();
   const { user } = useMe();
+  const shell = useShell();
   const anim = useRef(new Animated.Value(0)).current;
   const [mounted, setMounted] = useState(visible);
 
@@ -87,22 +41,23 @@ export function ModuleDrawer({ visible, onClose }: { visible: boolean; onClose: 
 
   if (!mounted) return null;
 
-  const open = (m: Module) => {
+  const sections = shell.data?.nav.sidebar.sections ?? [];
+  const entry = (i: NavItem): Entry => ({ key: i.key, label: i.label, icon: i.icon, route: i.soon || NOT_HERE.has(i.path) ? undefined : (OWN[i.path] ?? '/list' + i.path) });
+  const open = (m: Entry) => {
     onClose();
     if (m.route && m.route !== pathname) router.navigate(m.route as never);
   };
 
-  const row = (m: Module) => {
+  const row = (m: Entry) => {
     const active = m.route === pathname;
     const enabled = !!m.route;
-    const Icon = m.icon;
     return (
       <Pressable
         key={m.key}
         onPress={() => open(m)}
         disabled={!enabled}
         accessibilityRole="button"
-        accessibilityLabel={t(m.key)}
+        accessibilityLabel={m.label}
         accessibilityState={{ selected: active, disabled: !enabled }}
         style={({ pressed }) => ({
           ...rtl.row,
@@ -115,9 +70,9 @@ export function ModuleDrawer({ visible, onClose }: { visible: boolean; onClose: 
           opacity: enabled ? 1 : 0.45,
         })}
       >
-        <Icon size={20} color={active ? c.primary : c.textMuted} />
+        <DataIcon name={m.icon} size={20} color={active ? c.primary : c.textMuted} />
         <T variant={active ? 'bodyStrong' : 'body'} color={active ? c.primary : undefined} style={{ flex: 1 }}>
-          {t(m.key)}
+          {m.label}
         </T>
         {enabled ? null : (
           <T variant="caption" muted>
@@ -164,16 +119,18 @@ export function ModuleDrawer({ visible, onClose }: { visible: boolean; onClose: 
         </View>
         <Divider />
         <ScrollView contentContainerStyle={{ paddingHorizontal: spacing.sm, paddingTop: 4, paddingBottom: insets.bottom + 20 }}>
-          {GROUPS.map((g) => (
+          {row({ key: 'home', label: t('m.tabs.today'), icon: 'house', route: '/' })}
+          {shell.isError && !shell.data ? <Button title={t('common.retry')} variant="secondary" onPress={() => void shell.refetch()} style={{ margin: 12 }} /> : null}
+          {sections.map((g) => (
             <View key={g.key}>
               <T variant="label" muted style={{ paddingHorizontal: 12, paddingTop: 16, paddingBottom: 6 }}>
-                {t(`m.menu.group.${g.key}`)}
+                {g.label}
               </T>
-              {g.items.map(row)}
+              {g.items.map((i) => row(entry(i)))}
             </View>
           ))}
           <Divider style={{ marginVertical: 12 }} />
-          {row(SETTINGS)}
+          {row({ key: 'settings', label: t('m.settings.title'), icon: 'settings', route: '/settings' })}
         </ScrollView>
       </Animated.View>
     </Modal>

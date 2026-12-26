@@ -13,7 +13,7 @@ import {
 } from '@expo-google-fonts/noto-sans-hebrew';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
-import { focusManager, QueryClient } from '@tanstack/react-query';
+import { defaultShouldDehydrateQuery, focusManager, QueryClient, type Query } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -42,7 +42,9 @@ const queryClient = new QueryClient({
 // Coming back to the app refreshes what is on screen.
 if (Platform.OS !== 'web') AppState.addEventListener('change', (state) => focusManager.setFocused(state === 'active'));
 // Saved lists are dropped when the app changes to another platform address.
-const CACHE_FOR = `3:${PLATFORM_URL}`;
+const CACHE_FOR = `4:${PLATFORM_URL}`;
+// Pages and their rows are too big for the phone's small store, and are read again on opening.
+const shouldDehydrateQuery = (q: Query) => defaultShouldDehydrateQuery(q) && q.queryKey[0] !== 'page' && q.queryKey[0] !== 'rows';
 const persister = createAsyncStoragePersister({ storage: AsyncStorage, key: 'br.query-cache' });
 
 function Gate() {
@@ -82,7 +84,8 @@ function Gate() {
       </Stack.Protected>
       <Stack.Protected guard={status === 'signedIn'}>
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="property/[id]" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="list/[...path]" />
+        <Stack.Screen name="row/[type]/[id]" />
         <Stack.Screen name="task/new" options={{ presentation: 'modal' }} />
         <Stack.Screen name="task/[id]" />
         <Stack.Screen name="task/[id]/edit" options={{ presentation: 'modal' }} />
@@ -136,7 +139,7 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <ErrorBoundary>
-        <PersistQueryClientProvider client={queryClient} persistOptions={{ persister, maxAge: 24 * 3600 * 1000, buster: CACHE_FOR }}>
+        <PersistQueryClientProvider client={queryClient} persistOptions={{ persister, maxAge: 24 * 3600 * 1000, buster: CACHE_FOR, dehydrateOptions: { shouldDehydrateQuery } }}>
           <GestureHandlerRootView style={{ flex: 1 }}>
             <KeyboardProvider>
               <ThemeProvider initialTheme={boot!.theme}>

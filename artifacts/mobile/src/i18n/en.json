@@ -1110,5 +1110,11 @@
   "enum.propertyType.land": "Land",
   "enum.priority.high": "High",
   "enum.priority.normal": "Normal",
-  "enum.priority.low": "Low"
+  "enum.priority.low": "Low",
+  "m.list.lists": "Lists",
+  "m.list.empty": "Nothing here yet",
+  "m.list.noMatch": "Nothing matches",
+  "m.list.more": "Show more",
+  "m.list.count": "{{count}} in this list",
+  "m.list.notFound": "This record was not found"
 }

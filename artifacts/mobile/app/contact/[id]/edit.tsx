@@ -8,9 +8,10 @@ import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollV
 import { ScreenHeader } from '@/src/components/ScreenHeader';
 import { Button, ErrorState, IconButton, Input, ListSkeleton, Pill, Screen, T, useToast } from '@/src/components/ui';
 import { useContact, useUpdateContact } from '@/src/features/hooks';
+import { useChoices, useFieldOptions } from '@/src/platform/hooks';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing } from '@/src/theme/tokens';
-import { ContactCity, ContactLanguage, ContactRole, type Contact } from '@/src/types';
+import type { Contact } from '@/src/types';
 import { errorKey } from '@/src/utils/errorKey';
 import { draftOf, readDraft, type ContactDraft, type EditError, type EditErrors, type Entry } from '@/src/utils/contactEdit';
 
@@ -83,6 +84,9 @@ function EntryList({ label, addLabel, rows, errors, onChange, input }: { label: 
 
 function EditForm({ contact }: { contact: Contact }) {
   const { t } = useTranslation();
+  const contactTypes = useChoices('contactTypes');
+  const languages = useChoices('contactLanguages');
+  const cities = useFieldOptions('contact', 'city');
   const { c, rtl } = useTheme();
   const router = useRouter();
   const toast = useToast();
@@ -133,16 +137,16 @@ function EditForm({ contact }: { contact: Contact }) {
         <EntryList label={t('common.email')} addLabel={t('m.contact.addEmail')} rows={draft.emails} errors={errors} onChange={(emails) => set({ emails })} input={{ keyboardType: 'email-address' }} />
         <Field label={t('m.contact.type')}>
           <View style={pills}>
-            {ContactRole.options.map((r) => {
+            {contactTypes.map(({ key: r, label: name }) => {
               const on = draft.roles.includes(r);
-              return <Pill key={r} label={t(`enum.contactRole.${r}`)} selected={on} onPress={() => set({ roles: on ? draft.roles.filter((x) => x !== r) : [...draft.roles, r] })} />;
+              return <Pill key={r} label={name} selected={on} onPress={() => set({ roles: on ? draft.roles.filter((x) => x !== r) : [...draft.roles, r] })} />;
             })}
           </View>
         </Field>
         <Field label={t('common.language')}>
           <View style={pills}>
-            {ContactLanguage.options.map((l) => (
-              <Pill key={l} label={t(`m.contact.lang.${l}`)} selected={draft.language === l} onPress={() => set({ language: l })} />
+            {languages.map(({ key: l, label: name }) => (
+              <Pill key={l} label={name} selected={draft.language === l} onPress={() => set({ language: l })} />
             ))}
           </View>
         </Field>
@@ -151,8 +155,8 @@ function EditForm({ contact }: { contact: Contact }) {
         </Field>
         <Field label={t('m.contact.city')}>
           <View style={pills}>
-            {ContactCity.options.map((x) => (
-              <Pill key={x} label={t(`m.contact.cities.${x}`)} selected={draft.address.city === x} onPress={() => setAddress({ city: draft.address.city === x ? null : x })} />
+            {cities.map(({ key: x, label: name }) => (
+              <Pill key={x} label={name} selected={draft.address.city === x} onPress={() => setAddress({ city: draft.address.city === x ? null : x })} />
             ))}
           </View>
         </Field>

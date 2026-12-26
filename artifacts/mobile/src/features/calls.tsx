@@ -9,8 +9,9 @@ import { useTranslation } from 'react-i18next';
 import { AppState, Platform, Switch, View } from 'react-native';
 import { useLogCall } from '@/src/features/hooks';
 import { dateTime, relative } from '@/src/i18n/format';
+import { useChoices, useWord } from '@/src/platform/hooks';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { CallResult, type Contact, type Task } from '@/src/types';
+import type { CallResult, Contact, Task } from '@/src/types';
 import { followUpFor, REACHED, type FollowUp } from '@/src/utils/callResults';
 import { errorKey } from '@/src/utils/errorKey';
 import { formatPhone, openUrl, telUrl } from '@/src/utils/phone';
@@ -32,6 +33,7 @@ export function CallsProvider({ children }: { children: React.ReactNode }) {
   const { c, lang } = useTheme();
   const toast = useToast();
   const logCall = useLogCall();
+  const word = useWord();
 
   const [pickFor, setPickFor] = useState<Pending | null>(null);
   const [logFor, setLogFor] = useState<Pending | null>(null);
@@ -126,7 +128,7 @@ export function CallsProvider({ children }: { children: React.ReactNode }) {
                 durationSec: data.outcome === REACHED ? data.minutes * 60 : 0,
                 note: data.note,
                 startedAt: new Date(logFor.startedAt).toISOString(),
-                followUp: data.followUp && { ...data.followUp, title: `${t(`enum.taskType.${data.followUp.type}`)} · ${logFor.contact.firstName} ${logFor.contact.lastName}` },
+                followUp: data.followUp && { ...data.followUp, title: `${word('taskTypes', data.followUp.type)} · ${logFor.contact.firstName} ${logFor.contact.lastName}` },
                 returnsCommunicationId: logFor.returnsCommunicationId,
                 phoneId: logFor.phoneId,
                 taskId: taskOfCall(logFor)?.id,
@@ -168,6 +170,8 @@ function CallLogSheet({
   startedLabel: string;
 }) {
   const { t } = useTranslation();
+  const word = useWord();
+  const results = useChoices('callResults');
   const { c, lang, rtl } = useTheme();
   const estimated = Math.max(1, Math.round((Date.now() - pending.startedAt) / 60000));
   const [outcome, setOutcome] = useState<CallResult | null>(null);
@@ -202,8 +206,8 @@ function CallLogSheet({
         {t('m.call.outcome')}
       </T>
       <View style={{ ...rtl.row, flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
-        {CallResult.options.map((o) => (
-          <Pill key={o} label={t(`enum.callResult.${o}`)} selected={outcome === o} tone={o === 'do_not_call' ? 'danger' : 'neutral'} onPress={() => setOutcome(o)} />
+        {results.map(({ key: o, label }) => (
+          <Pill key={o} label={label} selected={outcome === o} tone={o === 'do_not_call' ? 'danger' : 'neutral'} onPress={() => setOutcome(o)} />
         ))}
       </View>
 
@@ -231,7 +235,7 @@ function CallLogSheet({
           <View style={{ flex: 1 }}>
             <T variant="body">{t('m.call.createFollowUp')}</T>
             <T variant="small" muted>
-              {t(`enum.taskType.${followUp.type}`)} · {dateTime(followUp.dueAt, lang)}
+              {word('taskTypes', followUp.type)} · {dateTime(followUp.dueAt, lang)}
             </T>
           </View>
           <Switch value={wantFollowUp} onValueChange={setWantFollowUp} trackColor={{ true: c.primaryFill }} thumbColor="#fff" />

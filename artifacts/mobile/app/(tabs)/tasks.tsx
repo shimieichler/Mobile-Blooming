@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { CheckSquare, Plus, Search, SlidersHorizontal } from 'lucide-react-native';
+import { CheckSquare, ListTree, Plus, Search, SlidersHorizontal } from 'lucide-react-native';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, RefreshControl, View } from 'react-native';
@@ -9,9 +9,10 @@ import { Button, EmptyState, ErrorState, IconButton, Input, ListSkeleton, Pill, 
 import { useDirectory, useTasks } from '@/src/features/hooks';
 import { useTaskActions } from '@/src/features/useTaskActions';
 import { useDebounced } from '@/src/features/useDebounced';
+import { useChoices } from '@/src/platform/hooks';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing } from '@/src/theme/tokens';
-import { PriorityBand, TaskType, type Task } from '@/src/types';
+import type { PriorityBand, Task, TaskType } from '@/src/types';
 import { segmentOf, sortTasks, type TaskSegment } from '@/src/utils/priority';
 import { useTabContentInset } from '@/src/features/tabBar';
 
@@ -26,6 +27,8 @@ export default function TasksScreen() {
   const tasks = useTasks();
   const directory = useDirectory();
   const actions = useTaskActions();
+  const taskTypes = useChoices('taskTypes');
+  const priorities = useChoices('taskPriorities');
 
   const [segment, setSegment] = useState<TaskSegment>('today');
   const [query, setQuery] = useState('');
@@ -112,6 +115,7 @@ export default function TasksScreen() {
             onPress={() => setFiltersOpen(true)}
             badge={activeFilters || undefined}
           />
+          <IconButton label={t('m.list.lists')} icon={<ListTree size={20} color={c.text} />} variant="soft" onPress={() => router.push('/list/tasks')} />
         </View>
         <SegmentedControl
           scrollable
@@ -181,16 +185,16 @@ export default function TasksScreen() {
           {t('m.tasks.type')}
         </T>
         <View style={{ ...rtl.row, flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
-          {TaskType.options.map((ty) => (
-            <Pill key={ty} label={t(`enum.taskType.${ty}`)} selected={types.has(ty)} onPress={() => toggle(types, ty, setTypes)} size="sm" />
+          {taskTypes.map(({ key: ty, label }) => (
+            <Pill key={ty} label={label} selected={types.has(ty)} onPress={() => toggle(types, ty, setTypes)} size="sm" />
           ))}
         </View>
         <T variant="label" muted style={{ marginBottom: 8 }}>
           {t('m.tasks.priority')}
         </T>
         <View style={{ ...rtl.row, flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
-          {PriorityBand.options.map((b) => (
-            <Pill key={b} label={t(`enum.priority.${b}`)} selected={bands.has(b)} onPress={() => toggle(bands, b, setBands)} size="sm" />
+          {priorities.map(({ key: b, label }) => (
+            <Pill key={b} label={label} selected={bands.has(b)} onPress={() => toggle(bands, b, setBands)} size="sm" />
           ))}
         </View>
       </Sheet>

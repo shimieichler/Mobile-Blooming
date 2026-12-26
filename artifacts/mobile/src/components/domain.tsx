@@ -1,5 +1,5 @@
 /**
- * Domain components: TaskCard, PriorityBadge, ContactRow, TimelineItem, SnoozeSheet.
+ * Domain components: TaskCard, PriorityBadge, TimelineItem, SnoozeSheet.
  */
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
@@ -7,22 +7,16 @@ import {
   AlarmClock,
   ArrowDownLeft,
   ArrowUpRight,
-  CalendarClock,
   Check,
   ClipboardList,
-  FilePenLine,
   FileSignature,
   Home,
-  Lock,
   Mail,
   MessageCircle,
   MessageSquare,
   Paperclip,
   Phone,
   PhoneMissed,
-  Reply,
-  SearchCheck,
-  ShieldCheck,
   UserCircle,
 } from 'lucide-react-native';
 import React, { useRef } from 'react';
@@ -30,41 +24,31 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { dateShort, dayHeader, dueLabel, durationMin, relative, time } from '@/src/i18n/format';
+import { DataIcon } from '@/src/platform/DataIcon';
+import { useChoices, useWord } from '@/src/platform/hooks';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing } from '@/src/theme/tokens';
-import type { ContactSummary } from '@/src/api/endpoints';
 import type { Communication, Task, TaskType } from '@/src/types';
 import { REACHED } from '@/src/utils/callResults';
 import { isOverdue } from '@/src/utils/priority';
-import { Avatar, Badge, Button, Card, Row, Sheet, SheetOption, T, useToast, type Tone } from './ui';
+import { Badge, Button, Card, Row, Sheet, SheetOption, T, useToast, type Tone } from './ui';
 
 // ---------- icons ----------
+function TaskTypeIcon({ type, color, size }: { type: TaskType; color: string; size: number }) {
+  const types = useChoices('taskTypes');
+  return <DataIcon name={types.find((x) => x.key === type)?.icon ?? 'clipboard-list'} size={size} color={color} />;
+}
+/** The platform's icon for a task type. */
 export function taskTypeIcon(type: TaskType, color: string, size = 18) {
-  const p = { size, color, strokeWidth: 2 };
-  switch (type) {
-    case 'call':
-      return <Phone {...p} />;
-    case 'follow_up':
-      return <Reply {...p} />;
-    case 'review':
-      return <SearchCheck {...p} />;
-    case 'approve':
-      return <ShieldCheck {...p} />;
-    case 'one_off':
-      return <FilePenLine {...p} />;
-    case 'meeting':
-      return <CalendarClock {...p} />;
-    default:
-      return <ClipboardList {...p} />;
-  }
+  return <TaskTypeIcon type={type} color={color} size={size} />;
 }
 
 // ---------- Priority badge ----------
 export function PriorityBadge({ band, urgency, size }: { band: Task['priorityBand']; urgency?: Task['urgency']; size?: 'sm' }) {
-  const { t } = useTranslation();
+  const word = useWord();
   const tone: Tone = band === 'high' ? 'primary' : band === 'normal' ? 'warning' : 'neutral';
   void size;
-  return <Badge label={t(`enum.priority.${band}`)} tone={tone} solid={band === 'high'} dot={urgency === 'critical'} />;
+  return <Badge label={word('taskPriorities', band)} tone={tone} solid={band === 'high'} dot={urgency === 'critical'} />;
 }
 
 // ---------- Task card ----------
@@ -270,46 +254,6 @@ export function SnoozeSheet({
   );
 }
 
-// ---------- Contact row ----------
-export function ContactRow({ contact, onPress, onLongPress }: { contact: ContactSummary; onPress: () => void; onLongPress?: () => void }) {
-  const { c, lang, rtl } = useTheme();
-  const { t } = useTranslation();
-  const name = `${contact.firstName} ${contact.lastName}`;
-  return (
-    <Pressable
-      onPress={onPress}
-      onLongPress={onLongPress}
-      accessibilityRole="button"
-      style={({ pressed }) => ({
-        ...rtl.row,
-        alignItems: 'center',
-        gap: 12,
-        paddingHorizontal: spacing.lg,
-        paddingVertical: 12,
-        backgroundColor: pressed ? c.primarySoft : 'transparent',
-      })}
-    >
-      <Avatar name={name} size={44} />
-      <View style={{ flex: 1, gap: 4 }}>
-        <Row gap={6}>
-          <T variant="bodyStrong" numberOfLines={1} style={{ flexShrink: 1 }}>
-            {name}
-          </T>
-          {contact.doNotContact ? <Lock size={14} color={c.danger} /> : null}
-        </Row>
-        <Row gap={6} style={{ flexWrap: 'wrap' }}>
-          {contact.roles.slice(0, 2).map((r) => (
-            <Badge key={r} label={t(`enum.contactRole.${r}`)} tone="primary" />
-          ))}
-        </Row>
-      </View>
-      <T variant="caption" muted style={{ maxWidth: 90, textAlign: rtl.textEnd }} numberOfLines={2}>
-        {contact.lastContactedAt ? relative(contact.lastContactedAt, lang) : t('contacts.never')}
-      </T>
-    </Pressable>
-  );
-}
-
 // ---------- Timeline ----------
 export function channelIcon(channel: Communication['channel'], color: string, size = 18) {
   switch (channel) {
@@ -345,6 +289,7 @@ export function TimelineItem({
 }) {
   const { c, lang, mirror } = useTheme();
   const { t } = useTranslation();
+  const word = useWord();
   const [showTranscript, setShowTranscript] = React.useState(false);
   const toast = useToast();
   const missed = item.channel === 'call' && item.missed;
@@ -382,7 +327,7 @@ export function TimelineItem({
                 {missed ? (
                   <Badge label={item.returnedAt ? t('m.timeline.returned') : t('contact.missed')} tone={item.returnedAt ? 'success' : 'danger'} />
                 ) : item.outcome && item.outcome !== REACHED ? (
-                  <Badge label={t(`enum.callResult.${item.outcome}`)} tone={item.outcome === 'do_not_call' ? 'danger' : 'warning'} />
+                  <Badge label={word('callResults', item.outcome)} tone={item.outcome === 'do_not_call' ? 'danger' : 'warning'} />
                 ) : item.durationSec ? (
                   <Badge label={t('m.timeline.duration', { minutes: durationMin(item.durationSec) })} />
                 ) : null}

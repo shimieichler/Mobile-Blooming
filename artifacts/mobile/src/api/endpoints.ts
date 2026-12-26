@@ -40,7 +40,7 @@ export type TaskEdit = Pick<Task, 'type' | 'title' | 'description' | 'dueAt' | '
 
 /** What a contact list shows; the full contact is read when it opens. */
 export type ContactSummary = Pick<Contact, 'id' | 'firstName' | 'lastName' | 'roles' | 'lastContactedAt'> & { doNotContact: boolean };
-export type ContactPageParams = { q?: string; role?: string; cursor?: string | null };
+export type ContactPageParams = { q?: string; cursor?: string | null };
 export type ContactPage = { items: ContactSummary[]; nextCursor: string | null; total: number | null };
 export type ContactDetail = {
   contact: Contact;

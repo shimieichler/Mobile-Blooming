@@ -2,7 +2,7 @@
  * TanStack Query hooks over the API contract. Mutations are optimistic where
  * the guide requires it (complete/snooze).
  */
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { api } from '@/src/api';
 import type { CallLogInput, ContactDetail, ContactPageParams, CreateTaskInput, TaskEdit } from '@/src/api/endpoints';
 import type { Communication, Contact, Task } from '@/src/types';
@@ -14,6 +14,11 @@ export const keys = {
   contact: (id: string) => ['contact', id] as const,
   comms: (contactId: string) => ['comms', contactId] as const,
   directory: ['directory'] as const,
+};
+
+/** The platform's own lists and record pages, which show the same records. */
+const refreshPages = (qc: QueryClient) => {
+  for (const queryKey of [['page'], ['rows']]) void qc.invalidateQueries({ queryKey });
 };
 
 export function useTasks() {
@@ -59,6 +64,7 @@ function patchTaskInCaches(qc: ReturnType<typeof useQueryClient>, id: string, pa
 export function useTaskMutations() {
   const qc = useQueryClient();
   const invalidateAfter = () => {
+    refreshPages(qc);
     void qc.invalidateQueries({ queryKey: keys.tasks });
     void qc.invalidateQueries({ queryKey: ['task'] });
     void qc.invalidateQueries({ queryKey: ['contact'] });
@@ -141,6 +147,7 @@ export function useUpdateContact(base: Contact) {
   return useMutation({
     mutationFn: (edit: ContactEdit) => api.updateContact(id, edit, base),
     onSuccess: (contact) => {
+      refreshPages(qc);
       qc.setQueryData<ContactDetail>(keys.contact(id), (old) => (old ? { ...old, contact } : old));
       // Every screen that shows the contact's name or details.
       for (const queryKey of [keys.contact(id), ['contacts'], ['task'], keys.tasks, keys.directory]) void qc.invalidateQueries({ queryKey });
@@ -161,6 +168,7 @@ export function useLogCall() {
       }
     },
     onSettled: (_r, _e, input) => {
+      refreshPages(qc);
       void qc.invalidateQueries({ queryKey: keys.comms(input.contactId) });
       void qc.invalidateQueries({ queryKey: keys.contact(input.contactId) });
       void qc.invalidateQueries({ queryKey: keys.tasks });

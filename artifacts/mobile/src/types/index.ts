@@ -19,31 +19,11 @@ export const UserSchema = z.object({
 export type User = z.infer<typeof UserSchema>;
 
 // The web platform's contact types (seed/choices.json contact_type).
-export const ContactRole = z.enum([
-  'seller',
-  'buyer',
-  'buyers_agent',
-  'vendor',
-  'tenant',
-  'investor',
-  'renter',
-  'property_manager',
-]);
+export const ContactRole = z.string();
 export type ContactRole = z.infer<typeof ContactRole>;
 
 // The web platform's sources (seed/sources.json).
-export const ContactSource = z.enum([
-  'fsbo_sign',
-  'referral',
-  'expired',
-  'long_tenure',
-  'map_extraction',
-  'website',
-  'cold_call',
-  'address_list',
-  'manual',
-  'import',
-]);
+export const ContactSource = z.string();
 export const Channel = z.enum(['call', 'sms', 'email', 'chat']);
 export type Channel = z.infer<typeof Channel>;
 
@@ -64,16 +44,10 @@ export const PhoneSchema = z.object({
 });
 
 // The languages a contact may speak (seed/choices.json contact_languages); the app itself stays en/yi.
-export const ContactLanguage = z.enum([
-  'en',
-  'yi',
-  'he',
-  'es',
-  'ru',
-]);
+export const ContactLanguage = z.string();
 
 // The web platform's cities (seed/choices.json cities).
-export const ContactCity = z.enum(['monroe', 'kiryas_joel', 'blooming_grove', 'chester']);
+export const ContactCity = z.string();
 
 export const ContactAddressSchema = z.object({
   street: z.string().nullable(),
@@ -217,16 +191,9 @@ export const DealSchema = z.object({
 export type Deal = z.infer<typeof DealSchema>;
 
 // The web platform's task types (seed/task_types.json), same keys and order.
-export const TaskType = z.enum([
-  'call',
-  'follow_up',
-  'review',
-  'approve',
-  'one_off',
-  'meeting',
-]);
+export const TaskType = z.string();
 export type TaskType = z.infer<typeof TaskType>;
-export const PriorityBand = z.enum(['high', 'normal', 'low']);
+export const PriorityBand = z.string();
 export type PriorityBand = z.infer<typeof PriorityBand>;
 export const Urgency = z.enum(['critical', 'high', 'normal', 'low']);
 export type Urgency = z.infer<typeof Urgency>;
@@ -271,15 +238,7 @@ export const TaskSchema = z.object({
 export type Task = z.infer<typeof TaskSchema>;
 
 // The web platform's call results (seed/choices.json call_result), same keys and order.
-export const CallResult = z.enum([
-  'no_answer',
-  'busy',
-  'voicemail',
-  'not_in_service',
-  'good_number',
-  'do_not_call',
-  'wrong_person',
-]);
+export const CallResult = z.string();
 export type CallResult = z.infer<typeof CallResult>;
 
 export const CommunicationSchema = z.object({

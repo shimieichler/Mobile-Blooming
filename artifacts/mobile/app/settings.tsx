@@ -83,11 +83,12 @@ function Toggle<V extends string>({ label, options, value, onChange }: { label: 
 
 export default function SettingsScreen() {
   const { t } = useTranslation();
-  const { c, font, lang, setThemePref, setLang, mirror, rtl } = useTheme();
+  const { c, font, lang, setThemePref, mirror, rtl } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user } = useMe();
-  const { logout } = useAuth();
+  const { logout, setLanguage } = useAuth();
+  const toast = useToast();
 
   const [push, setPush] = useState(false);
   useEffect(() => {
@@ -178,7 +179,7 @@ export default function SettingsScreen() {
                   { value: 'yi', label: 'ייִדיש' },
                 ]}
                 value={lang}
-                onChange={(l) => void setLang(l)}
+                onChange={(l) => void setLanguage(l).catch(() => toast.show(t('common.error'), 'error'))}
               />
             }
           />

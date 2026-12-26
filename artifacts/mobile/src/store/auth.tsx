@@ -3,9 +3,11 @@ import { useQueryClient } from '@tanstack/react-query';
 import * as SecureStore from 'expo-secure-store';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform } from 'react-native';
-import { setLiveSession } from '@/src/api/live';
+import { action, setLiveSession } from '@/src/api/live';
 import { fetchMember } from '@/src/api/member';
 import { endSession, passwordSignIn } from '@/src/api/signIn';
+import type { Lang } from '@/src/i18n';
+import { useTheme } from '@/src/theme/ThemeProvider';
 import type { User } from '@/src/types';
 
 /** The platform session's token. */
@@ -37,6 +39,8 @@ type AuthState = {
   signIn: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshMe: () => Promise<void>;
+  /** Saves the language on the platform account, so the platform's own words follow, then turns the app. Throws when refused. */
+  setLanguage: (lang: Lang) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -44,6 +48,7 @@ const AuthContext = createContext<AuthState | null>(null);
 /** The web platform's accounts: this phone keeps the session's token, and the platform's own /me says who the member is. */
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const qc = useQueryClient();
+  const { setLang } = useTheme();
   const tokenRef = useRef<string | null>(null);
   const [status, setStatus] = useState<AuthState['status']>('loading');
   const [user, setUser] = useState<User | null>(null);
@@ -78,9 +83,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (qc.getQueryData(['member']) !== result.id) qc.clear();
     qc.setQueryData(['member'], result.id);
     setLiveSession({ memberId: result.id, getToken: async () => token, onEnded: () => void forget(token) });
-    setUser({ ...result, phone: null, language: 'en' });
+    const { userId: _userId, userVersion: _userVersion, ...member } = result;
+    setUser({ ...member, phone: null });
+    await setLang(result.language);
     setStatus('signedIn');
-  }, [qc, forget]);
+  }, [qc, forget, setLang]);
+
+  const setLanguage = useCallback(
+    async (lang: Lang) => {
+      // The account may have changed on another device since sign-in, so its version is read fresh.
+      const me = await fetchMember(async () => tokenRef.current);
+      if (typeof me === 'string') throw new Error(me);
+      await action('update_fields', { entity: 'user', id: me.userId, version: me.userVersion, fields: { locale: lang } });
+      await setLang(lang);
+      void qc.invalidateQueries();
+    },
+    [qc, setLang],
+  );
 
   useEffect(() => {
     let current = true;
@@ -119,8 +138,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signIn,
       logout,
       refreshMe: load,
+      setLanguage,
     }),
-    [status, user, signIn, logout, load],
+    [status, user, signIn, logout, load, setLanguage],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

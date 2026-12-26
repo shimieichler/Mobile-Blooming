@@ -10,9 +10,10 @@ import { Button, ErrorState, HScroll, Input, ListSkeleton, Pill, Screen, T, useT
 import type { TaskEdit } from '@/src/api/endpoints';
 import { useTask, useTaskMutations } from '@/src/features/hooks';
 import { dateShort, dateTime, time } from '@/src/i18n/format';
+import { useChoices } from '@/src/platform/hooks';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing } from '@/src/theme/tokens';
-import { PriorityBand, TaskType, type Task } from '@/src/types';
+import type { Task } from '@/src/types';
 import { dayChoices, timeChoices } from '@/src/utils/dueChoices';
 import { errorKey } from '@/src/utils/errorKey';
 
@@ -36,6 +37,8 @@ function EditForm({ task }: { task: Task }) {
   const toast = useToast();
   const insets = useSafeAreaInsets();
   const { update } = useTaskMutations();
+  const taskTypes = useChoices('taskTypes');
+  const priorities = useChoices('taskPriorities');
   // The saved task the form started from, kept even if the task refreshes behind it.
   const [saved] = useState(task);
   const [base] = useState<TaskEdit>({ type: task.type, title: task.title, description: task.description, dueAt: task.dueAt, priorityBand: task.priorityBand });
@@ -72,8 +75,8 @@ function EditForm({ task }: { task: Task }) {
         <View>
           {label(t('common.type'))}
           <View style={{ ...rtl.row, flexWrap: 'wrap', gap: 8 }}>
-            {TaskType.options.map((ty) => (
-              <Pill key={ty} label={t(`enum.taskType.${ty}`)} icon={taskTypeIcon(ty, draft.type === ty ? c.onPrimary : c.textMuted, 14)} selected={draft.type === ty} onPress={() => set({ type: ty })} />
+            {taskTypes.map(({ key: ty, label: name }) => (
+              <Pill key={ty} label={name} icon={taskTypeIcon(ty, draft.type === ty ? c.onPrimary : c.textMuted, 14)} selected={draft.type === ty} onPress={() => set({ type: ty })} />
             ))}
           </View>
         </View>
@@ -101,8 +104,8 @@ function EditForm({ task }: { task: Task }) {
         <View>
           {label(t('common.priority'))}
           <View style={{ ...rtl.row, flexWrap: 'wrap', gap: 8 }}>
-            {PriorityBand.options.map((b) => (
-              <Pill key={b} label={t(`enum.priority.${b}`)} selected={draft.priorityBand === b} onPress={() => set({ priorityBand: b })} />
+            {priorities.map(({ key: b, label: name }) => (
+              <Pill key={b} label={name} selected={draft.priorityBand === b} onPress={() => set({ priorityBand: b })} />
             ))}
           </View>
         </View>

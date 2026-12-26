@@ -37,7 +37,7 @@ export class HttpError extends Error {
   }
 }
 
-async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown, headers: Record<string, string> = {}): Promise<T> {
+export async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown, headers: Record<string, string> = {}): Promise<T> {
   const token = await getToken();
   if (!token) throw new HttpError(401, 'unauthorized', 'Not signed in');
   const abort = new AbortController();
@@ -58,7 +58,7 @@ async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown, 
     clearTimeout(timer);
   }
 }
-const action = <T>(name: string, inputs: unknown) => request<T>('POST', `/actions/${name}`, { inputs }, { 'Idempotency-Key': randomUUID() });
+export const action = <T>(name: string, inputs: unknown) => request<T>('POST', `/actions/${name}`, { inputs }, { 'Idempotency-Key': randomUUID() });
 
 // ---------- what the platform sends ----------
 type Ref = { type: string; id: string; title: string };
@@ -123,7 +123,7 @@ const obj = (row: Row, field: string) => {
 const keyOf = (cell: Cell | Cell[] | undefined) => (typeof cell === 'string' ? cell : cell && typeof cell === 'object' && !Array.isArray(cell) ? (cell.key ?? null) : null);
 
 // ---------- tasks ----------
-// Keys (types, priorities, sources, cities) are the platform's own lists, which src/types mirrors.
+// Keys (types, priorities, sources, cities) are the platform's own lists; their words come from src/platform.
 function toTask(t: TaskWire): Task {
   return {
     ...blankTask,
@@ -256,9 +256,8 @@ function toSummary(row: Row): ContactSummary {
 }
 
 async function contactPage(p: ContactPageParams, limit = CONTACT_PAGE) {
-  const filters: Filter[] = p.role && p.role !== 'all' ? [{ field: 'contact_type', op: 'in', value: [p.role] }] : [];
   const sort = [{ field: 'last_name', dir: 'asc' as const }, { field: 'first_name', dir: 'asc' as const }];
-  const page = await query({ view: view('contact', CONTACT_COLUMNS, filters, sort), limit, ...(p.q ? { search: p.q } : {}), ...(p.cursor ? { cursor: p.cursor } : {}) });
+  const page = await query({ view: view('contact', CONTACT_COLUMNS, [], sort), limit, ...(p.q ? { search: p.q } : {}), ...(p.cursor ? { cursor: p.cursor } : {}) });
   return { items: page.rows.map(toSummary), nextCursor: page.nextCursor, total: page.total ?? null };
 }
 

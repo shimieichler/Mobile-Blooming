@@ -11,6 +11,7 @@ import { useCalls } from '@/src/features/calls';
 import { useTask } from '@/src/features/hooks';
 import { useTaskActions } from '@/src/features/useTaskActions';
 import { dateTime, dueLabel, money, relative } from '@/src/i18n/format';
+import { useWord } from '@/src/platform/hooks';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing } from '@/src/theme/tokens';
 import { errorKey } from '@/src/utils/errorKey';
@@ -26,6 +27,7 @@ export default function TaskDetailScreen() {
   const { startCall } = useCalls();
   const q = useTask(id);
   const actions = useTaskActions();
+  const word = useWord();
 
   if (q.isLoading) {
     return (
@@ -68,7 +70,7 @@ export default function TaskDetailScreen() {
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: insets.bottom + 120, gap: 14 }}>
         <View style={{ ...rtl.row, alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <PriorityBadge band={task.priorityBand} urgency={task.urgency} />
-          <Badge label={t(`enum.taskType.${task.type}`)} icon={taskTypeIcon(task.type, c.textMuted, 13)} />
+          <Badge label={word('taskTypes', task.type)} icon={taskTypeIcon(task.type, c.textMuted, 13)} />
           {status === 'done' ? <Badge label={t('tasks.state.done')} tone="success" /> : status === 'snoozed' ? <Badge label={t('tasks.state.snoozed')} tone="info" /> : overdue ? <Badge label={t('tasks.state.overdue')} tone="danger" /> : null}
           {task.signatureStatus !== 'none' ? <Badge label={t(`enum.signature.${task.signatureStatus}`)} tone={task.signatureStatus === 'signed' ? 'success' : 'warning'} icon={<FileSignature size={13} color={c.textMuted} />} /> : null}
         </View>
@@ -118,7 +120,7 @@ export default function TaskDetailScreen() {
                       {contact.firstName} {contact.lastName}
                     </T>
                     <T variant="small" muted>
-                      {contact.roles.map((r) => t(`enum.contactRole.${r}`)).join(' · ')}
+                      {contact.roles.map((r) => word('contactTypes', r)).join(' · ')}
                     </T>
                   </View>
                   <Pressable onPress={() => startCall(contact, { task })} style={{ paddingHorizontal: 14, height: 34, borderRadius: radius.pill, backgroundColor: c.primaryFill, justifyContent: 'center' }}>
@@ -130,7 +132,7 @@ export default function TaskDetailScreen() {
               </Card>
             ) : null}
             {property ? (
-              <Card onPress={() => router.push(`/property/${property.id}`)}>
+              <Card onPress={() => router.push(`/row/property/${property.id}`)}>
                 <View style={{ ...rtl.row, alignItems: 'center', gap: 12 }}>
                   <Building2 size={20} color={c.primary} />
                   <View style={{ flex: 1 }}>

@@ -1,6 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Building2, CheckSquare, Handshake, Mail, Pencil, Phone, Plus } from 'lucide-react-native';
+import { CheckSquare, Mail, Pencil, Phone, Plus } from 'lucide-react-native';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, ScrollView, View } from 'react-native';
@@ -11,7 +11,9 @@ import { Avatar, Badge, Button, Card, EmptyState, ErrorState, IconButton, KV, Li
 import { useCalls } from '@/src/features/calls';
 import { useCommunications, useContact, useDirectory } from '@/src/features/hooks';
 import { useTaskActions } from '@/src/features/useTaskActions';
-import { dayKey, money, relative } from '@/src/i18n/format';
+import { dayKey, relative } from '@/src/i18n/format';
+import { usePage, useWord } from '@/src/platform/hooks';
+import { RecordCards, RecordList, recordTabs } from '@/src/platform/RecordParts';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, shadow, spacing } from '@/src/theme/tokens';
 import type { Communication, Contact } from '@/src/types';
@@ -20,6 +22,8 @@ import { effectiveStatus, sortTasks } from '@/src/utils/priority';
 
 type Tab = 'overview' | 'timeline' | 'tasks';
 const TABS: Tab[] = ['overview', 'timeline', 'tasks'];
+/** The platform's lists this page already shows in tabs of its own. */
+const OWN_TABS = ['events.timeline', 'calls.contact', 'tasks.linked'];
 
 function ActionButton({ icon, label, onPress, disabled }: { icon: React.ReactNode; label: string; onPress: () => void; disabled?: boolean }) {
   const { c } = useTheme();
@@ -45,6 +49,8 @@ export default function ContactDetailScreen() {
   const comms = useCommunications(id);
   const directory = useDirectory();
   const actions = useTaskActions();
+  const word = useWord();
+  const record = usePage({ ctx: { type: 'contact', id } });
   const [tab, setTab] = useState<Tab>('overview');
   const [emailPick, setEmailPick] = useState(false);
 
@@ -91,9 +97,6 @@ export default function ContactDetailScreen() {
   const name = `${contact.firstName} ${contact.lastName}`;
   const dnc = contact.preferences.doNotContact;
   const agentName = directory.data?.users.find((u) => u.id === contact.assignedAgentId)?.name;
-  const address = contact.address
-    ? [contact.address.street, contact.address.city ? t(`m.contact.cities.${contact.address.city}`) : null, [contact.address.state, contact.address.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ')
-    : null;
   const editButton = <IconButton label={t('m.contact.edit')} icon={<Pencil size={20} color={c.text} />} onPress={() => router.push(`/contact/${contact.id}/edit`)} />;
 
   const copy = async (v: string) => {
@@ -114,7 +117,7 @@ export default function ContactDetailScreen() {
         </T>
         <View style={{ ...rtl.row, flexWrap: 'wrap', gap: 6, justifyContent: 'center' }}>
           {contact.roles.map((r) => (
-            <Badge key={r} label={t(`enum.contactRole.${r}`)} tone="primary" />
+            <Badge key={r} label={word('contactTypes', r)} tone="primary" />
           ))}
           {dnc ? <Badge label={t('contact.dnc')} tone="danger" /> : null}
         </View>
@@ -140,6 +143,7 @@ export default function ContactDetailScreen() {
     </View>
   );
 
+  const lists = record.data ? recordTabs(record.data).filter((x) => !OWN_TABS.includes(x.lists[0]!.settings.list as string)) : [];
   const overview = (
     <View style={{ paddingHorizontal: spacing.lg, gap: 14, paddingBottom: insets.bottom + 40 }}>
       <Card>
@@ -149,11 +153,6 @@ export default function ContactDetailScreen() {
         {contact.emails.map((e) => (
           <KV key={e} label={t('common.email')} value={e} onPress={() => void copy(e)} />
         ))}
-        <KV label={t('m.contact.company')} value={contact.company} />
-        <KV label={t('common.address')} value={address} />
-        <KV label={t('common.language')} value={t(`m.contact.lang.${contact.language}`)} />
-        <KV label={t('common.source')} value={t(`enum.source.${contact.source}`)} />
-        <KV label={t('m.contact.sourceDetail')} value={contact.sourceDetail} />
         <KV label={t('common.assignedAgent')} value={agentName ?? t('common.unassigned')} />
         {contact.tags.length ? (
           <View style={{ ...rtl.row, flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
@@ -163,46 +162,14 @@ export default function ContactDetailScreen() {
           </View>
         ) : null}
       </Card>
-
-      {(q.data?.properties.length ?? 0) > 0 ? (
-        <View style={{ gap: 8 }}>
-          <SectionHeader title={t('m.contact.linkedProperties')} style={{ paddingHorizontal: 0 }} />
-          {q.data!.properties.map((p) => (
-            <Card key={p.id} onPress={() => router.push(`/property/${p.id}`)}>
-              <View style={{ ...rtl.row, alignItems: 'center', gap: 12 }}>
-                <Building2 size={20} color={c.primary} />
-                <View style={{ flex: 1 }}>
-                  <T variant="bodyStrong">{p.address.street}</T>
-                  <T variant="small" muted>
-                    {p.ownerContactId === contact.id ? t('contact.owner') : t('contact.tenant')} · {p.status ? `${t(`enum.propertyStatus.${p.status}`)} · ` : ''}{money(p.verifiedData.price ?? p.mlsData.price)}
-                  </T>
-                </View>
-              </View>
-            </Card>
-          ))}
-        </View>
-      ) : null}
-
-      {(q.data?.deals.length ?? 0) > 0 ? (
-        <View style={{ gap: 8 }}>
-          <SectionHeader title={t('m.contact.openDeals')} style={{ paddingHorizontal: 0 }} />
-          {q.data!.deals.map((d) => (
-            <Card key={d.id}>
-              <View style={{ ...rtl.row, alignItems: 'center', gap: 12 }}>
-                <Handshake size={20} color={c.primary} />
-                <View style={{ flex: 1 }}>
-                  <T variant="bodyStrong">
-                    {t('m.task.deal')} · {money(d.price)}
-                  </T>
-                  <T variant="small" muted>
-                    {t(`stages.${d.stage}`)} · {directory.data?.properties.find((p) => p.id === d.propertyId)?.street ?? ''}
-                  </T>
-                </View>
-              </View>
-            </Card>
-          ))}
-        </View>
-      ) : null}
+      {record.data ? (
+        <RecordCards page={record.data} id={contact.id} omit={contact.phones.length || contact.emails.length ? ['phone', 'email'] : []} />
+      ) : record.isError ? (
+        <Button title={t('common.retry')} variant="secondary" onPress={() => void record.refetch()} />
+      ) : (
+        <ListSkeleton rows={2} />
+      )}
+      {lists.flatMap((x) => x.lists.map((n) => <RecordList key={n.id} node={n} ctx={{ type: 'contact', id: contact.id }} titled />))}
     </View>
   );
 

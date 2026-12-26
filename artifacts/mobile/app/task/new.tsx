@@ -10,9 +10,10 @@ import { Button, Input, Pill, Sheet, SheetOption, T, useToast } from '@/src/comp
 import { useContact, useContactPages, useTaskMutations } from '@/src/features/hooks';
 import { useDebounced } from '@/src/features/useDebounced';
 import { dateTime } from '@/src/i18n/format';
+import { useChoices } from '@/src/platform/hooks';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing } from '@/src/theme/tokens';
-import { TaskType } from '@/src/types';
+import type { TaskType } from '@/src/types';
 import { errorKey } from '@/src/utils/errorKey';
 
 type DuePreset = 'today' | 'tomorrow' | 'in3days' | 'nextWeek';
@@ -38,6 +39,7 @@ export default function NewTaskScreen() {
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ contactId?: string }>();
   const { create } = useTaskMutations();
+  const taskTypes = useChoices('taskTypes');
 
   const [title, setTitle] = useState('');
   const [type, setType] = useState<TaskType>('follow_up');
@@ -50,7 +52,7 @@ export default function NewTaskScreen() {
   const contact = useContact(contactId ?? '').data?.contact;
   const contactName = contact && `${contact.firstName} ${contact.lastName}`;
   const [search, setSearch] = useState('');
-  const found = useContactPages({ q: useDebounced(search, 250).trim(), role: 'all' });
+  const found = useContactPages({ q: useDebounced(search, 250).trim() });
 
   const submit = () => {
     if (!title.trim()) return;
@@ -95,8 +97,8 @@ export default function NewTaskScreen() {
             {t('common.type')}
           </T>
           <View style={{ ...rtl.row, flexWrap: 'wrap', gap: 8 }}>
-            {TaskType.options.map((ty) => (
-              <Pill key={ty} label={t(`enum.taskType.${ty}`)} icon={taskTypeIcon(ty, type === ty ? c.onPrimary : c.textMuted, 14)} selected={type === ty} onPress={() => setType(ty)} size="sm" />
+            {taskTypes.map(({ key: ty, label: name }) => (
+              <Pill key={ty} label={name} icon={taskTypeIcon(ty, type === ty ? c.onPrimary : c.textMuted, 14)} selected={type === ty} onPress={() => setType(ty)} size="sm" />
             ))}
           </View>
         </View>

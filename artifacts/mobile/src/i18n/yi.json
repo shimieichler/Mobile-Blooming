@@ -1110,5 +1110,11 @@
   "enum.propertyType.land": "לאַנד",
   "enum.priority.high": "הויך",
   "enum.priority.normal": "נאָרמאַל",
-  "enum.priority.low": "נידעריק"
+  "enum.priority.low": "נידעריק",
+  "m.list.lists": "רשימות",
+  "m.list.empty": "דאָ איז נאָך גאָרנישט",
+  "m.list.noMatch": "גאָרנישט שטימט",
+  "m.list.more": "ווײַזט מער",
+  "m.list.count": "{{count}} אין דער רשימה",
+  "m.list.notFound": "מען האָט דעם רעקאָרד נישט געפונען"
 }
