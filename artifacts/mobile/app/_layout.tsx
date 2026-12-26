@@ -29,6 +29,7 @@ import { AccessScreen } from '@/src/components/AccessScreen';
 import { ToastProvider } from '@/src/components/ui';
 import { AssistantProvider } from '@/src/assistant/AssistantProvider';
 import { CallsProvider } from '@/src/features/calls';
+import { SideTabs } from '@/src/features/SideTabs';
 import { loadSignInPhoto } from '@/src/features/signInPhoto';
 import { setupI18n } from '@/src/i18n';
 import { AuthProvider, useAuth } from '@/src/store/auth';
@@ -76,39 +77,42 @@ function Gate() {
   if (status === 'notInvited' || status === 'orgRequired' || status === 'error') return <AccessScreen problem={status} />;
 
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: { backgroundColor: c.bg },
-        // Pushed screens enter from the trailing edge; the native default is tied to the native RTL flag we keep off.
-        animation: isRTL ? 'slide_from_left' : 'slide_from_right',
-      }}
-    >
-      <Stack.Protected guard={status === 'signedOut'}>
-        <Stack.Screen name="(auth)/login" options={{ animation: 'fade' }} />
-      </Stack.Protected>
-      <Stack.Protected guard={status === 'signedIn'}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="tasks" />
-        <Stack.Screen name="list/[...path]" />
-        <Stack.Screen name="row/[type]/[id]" />
-        <Stack.Screen name="work/[id]" options={{ animation: 'slide_from_bottom' }} />
-        <Stack.Screen name="task/new" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="task/[id]" />
-        <Stack.Screen name="task/[id]/edit" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="contact/[id]" />
-        <Stack.Screen name="contact/[id]/edit" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="team/index" />
-        <Stack.Screen name="team/[id]" />
-        <Stack.Screen name="dashboard" />
-        <Stack.Screen name="calendar" />
-        <Stack.Screen name="alerts" />
-        <Stack.Screen name="settings" />
-        <Stack.Screen name="system/index" />
-        <Stack.Screen name="system/[section]" />
-        <Stack.Screen name="ask" options={{ animation: 'slide_from_bottom' }} />
-      </Stack.Protected>
-    </Stack>
+    <>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: c.bg },
+          // Pushed screens enter from the trailing edge; the native default is tied to the native RTL flag we keep off.
+          animation: isRTL ? 'slide_from_left' : 'slide_from_right',
+        }}
+      >
+        <Stack.Protected guard={status === 'signedOut'}>
+          <Stack.Screen name="(auth)/login" options={{ animation: 'fade' }} />
+        </Stack.Protected>
+        <Stack.Protected guard={status === 'signedIn'}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="tasks" />
+          <Stack.Screen name="list/[...path]" />
+          <Stack.Screen name="row/[type]/[id]" />
+          <Stack.Screen name="work/[id]" options={{ animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="task/new" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="task/[id]" />
+          <Stack.Screen name="task/[id]/edit" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="contact/[id]" />
+          <Stack.Screen name="contact/[id]/edit" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="team/index" />
+          <Stack.Screen name="team/[id]" />
+          <Stack.Screen name="dashboard" />
+          <Stack.Screen name="calendar" />
+          <Stack.Screen name="alerts" />
+          <Stack.Screen name="settings" />
+          <Stack.Screen name="system/index" />
+          <Stack.Screen name="system/[section]" />
+          <Stack.Screen name="ask" options={{ animation: 'slide_from_bottom' }} />
+        </Stack.Protected>
+      </Stack>
+      {status === 'signedIn' ? <SideTabs /> : null}
+    </>
   );
 }
 

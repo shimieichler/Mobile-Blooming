@@ -1,33 +1,16 @@
 import { BlurView } from 'expo-blur';
 import { Tabs, useRouter } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
-import { Briefcase, Home, MessageCircle, Sparkles, Users } from 'lucide-react-native';
 import React from 'react';
-import { useTranslation } from 'react-i18next';
 import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NATIVE_TABS, PILL_HEIGHT, PILL_MARGIN } from '@/src/features/tabBar';
+import { useTabDefs, type TabDef } from '@/src/features/tabDefs';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { shadow } from '@/src/theme/tokens';
 
 /** Keep Home as the initial tab regardless of the (direction-dependent) trigger order below. */
 export const unstable_settings = { anchor: 'index' };
-
-type TabDef = { name: string; label: string; sf: { default: string; selected: string }; lucide: React.ComponentType<{ size: number; color: string }>; /** Opens a full page over the tabs, with a way back, in place of a tab of its own. */ page?: '/ask' };
-
-function useTabDefs(): TabDef[] {
-  const { t } = useTranslation();
-  const { isRTL } = useTheme();
-  const tabs: TabDef[] = [
-    { name: 'index', label: t('m.tabs.today'), sf: { default: 'house', selected: 'house.fill' }, lucide: Home },
-    { name: 'work', label: t('m.tabs.work'), sf: { default: 'briefcase', selected: 'briefcase.fill' }, lucide: Briefcase },
-    { name: 'contacts', label: t('m.tabs.contacts'), sf: { default: 'person.2', selected: 'person.2.fill' }, lucide: Users },
-    { name: 'inbox', label: t('m.tabs.inbox'), sf: { default: 'bubble.left', selected: 'bubble.left.fill' }, lucide: MessageCircle },
-    { name: 'assistant', label: t('m.tabs.assistant'), sf: { default: 'sparkles', selected: 'sparkles' }, lucide: Sparkles, page: '/ask' },
-  ];
-  // Both tab bars lay triggers out physically left→right, so in Yiddish the first tab must be listed last.
-  return isRTL ? tabs.reverse() : tabs;
-}
 
 /** iOS 26+: the system Liquid Glass pill, tinted plum. */
 function NativeTabLayout({ tabs }: { tabs: TabDef[] }) {
