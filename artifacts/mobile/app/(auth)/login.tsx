@@ -10,12 +10,15 @@ import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollV
 import { Glass } from '@/src/components/Glass';
 import { T } from '@/src/components/ui';
 import { SignInForm } from '@/src/features/SignInForm';
+import { SIGN_IN_PHOTO, SIGN_IN_PHOTO_BLUR } from '@/src/features/signInPhoto';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { colors, radius, spacing } from '@/src/theme/tokens';
 
 /** The top row's height, and the glass of its button. */
 const ROW = 36;
 const BUTTON_GLASS = 'rgba(255,255,255,0.3)';
+/** The form keeps a phone's width on a wider screen, such as an open iPhone Duo. */
+const FORM_WIDTH = 420;
 /** The form's glass lets half of the photo through. */
 const FORM_GLASS = { light: 'rgba(249,243,248,0.5)', dark: 'rgba(15,12,17,0.5)' };
 
@@ -47,16 +50,19 @@ export default function LoginScreen() {
   // The same room above and below, so the form is in the middle of the page and never under the top row.
   const top = insets.top + 14;
   const room = Math.max(top + ROW + 16, insets.bottom + 24);
+  // iPhone Duo puts its clock and buttons down one side, left or right.
+  const left = insets.left + spacing.lg;
+  const right = insets.right + spacing.lg;
   return (
     <View style={{ flex: 1, backgroundColor: colors.tooltip }}>
       <StatusBar style="light" />
-      <Image source={require('@/assets/images/signin.jpg')} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />
+      <Image source={SIGN_IN_PHOTO} placeholder={{ uri: SIGN_IN_PHOTO_BLUR }} placeholderContentFit="cover" transition={200} priority="high" style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />
       <LinearGradient colors={['rgba(43,17,41,0.55)', 'rgba(43,17,41,0.1)', 'rgba(43,17,41,0.25)']} locations={[0, 0.3, 1]} style={StyleSheet.absoluteFill} />
-      <KeyboardAwareScrollViewCompat contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingVertical: room, paddingHorizontal: spacing.lg }} bottomOffset={24} bounces={false}>
-        <View style={{ position: 'absolute', top, left: spacing.lg, right: spacing.lg }}>
+      <KeyboardAwareScrollViewCompat contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingVertical: room, paddingLeft: left, paddingRight: right }} bottomOffset={24} bounces={false}>
+        <View style={{ position: 'absolute', top, left, right }}>
           <TopRow />
         </View>
-        <Glass tint={c.isDark ? FORM_GLASS.dark : FORM_GLASS.light} dark={c.isDark} radius={radius.sheet} style={{ paddingTop: 24, paddingBottom: 12, paddingHorizontal: spacing.xl }}>
+        <Glass tint={c.isDark ? FORM_GLASS.dark : FORM_GLASS.light} dark={c.isDark} radius={radius.sheet} style={{ width: '100%', maxWidth: FORM_WIDTH, alignSelf: 'center', paddingTop: 24, paddingBottom: 12, paddingHorizontal: spacing.xl }}>
           <T variant="label" color={c.text}>
             {t('login.signIn')}
           </T>

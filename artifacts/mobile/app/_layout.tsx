@@ -28,6 +28,7 @@ import { AccessScreen } from '@/src/components/AccessScreen';
 import { ToastProvider } from '@/src/components/ui';
 import { AssistantProvider } from '@/src/assistant/AssistantProvider';
 import { CallsProvider } from '@/src/features/calls';
+import { loadSignInPhoto } from '@/src/features/signInPhoto';
 import { setupI18n } from '@/src/i18n';
 import { AuthProvider, useAuth } from '@/src/store/auth';
 import { PLATFORM_URL } from '@/src/store/authConfig';
@@ -134,6 +135,7 @@ export default function RootLayout() {
   const [boot, setBoot] = useState<{ theme: ThemePref } | null>(null);
 
   useEffect(() => {
+    loadSignInPhoto();
     (async () => {
       await setupI18n();
       const theme = await loadThemePref();
