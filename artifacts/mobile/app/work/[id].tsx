@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Check, CheckCircle2, X } from 'lucide-react-native';
+import { AudioLines, Check, CheckCircle2, Play, X } from 'lucide-react-native';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, View } from 'react-native';
@@ -12,7 +12,8 @@ import type { PlatformRow } from '@/src/platform/api';
 import { cellOf, refsOf, wordsOf } from '@/src/platform/values';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing } from '@/src/theme/tokens';
-import { onlyIds, readAll, useWork, type WorkRun } from '@/src/work/run';
+import { AgentSession } from '@/src/live/AgentSession';
+import { canGuide, onlyIds, readAll, useWork, type WorkRun } from '@/src/work/run';
 import { WorkStep } from '@/src/work/WorkStep';
 
 /** Work mode: one row of a list at a time. Going back keeps the place; Exit ends it. */
@@ -105,6 +106,7 @@ function Run({ run }: { run: WorkRun }) {
         subtitle={run.filling ? t('m.work.loading') : long ? t(run.offset ? 'm.work.chunkNext' : 'm.work.chunkFirst', { from: run.offset + 1, to: run.offset + items.length, n: items.length, total: run.total ?? '?' }) : undefined}
         right={
           <>
+            {canGuide(run.entity) ? <IconButton label={t(run.guided ? 'm.work.standard' : 'm.work.agent')} icon={run.guided ? <Play size={20} color={c.primary} /> : <AudioLines size={22} color={c.primary} />} onPress={() => patch(run.id, (r) => ({ ...r, guided: !r.guided }))} /> : null}
             <Button title={position} variant="secondary" size="sm" accessibilityLabel={`${t('m.work.queue')}: ${position}`} onPress={() => setQueue(true)} />
             <IconButton label={t('m.work.exit')} icon={<X size={22} color={c.text} />} onPress={() => exit(run.id)} />
           </>
@@ -124,7 +126,9 @@ function Run({ run }: { run: WorkRun }) {
         </T>
       ) : null}
       <View style={{ flex: 1, paddingBottom: insets.bottom + 10 }}>
-        {item ? (
+        {item && run.guided ? (
+          <AgentSession id={item} fromSelection={run.total === null} onSkip={skip} onHold={hold} />
+        ) : item ? (
           <WorkStep key={item} entity={run.entity} id={item} onSkip={skip} onHold={hold} />
         ) : run.filling ? (
           <ActivityIndicator color={c.primary} style={{ flex: 1 }} />

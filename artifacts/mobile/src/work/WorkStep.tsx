@@ -21,12 +21,21 @@ import { errorKey } from '@/src/utils/errorKey';
 import { formatPhone, openUrl, telUrl } from '@/src/utils/phone';
 import { WhenPicker, type Preset } from './WhenPicker';
 
-type WorkTask = {
+export type WorkTask = {
   id: string;
   version: number;
   title: string;
-  type: { key: string };
+  type: { key: string; label: string };
   status: string;
+  paused?: boolean;
+  overdue?: boolean;
+  dueAt?: string | null;
+  description?: string | null;
+  priority?: { label?: string };
+  parent?: { type: string; id: string; title: string } | null;
+  /** The group a shared task waits for; null once it is someone's. */
+  assignedRole?: { key: string; label?: string } | null;
+  checklist?: { open?: number } | null;
   actions: Record<string, boolean | undefined>;
   /** The action that logs a result on this task; null for a kind without results. */
   logAction: string | null;
@@ -45,13 +54,13 @@ function useRefusal() {
 }
 
 /** `onHold`: keep showing this row though its list may drop it (it was just taken from a shared queue), until it is finished. */
-export function WorkStep({ entity, id, onSkip, onHold }: { entity: string; id: string; onSkip: () => void; onHold: (held: boolean) => void }) {
+export function WorkStep({ entity, id, guided = false, onSkip, onHold }: { entity: string; id: string; /** Beside the Live Agent, which asks before it takes a shared task. */ guided?: boolean; onSkip: () => void; onHold: (held: boolean) => void }) {
   const { t } = useTranslation();
   const { c, mirror, rtl } = useTheme();
   const ctx = { type: entity, id };
   const page = usePage({ ctx });
   const row = rowOf(page.data, id);
-  const { task, claiming } = useWorkTask(entity, id, onHold);
+  const { task, claiming } = useWorkTask(entity, id, onHold, guided);
   const bottom: Bottom = (main) => (
     <View style={{ ...rtl.row, gap: 10, paddingHorizontal: spacing.lg, paddingTop: 10, backgroundColor: c.bg, borderTopWidth: 1, borderTopColor: c.border }}>
       <View style={{ flex: 1 }}>{main}</View>
@@ -87,17 +96,22 @@ export function WorkStep({ entity, id, onSkip, onHold }: { entity: string; id: s
   return <TaskActions task={task} held={claiming} onHold={onHold} parts={page.data.view.children} row={row} body={body} bottom={bottom} />;
 }
 
-/** The task itself. One waiting for my role becomes mine when it opens here, if the platform is set to do that. */
-function useWorkTask(entity: string, id: string, onHold: (held: boolean) => void) {
+/** One task as the platform has it now. */
+export function useTaskRow(id: string | null) {
   const { lang } = useTheme();
+  return useQuery({ queryKey: ['rows', lang, 'workTask', id], queryFn: () => request<WorkTask>('GET', `/tasks/${id}`), enabled: !!id });
+}
+
+/** The task itself. One waiting for my role becomes mine when it opens here, if the platform is set to do that. */
+function useWorkTask(entity: string, id: string, onHold: (held: boolean) => void, guided: boolean) {
   const qc = useQueryClient();
   const refused = useRefusal();
   const onOpen = useShell().data?.openers?.openers.focus?.[entity]?.on_open?.action;
-  const task = useQuery({ queryKey: ['rows', lang, 'workTask', id], queryFn: () => request<WorkTask>('GET', `/tasks/${id}`), enabled: entity === 'task' }).data;
+  const task = useTaskRow(entity === 'task' ? id : null).data;
   const [claiming, setClaiming] = useState(false);
   const ran = useRef(false);
   useEffect(() => {
-    if (!task || !onOpen || ran.current || !task.actions[onOpen]) return;
+    if (guided || !task || !onOpen || ran.current || !task.actions[onOpen]) return;
     ran.current = true;
     setClaiming(true);
     onHold(true);
@@ -267,9 +281,9 @@ function TaskActions({ task, held, onHold, parts, row, body, bottom }: { task: W
   );
 }
 
-type Dialable = { id: string; number: string; note: string };
+export type Dialable = { id: string; number: string; note: string };
 /** Who this call is to: the platform's own order of numbers for the first person, else that person's numbers. */
-function useNumbers(taskId: string, dialer: ViewNode | undefined, contactId: string | null, first: boolean): { list: Dialable[]; refused: boolean } {
+export function useNumbers(taskId: string, dialer: ViewNode | undefined, contactId: string | null, first: boolean): { list: Dialable[]; refused: boolean } {
   const { t } = useTranslation();
   const { lang } = useTheme();
   const contact = useContact(contactId ?? '').data?.contact;

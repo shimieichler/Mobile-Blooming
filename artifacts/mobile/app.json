@@ -23,7 +23,11 @@
     },
     "plugins": [
       "expo-router",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-audio",
+        { "microphonePermission": "Talk to the Live Agent while you work through your tasks." }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

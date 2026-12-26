@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Play, X } from 'lucide-react-native';
+import { AudioLines, Play, X } from 'lucide-react-native';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -7,7 +7,7 @@ import { Button, HScroll, IconButton, Pill, T } from '@/src/components/ui';
 import type { RowsAnswer, RowsRequest } from '@/src/platform/api';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing } from '@/src/theme/tokens';
-import { useWork, type WorkRun } from './run';
+import { canGuide, useWork, type WorkRun } from './run';
 
 /** The way into work mode, on the list it runs over: its picked rows, else all of it. Runs left earlier wait above it. */
 export function WorkBar({ request, answer, name, items, known, selected = [], onClear, bottomInset = 0 }: { request: RowsRequest; answer: RowsAnswer; name: string; items?: string; known: string[]; selected?: string[]; onClear?: () => void; bottomInset?: number }) {
@@ -20,8 +20,10 @@ export function WorkBar({ request, answer, name, items, known, selected = [], on
   if (!total && !runs.length) return null;
   const words = answer.view.entityLabel;
   const what = items?.toLocaleLowerCase() ?? (total === 1 ? words?.singular : words?.plural) ?? '';
-  const go = () => {
-    start({ request, answer, name, known, selected, total });
+  const count = selected.length || total;
+  const ink = c.isDark ? c.primary : c.primaryPressed;
+  const go = (guided: boolean) => {
+    start({ request, answer, name, known, selected, total, guided });
     onClear?.();
   };
   return (
@@ -34,9 +36,10 @@ export function WorkBar({ request, answer, name, items, known, selected = [], on
         </HScroll>
       ) : null}
       {total ? (
-        <View style={{ paddingHorizontal: spacing.lg, gap: 4 }}>
-          <View style={{ ...rtl.row, alignItems: 'center', gap: 6 }}>
-            <Button title={selected.length ? t('m.work.throughSelected', { n: selected.length }) : t('m.work.through', { count: total, items: what })} icon={<Play size={18} color={c.onPrimary} />} onPress={go} style={{ flex: 1 }} haptic />
+        <View style={{ paddingHorizontal: spacing.lg, gap: 8 }}>
+          <View style={{ ...rtl.row, alignItems: 'center', gap: 10 }}>
+            <Button title={`${t('m.work.standard')} · ${count}`} accessibilityLabel={selected.length ? t('m.work.throughSelected', { n: selected.length }) : t('m.work.through', { count: total, items: what })} variant="raised" size="lg" icon={<Play size={18} color={ink} />} onPress={() => go(false)} style={{ flex: 1, paddingHorizontal: 12 }} haptic />
+            {canGuide(answer.view.entity) ? <Button title={t('m.work.agent')} variant="raisedLight" size="lg" icon={<AudioLines size={18} color={ink} />} onPress={() => go(true)} style={{ flex: 1, paddingHorizontal: 12 }} haptic /> : null}
             {selected.length && onClear ? <IconButton label={t('common.cancel')} icon={<X size={20} color={c.text} />} variant="soft" onPress={onClear} /> : null}
           </View>
           {onClear && !selected.length ? (
