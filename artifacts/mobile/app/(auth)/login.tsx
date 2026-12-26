@@ -16,8 +16,8 @@ import { colors, radius, spacing } from '@/src/theme/tokens';
 /** The top row's height, and the glass of its buttons. */
 const ROW = 36;
 const BUTTON_GLASS = 'rgba(255,255,255,0.3)';
-/** The form's glass lets 30% of the photo through. */
-const FORM_GLASS = { light: 'rgba(249,243,248,0.7)', dark: 'rgba(15,12,17,0.7)' };
+/** The form's glass lets half of the photo through. */
+const FORM_GLASS = { light: 'rgba(249,243,248,0.5)', dark: 'rgba(15,12,17,0.5)' };
 
 /** The logo, light or dark, and the language, over the brand photo. */
 function TopRow() {
