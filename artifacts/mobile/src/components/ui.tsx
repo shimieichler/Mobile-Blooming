@@ -586,6 +586,8 @@ export function Sheet({
             backgroundColor: c.card,
             borderTopLeftRadius: radius.sheet,
             borderTopRightRadius: radius.sheet,
+            paddingLeft: insets.left,
+            paddingRight: insets.right,
             paddingBottom: Math.max(insets.bottom, 16),
             maxHeight: '88%',
             transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [400, 0] }) }],
@@ -851,7 +853,7 @@ function ToastHost({ items }: { items: ToastItem[] }) {
   const insets = useSafeAreaInsets();
   if (!items.length) return null;
   return (
-    <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { justifyContent: 'flex-end', alignItems: 'center', paddingBottom: insets.bottom + 90 }]}>
+    <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { justifyContent: 'flex-end', alignItems: 'center', paddingLeft: insets.left, paddingRight: insets.right, paddingBottom: insets.bottom + 90 }]}>
       {items.map((t) => (
         <View
           key={t.id}
@@ -894,11 +896,17 @@ export function ErrorState({ onRetry, title, body, retryLabel }: { onRetry: () =
 }
 
 // ---------- Screen scaffolding ----------
+/** A page. iPhone Duo puts its island, clock and tabs bar down one side, left or right: the page's colour goes under them, and what is on the page stays beside them. */
 export function Screen({ children, style, edges }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; edges?: ('top' | 'bottom')[] }) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const top = edges?.includes('top') ? insets.top : 0;
-  return <View style={[{ flex: 1, backgroundColor: c.bg, paddingTop: top }, style]}>{children}</View>;
+  return (
+    <View style={[{ flex: 1, backgroundColor: c.bg, paddingTop: top }, style]}>
+      {/* Margins on a page of its own, so buttons floating over the page move with it. */}
+      <View style={{ flex: 1, marginLeft: insets.left, marginRight: insets.right }}>{children}</View>
+    </View>
+  );
 }
 
 export const press: PressableProps['style'] = ({ pressed }) => ({ opacity: pressed ? 0.7 : 1 });

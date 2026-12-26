@@ -125,7 +125,7 @@ export default function SettingsScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: bg }}>
       <BrandHero dim height={insets.top + 178 + HERO_OVERLAP}>
-        <View style={{ flex: 1, justifyContent: 'space-between', paddingTop: insets.top + 10, paddingHorizontal: spacing.xl, paddingBottom: HERO_OVERLAP + 20 }}>
+        <View style={{ flex: 1, justifyContent: 'space-between', paddingTop: insets.top + 10, paddingLeft: insets.left + spacing.xl, paddingRight: insets.right + spacing.xl, paddingBottom: HERO_OVERLAP + 20 }}>
           <View style={{ ...rtl.row, alignItems: 'center', gap: 12 }}>
             <IconButton
               label={t('m.common.back')}
@@ -164,7 +164,7 @@ export default function SettingsScreen() {
 
       <ScrollView
         style={{ flex: 1, marginTop: -HERO_OVERLAP, backgroundColor: bg, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet }}
-        contentContainerStyle={{ paddingHorizontal: spacing.xl, paddingTop: 26, paddingBottom: insets.bottom + 32, gap: 24 }}
+        contentContainerStyle={{ paddingLeft: insets.left + spacing.xl, paddingRight: insets.right + spacing.xl, paddingTop: 26, paddingBottom: insets.bottom + 32, gap: 24 }}
         showsVerticalScrollIndicator={false}
       >
         <Card>

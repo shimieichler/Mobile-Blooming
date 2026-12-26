@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, Modal, Pressable, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenHeader } from '@/src/components/ScreenHeader';
-import { Button, Divider, IconButton, Input, Pill, Sheet, SheetOption, T } from '@/src/components/ui';
+import { Button, Divider, IconButton, Input, Pill, Screen, Sheet, SheetOption, T } from '@/src/components/ui';
 import { useDebounced } from '@/src/features/useDebounced';
 import { dateShort } from '@/src/i18n/format';
 import { useTheme } from '@/src/theme/ThemeProvider';
@@ -141,8 +141,8 @@ export function PickerField({ label, value, valueLabel, name, load, onPick, make
     <>
       <Opener label={label} words={value ? (valueLabel ?? '…') : t('m.form.choose')} empty={!value} icon={<ChevronDown size={18} color={c.textMuted} />} onPress={() => setOpen(true)} onClear={() => onPick(null)} />
       {makeNew ? <Button title={makeNew.label} variant="ghost" size="sm" onPress={makeNew.onPress} /> : null}
-      <Modal visible={open} animationType="slide" onRequestClose={close}>
-        <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Modal visible={open} animationType="slide" onRequestClose={close} backdropColor={c.bg} statusBarTranslucent navigationBarTranslucent>
+        <Screen>
           <ScreenHeader title={label} onBack={close} />
           <View style={{ paddingHorizontal: spacing.lg, paddingBottom: 8 }}>
             <Input value={typed} onChangeText={setTyped} onClear={() => setTyped('')} placeholder={t('m.common.search')} leading={<Search size={18} color={c.textMuted} />} autoCorrect={false} />
@@ -175,7 +175,7 @@ export function PickerField({ label, value, valueLabel, name, load, onPick, make
               )
             }
           />
-        </View>
+        </Screen>
       </Modal>
     </>
   );

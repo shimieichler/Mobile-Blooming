@@ -29,6 +29,8 @@ export function ModuleDrawer({ visible, onClose }: { visible: boolean; onClose: 
   const { t } = useTranslation();
   const { c, rtl } = useTheme();
   const insets = useSafeAreaInsets();
+  // iPhone Duo's island and clock can be on the drawer's own edge.
+  const edge = rtl.isRTL ? insets.left : insets.right;
   const router = useRouter();
   const pathname = usePathname();
   const { user } = useMe();
@@ -99,12 +101,13 @@ export function ModuleDrawer({ visible, onClose }: { visible: boolean; onClose: 
             top: 0,
             bottom: 0,
             ...rtl.position({ end: 0 }),
-            width: WIDTH,
+            width: WIDTH + edge,
+            ...rtl.padding({ end: edge }),
             maxWidth: '86%',
             backgroundColor: c.card,
             ...rtl.radius({ topStart: radius.sheet, bottomStart: radius.sheet }),
             paddingTop: insets.top + 12,
-            transform: [{ translateX: anim.interpolate({ inputRange: [0, 1], outputRange: [rtl.translateX(WIDTH), 0] }) }],
+            transform: [{ translateX: anim.interpolate({ inputRange: [0, 1], outputRange: [rtl.translateX(WIDTH + edge), 0] }) }],
           },
           shadow.floating,
         ]}

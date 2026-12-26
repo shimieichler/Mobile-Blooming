@@ -8,7 +8,7 @@ import { ActivityIndicator, Animated, BackHandler, Easing, FlatList, Modal, Plat
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '@/src/api';
 import { ScreenHeader } from '@/src/components/ScreenHeader';
-import { Avatar, EmptyState, ErrorState, Input, ListSkeleton, Sheet, SheetOption, T, useToast } from '@/src/components/ui';
+import { Avatar, EmptyState, ErrorState, Input, ListSkeleton, Screen, Sheet, SheetOption, T, useToast } from '@/src/components/ui';
 import { useCalls } from '@/src/features/calls';
 import { keys, useContactPages } from '@/src/features/hooks';
 import { useDebounced } from '@/src/features/useDebounced';
@@ -38,7 +38,7 @@ function PickContact({ way, onPick, onClose }: { way: Way; onPick: (id: string) 
   const found = useContactPages({ q: useDebounced(typed, 250).trim() });
   const items = found.data?.pages.flatMap((p) => p.items) ?? [];
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Screen>
       <ScreenHeader title={t(`m.inbox.${way}`)} onBack={onClose} />
       <View style={{ paddingHorizontal: spacing.lg, paddingBottom: 8, gap: 8 }}>
         {way === 'call' ? null : (
@@ -92,13 +92,14 @@ function PickContact({ way, onPick, onClose }: { way: Way; onPick: (id: string) 
           );
         }}
       />
-    </View>
+    </Screen>
   );
 }
 
 export function NewConversation({ bottomInset }: { bottomInset: number }) {
   const { t } = useTranslation();
   const { c, rtl } = useTheme();
+  const insets = useSafeAreaInsets();
   const { startCall } = useCalls();
   const qc = useQueryClient();
   const toast = useToast();
@@ -145,7 +146,7 @@ export function NewConversation({ bottomInset }: { bottomInset: number }) {
 
   return (
     <>
-      <Animated.View pointerEvents={open ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(20,8,19,0.6)', opacity: anim }]}>
+      <Animated.View pointerEvents={open ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { left: -insets.left, right: -insets.right, backgroundColor: 'rgba(20,8,19,0.6)', opacity: anim }]}>
         <Pressable style={{ flex: 1 }} onPress={() => setOpen(false)} accessible={false} />
       </Animated.View>
       <View pointerEvents="box-none" style={{ position: 'absolute', bottom: bottomInset + GAP, ...rtl.position({ end: spacing.lg }), alignItems: rtl.alignEnd, gap: GAP }}>
@@ -187,7 +188,7 @@ export function NewConversation({ bottomInset }: { bottomInset: number }) {
         </RoundButton>
       </View>
 
-      <Modal visible={!!way} animationType="slide" onRequestClose={() => setWay(null)}>
+      <Modal visible={!!way} animationType="slide" onRequestClose={() => setWay(null)} backdropColor={c.bg} statusBarTranslucent navigationBarTranslucent>
         {way ? <PickContact way={way} onPick={(id) => void pick(id)} onClose={() => setWay(null)} /> : null}
       </Modal>
       <Sheet visible={!!choice} onClose={() => setChoice(null)} title={choice?.name}>

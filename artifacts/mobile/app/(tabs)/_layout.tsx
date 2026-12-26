@@ -80,7 +80,9 @@ function PillTabLayout({ tabs }: { tabs: TabDef[] }) {
           bottom,
           height: PILL_HEIGHT,
           borderRadius: PILL_HEIGHT / 2,
+          // The bar's own line is off: on Android it can show as a light line along the top.
           borderTopWidth: 0,
+          borderColor: 'transparent',
           backgroundColor: 'transparent',
           overflow: 'visible',
           paddingBottom: 0,

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Modal, View } from 'react-native';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { ScreenHeader } from '@/src/components/ScreenHeader';
-import { Button, T } from '@/src/components/ui';
+import { Button, Screen, T } from '@/src/components/ui';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing } from '@/src/theme/tokens';
 
@@ -18,8 +18,8 @@ export function FormModal({ visible, title, hint, error, saveLabel, saving, disa
     if (!saving) onClose();
   };
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={close}>
-      <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Modal visible={visible} animationType="slide" onRequestClose={close} backdropColor={c.bg} statusBarTranslucent navigationBarTranslucent>
+      <Screen>
         <ScreenHeader title={title} onBack={close} right={<Button title={saveLabel ?? t('m.form.save')} size="sm" loading={saving} disabled={disabled} onPress={onSave} />} />
         <KeyboardAwareScrollViewCompat contentContainerStyle={{ padding: spacing.lg, gap: 18, paddingBottom: 60 }} bottomOffset={24} style={{ flex: 1 }}>
           {hint ? <T muted>{hint}</T> : null}
@@ -32,7 +32,7 @@ export function FormModal({ visible, title, hint, error, saveLabel, saving, disa
           ) : null}
           {children}
         </KeyboardAwareScrollViewCompat>
-      </View>
+      </Screen>
     </Modal>
   );
 }

@@ -6,7 +6,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { taskTypeIcon } from '@/src/components/domain';
 import { ScreenHeader } from '@/src/components/ScreenHeader';
-import { Button, Input, Pill, Sheet, SheetOption, T, useToast } from '@/src/components/ui';
+import { Button, Input, Pill, Screen, Sheet, SheetOption, T, useToast } from '@/src/components/ui';
 import { useContact, useContactPages, useTaskMutations } from '@/src/features/hooks';
 import { useDebounced } from '@/src/features/useDebounced';
 import { dateTime } from '@/src/i18n/format';
@@ -86,7 +86,7 @@ export default function NewTaskScreen() {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Screen>
       <ScreenHeader close title={t('m.newTask.title')} />
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: 16, paddingBottom: insets.bottom + 100 }} keyboardShouldPersistTaps="handled">
         <View>
@@ -137,6 +137,6 @@ export default function NewTaskScreen() {
           <SheetOption key={x.id} label={`${x.firstName} ${x.lastName}`} selected={contactId === x.id} onPress={() => { setContactId(x.id); setPicking(false); }} />
         ))}
       </Sheet>
-    </View>
+    </Screen>
   );
 }

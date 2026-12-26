@@ -15,10 +15,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import { defaultShouldDehydrateQuery, focusManager, QueryClient, type Query } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
-import { Stack, useRouter, useSegments } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationTheme, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import React, { useEffect, useState } from 'react';
+import * as SystemUI from 'expo-system-ui';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, AppState, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
@@ -113,11 +114,21 @@ function Gate() {
 
 function Themed({ children }: { children: React.ReactNode }) {
   const { c } = useTheme();
+  // What is behind the app, and the lines of the navigation, are white unless told the theme chosen in the app.
+  useEffect(() => {
+    if (Platform.OS !== 'web') SystemUI.setBackgroundColorAsync(c.bg).catch(() => {});
+  }, [c.bg]);
+  const navigation = useMemo(() => {
+    const base = c.isDark ? DarkTheme : DefaultTheme;
+    return { ...base, colors: { ...base.colors, primary: c.primary, background: c.bg, card: c.card, text: c.text, border: c.border } };
+  }, [c]);
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <StatusBar style={c.isDark ? 'light' : 'dark'} />
-      {children}
-    </View>
+    <NavigationTheme value={navigation}>
+      <View style={{ flex: 1, backgroundColor: c.bg }}>
+        <StatusBar style={c.isDark ? 'light' : 'dark'} />
+        {children}
+      </View>
+    </NavigationTheme>
   );
 }
 

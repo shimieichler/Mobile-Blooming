@@ -69,7 +69,7 @@ function EditForm({ task }: { task: Task }) {
     </T>
   );
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Screen>
       <ScreenHeader close title={t('m.task.editTitle')} />
       <KeyboardAwareScrollViewCompat contentContainerStyle={{ padding: spacing.lg, gap: 16, paddingBottom: 24 }} bottomOffset={24} style={{ flex: 1 }}>
         <View>
@@ -113,6 +113,6 @@ function EditForm({ task }: { task: Task }) {
       <View style={{ padding: spacing.lg, paddingBottom: insets.bottom + 12, borderTopWidth: 1, borderTopColor: c.border }}>
         <Button title={t('common.save')} fullWidth size="lg" disabled={!dirty || !draft.title.trim()} loading={update.isPending} onPress={save} />
       </View>
-    </View>
+    </Screen>
   );
 }
