@@ -17,7 +17,7 @@ import type {
 } from '@/src/types';
 import { computePriority } from '@/src/utils/priority';
 
-export const SEED_VERSION = 'mobile-draft-10';
+export const SEED_VERSION = 'mobile-draft-11';
 
 export type SeedData = {
   version: string;
@@ -61,7 +61,7 @@ export function buildSeed(now: number = Date.now()): SeedData {
     },
     communication: { recording: true, transcription: true },
     companyName: 'Blooming Realty',
-    webUrl: 'https://www.bloomingrealty.com',
+    webUrl: 'https://bloomingrealty.work-flow.ai',
   };
 
   const users: User[] = [

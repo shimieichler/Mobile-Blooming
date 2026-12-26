@@ -1,14 +1,15 @@
 import { useRouter } from 'expo-router';
-import { Bell } from 'lucide-react-native';
-import React from 'react';
+import { Bell, Menu } from 'lucide-react-native';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useUnreadCounts } from '@/src/features/hooks';
 import { useMe } from '@/src/store/auth';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing } from '@/src/theme/tokens';
-import { Avatar, IconButton, T } from './ui';
+import { ModuleDrawer } from './ModuleDrawer';
+import { IconButton, T } from './ui';
 
 export function greetingKey(d = new Date()) {
   const h = d.getHours();
@@ -24,6 +25,7 @@ export function TabHeader({ title, subtitle, greeting, right }: { title?: string
   const router = useRouter();
   const { user } = useMe();
   const { alerts } = useUnreadCounts();
+  const [menuOpen, setMenuOpen] = useState(false);
   const firstName = user.name.split(' ')[0] ?? user.name;
 
   return (
@@ -55,10 +57,9 @@ export function TabHeader({ title, subtitle, greeting, right }: { title?: string
           badge={alerts}
           onPress={() => router.push('/alerts')}
         />
-        <Pressable onPress={() => router.push('/settings')} accessibilityLabel={t('m.header.settings')} hitSlop={6}>
-          <Avatar name={user.name} size={36} />
-        </Pressable>
+        <IconButton label={t('m.menu.title')} icon={<Menu size={24} color={c.text} />} onPress={() => setMenuOpen(true)} />
       </View>
+      <ModuleDrawer visible={menuOpen} onClose={() => setMenuOpen(false)} />
     </View>
   );
 }
