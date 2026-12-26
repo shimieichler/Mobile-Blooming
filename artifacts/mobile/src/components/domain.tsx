@@ -328,7 +328,6 @@ export function ContactRow({ contact, onPress, onLongPress }: { contact: Contact
           {contact.roles.slice(0, 2).map((r) => (
             <Badge key={r} label={t(`enum.contactRole.${r}`)} tone="primary" />
           ))}
-          <Badge label={t(`stages.${contact.stage}`, { defaultValue: contact.stage })} />
         </Row>
       </View>
       <T variant="caption" muted style={{ maxWidth: 90, textAlign: rtl.textEnd }} numberOfLines={2}>

@@ -17,7 +17,7 @@ import type {
 } from '@/src/types';
 import { computePriority } from '@/src/utils/priority';
 
-export const SEED_VERSION = 'mobile-draft-6';
+export const SEED_VERSION = 'mobile-draft-7';
 
 export type SeedData = {
   version: string;
@@ -59,11 +59,6 @@ export function buildSeed(now: number = Date.now()): SeedData {
       lowAttentionDays: 10,
       exclusivityWarningDays: 14,
     },
-    stages: {
-      contact: ['New', 'Contacted', 'Qualified', 'Active', 'Under Contract', 'Closed', 'Nurture'],
-      property: ['Intake', 'Verification', 'Listed', 'Marketing', 'Under Contract', 'Closed'],
-      deal: ['Lead', 'Showing', 'Offer', 'Negotiation', 'Closing', 'Closed Won', 'Lost'],
-    },
     communication: { recording: true, transcription: true },
     companyName: 'Blooming Realty',
     webUrl: 'https://www.bloomingrealty.com',
@@ -78,7 +73,7 @@ export function buildSeed(now: number = Date.now()): SeedData {
     { id: 'u6', name: 'Shloime Gross', email: 'shloime@bloomingrealty.com', role: 'agent', phone: '+18457820106', language: 'en' },
   ];
 
-  const baseContact = (c: Partial<Contact> & Pick<Contact, 'id' | 'firstName' | 'lastName' | 'roles' | 'stage'>): Contact => ({
+  const baseContact = (c: Partial<Contact> & Pick<Contact, 'id' | 'firstName' | 'lastName' | 'roles'>): Contact => ({
     phones: [],
     emails: [],
     address: null,
@@ -101,7 +96,6 @@ export function buildSeed(now: number = Date.now()): SeedData {
       firstName: 'Moshe',
       lastName: 'Weiss',
       roles: ['investor', 'buyer'],
-      stage: 'Active',
       phones: [{ label: 'Mobile', number: '+18453210011', primary: true }, { label: 'Office', number: '+18457821200', primary: false }],
       emails: ['moshe.weiss@gmail.com'],
       address: '12 Satmar Dr, Monroe, NY 10950',
@@ -131,7 +125,6 @@ export function buildSeed(now: number = Date.now()): SeedData {
       firstName: 'Sarah',
       lastName: 'Weiss',
       roles: ['buyer'],
-      stage: 'Qualified',
       phones: [{ label: 'Mobile', number: '+18453210012', primary: true }],
       emails: ['sweiss@outlook.com'],
       address: '12 Satmar Dr, Monroe, NY 10950',
@@ -146,7 +139,6 @@ export function buildSeed(now: number = Date.now()): SeedData {
       firstName: 'Avrum',
       lastName: 'Lebovits',
       roles: ['seller'],
-      stage: 'Under Contract',
       phones: [{ label: 'Mobile', number: '+18453210013', primary: true }],
       emails: ['alebovits@gmail.com'],
       address: '14 Forest Rd, Monroe, NY 10950',
@@ -162,7 +154,6 @@ export function buildSeed(now: number = Date.now()): SeedData {
       firstName: 'Dovid',
       lastName: 'Katz',
       roles: ['renter'],
-      stage: 'Active',
       phones: [{ label: 'Mobile', number: '+18453210014', primary: true }],
       emails: [],
       language: 'yi',
@@ -174,7 +165,6 @@ export function buildSeed(now: number = Date.now()): SeedData {
       firstName: 'Esther',
       lastName: 'Gold',
       roles: ['buyer'],
-      stage: 'New',
       phones: [{ label: 'Mobile', number: '+18453210015', primary: true }],
       emails: ['esthergold@yahoo.com'],
       language: 'en',
@@ -187,7 +177,6 @@ export function buildSeed(now: number = Date.now()): SeedData {
       firstName: 'Yitzchok',
       lastName: 'Berger',
       roles: ['property_manager'],
-      stage: 'Active',
       phones: [{ label: 'Office', number: '+18457821300', primary: true }],
       emails: ['office@bergermgmt.com'],
       tags: ['manages 3 buildings'],
@@ -200,7 +189,6 @@ export function buildSeed(now: number = Date.now()): SeedData {
       firstName: 'Shaindy',
       lastName: 'Fried',
       roles: ['investor'],
-      stage: 'Nurture',
       phones: [{ label: 'Mobile', number: '+18453210017', primary: true }],
       emails: ['sfried@gmail.com'],
       preferences: { doNotContact: true, channels: [], topics: [] },
@@ -223,7 +211,6 @@ export function buildSeed(now: number = Date.now()): SeedData {
       firstName: 'Menachem',
       lastName: 'Roth',
       roles: ['buyer'],
-      stage: 'Under Contract',
       phones: [{ label: 'Mobile', number: '+18453210018', primary: true }],
       emails: ['mroth@gmail.com'],
       language: 'yi',
@@ -236,7 +223,6 @@ export function buildSeed(now: number = Date.now()): SeedData {
       firstName: 'Leah',
       lastName: 'Hirsch',
       roles: ['seller'],
-      stage: 'Contacted',
       phones: [{ label: 'Mobile', number: '+18453210019', primary: true }],
       emails: [],
       language: 'en',
@@ -249,7 +235,6 @@ export function buildSeed(now: number = Date.now()): SeedData {
       firstName: 'Baruch',
       lastName: 'Spitzer',
       roles: ['investor'],
-      stage: 'Qualified',
       phones: [{ label: 'Mobile', number: '+18453210020', primary: true }],
       emails: ['bspitzer@spitzerholdings.com'],
       tags: ['1031'],
@@ -272,7 +257,6 @@ export function buildSeed(now: number = Date.now()): SeedData {
       firstName: 'Chana',
       lastName: 'Landau',
       roles: ['seller'],
-      stage: 'Active',
       phones: [{ label: 'Home', number: '+18453210021', primary: true }],
       emails: ['chanalandau@gmail.com'],
       address: '7 Bakertown Rd, Monroe, NY 10950',
@@ -285,7 +269,6 @@ export function buildSeed(now: number = Date.now()): SeedData {
       firstName: 'Pinchas',
       lastName: 'Mandel',
       roles: ['renter'],
-      stage: 'Closed',
       phones: [{ label: 'Mobile', number: '+18453210022', primary: true }],
       emails: [],
       address: '22 Acres Rd Apt 2, Monroe, NY 10950',
@@ -298,7 +281,6 @@ export function buildSeed(now: number = Date.now()): SeedData {
       firstName: 'Faigy',
       lastName: 'Braun',
       roles: ['buyer'],
-      stage: 'Qualified',
       phones: [{ label: 'Mobile', number: '+18453210023', primary: true }],
       emails: [],
       assignedAgentId: 'u4',
@@ -311,7 +293,6 @@ export function buildSeed(now: number = Date.now()): SeedData {
       firstName: 'Shmiel',
       lastName: 'Horowitz',
       roles: ['investor'],
-      stage: 'Active',
       phones: [{ label: 'Mobile', number: '+18453210024', primary: true }],
       emails: ['shmiel@horowitzcapital.com'],
       assignedAgentId: 'u4',
@@ -329,7 +310,6 @@ export function buildSeed(now: number = Date.now()): SeedData {
       mlsData: { price: 1325000, beds: 6, baths: 3.5, sqft: 3900, lotSize: '0.42 ac', yearBuilt: 2009, propertyType: 'Two-family', taxes: 18400, description: 'Legal two-family with finished walk-out basement, two kitchens, and a playroom. Walk to shuls and the main shopping strip.' },
       verifiedData: { price: 1285000 },
       status: 'active',
-      stage: 'Under Contract',
       photos: ['https://picsum.photos/seed/forest14a/900/640', 'https://picsum.photos/seed/forest14b/900/640', 'https://picsum.photos/seed/forest14c/900/640'],
       ownerContactId: 'c3',
       tenantContactIds: [],
@@ -344,7 +324,6 @@ export function buildSeed(now: number = Date.now()): SeedData {
       mlsData: { price: 745000, beds: 4, baths: 2, sqft: 2150, lotSize: '0.25 ac', yearBuilt: 1996, propertyType: 'Single-family', taxes: 11200, description: 'Colonial on a quiet cul-de-sac, new roof 2023, large sukkah porch.' },
       verifiedData: {},
       status: 'active',
-      stage: 'Marketing',
       photos: ['https://picsum.photos/seed/bakertown7a/900/640', 'https://picsum.photos/seed/bakertown7b/900/640'],
       ownerContactId: 'c11',
       tenantContactIds: [],
@@ -359,7 +338,6 @@ export function buildSeed(now: number = Date.now()): SeedData {
       mlsData: { price: 985000, beds: 8, baths: 4, sqft: 4200, propertyType: 'Multi-family', yearBuilt: 2004 },
       verifiedData: { price: 999000, description: 'Three rented units, gross rent $8,900/mo. Owner open to seller financing.' },
       status: 'rented',
-      stage: 'Listed',
       photos: ['https://picsum.photos/seed/acres22a/900/640'],
       ownerContactId: 'c10',
       tenantContactIds: ['c12', 'c4'],
@@ -374,7 +352,6 @@ export function buildSeed(now: number = Date.now()): SeedData {
       mlsData: { price: 920000, beds: 5, baths: 3, sqft: 2800, propertyType: 'Single-family', yearBuilt: 2012, taxes: 14100 },
       verifiedData: {},
       status: 'pending',
-      stage: 'Under Contract',
       photos: ['https://picsum.photos/seed/schun3a/900/640', 'https://picsum.photos/seed/schun3b/900/640'],
       ownerContactId: null,
       tenantContactIds: [],
@@ -389,7 +366,6 @@ export function buildSeed(now: number = Date.now()): SeedData {
       mlsData: { price: 1100000, beds: 7, baths: 4, sqft: 3600, propertyType: 'Multi-family', yearBuilt: 1988 },
       verifiedData: {},
       status: 'active',
-      stage: 'Listed',
       photos: ['https://picsum.photos/seed/seven51a/900/640'],
       ownerContactId: null,
       tenantContactIds: [],
@@ -404,7 +380,6 @@ export function buildSeed(now: number = Date.now()): SeedData {
       mlsData: { price: 680000, beds: 4, baths: 2.5, propertyType: 'Single-family' },
       verifiedData: {},
       status: 'draft',
-      stage: 'Intake',
       photos: [],
       ownerContactId: 'c9',
       tenantContactIds: [],
@@ -415,11 +390,11 @@ export function buildSeed(now: number = Date.now()): SeedData {
   ];
 
   const deals: Deal[] = [
-    { id: 'd1', propertyId: 'p1', type: 'sale', stage: 'Offer', price: 1285000, commissionExpected: 32125, commissionOverride: null, ownerUserId: 'u3', partyContactIds: ['c3', 'c1'], updatedAt: at(-1 * D) },
-    { id: 'd2', propertyId: 'p2', type: 'sale', stage: 'Showing', price: 745000, commissionExpected: 18625, commissionOverride: null, ownerUserId: 'u3', partyContactIds: ['c11'], updatedAt: at(-4 * D) },
-    { id: 'd3', propertyId: 'p4', type: 'purchase', stage: 'Closing', price: 920000, commissionExpected: 23000, commissionOverride: 25000, ownerUserId: 'u3', partyContactIds: ['c8'], updatedAt: at(-2 * D) },
-    { id: 'd4', propertyId: 'p3', type: 'rental', stage: 'Negotiation', price: 3400, commissionExpected: 3400, commissionOverride: null, ownerUserId: 'u3', partyContactIds: ['c4'], updatedAt: at(-16 * D) },
-    { id: 'd5', propertyId: 'p5', type: 'investment', stage: 'Lead', price: 1100000, commissionExpected: 27500, commissionOverride: null, ownerUserId: 'u4', partyContactIds: ['c14'], updatedAt: at(-7 * D) },
+    { id: 'd1', propertyId: 'p1', stage: 'deal.offer', price: 1285000, commissionExpected: 32125, commissionOverride: null, ownerUserId: 'u3', partyContactIds: ['c3', 'c1'], updatedAt: at(-1 * D) },
+    { id: 'd2', propertyId: 'p2', stage: 'deal.showing', price: 745000, commissionExpected: 18625, commissionOverride: null, ownerUserId: 'u3', partyContactIds: ['c11'], updatedAt: at(-4 * D) },
+    { id: 'd3', propertyId: 'p4', stage: 'deal.prepare_closing', price: 920000, commissionExpected: 23000, commissionOverride: 25000, ownerUserId: 'u3', partyContactIds: ['c8'], updatedAt: at(-2 * D) },
+    { id: 'd4', propertyId: 'p3', stage: 'deal.offer', price: 3400, commissionExpected: 3400, commissionOverride: null, ownerUserId: 'u3', partyContactIds: ['c4'], updatedAt: at(-16 * D) },
+    { id: 'd5', propertyId: 'p5', stage: 'deal.interested', price: 1100000, commissionExpected: 27500, commissionOverride: null, ownerUserId: 'u4', partyContactIds: ['c14'], updatedAt: at(-7 * D) },
   ];
 
   const rules: AutomationRule[] = [

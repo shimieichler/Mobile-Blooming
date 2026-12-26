@@ -115,7 +115,6 @@ export default function ContactDetailScreen() {
           {contact.roles.map((r) => (
             <Badge key={r} label={t(`enum.contactRole.${r}`)} tone="primary" />
           ))}
-          <Badge label={t(`stages.${contact.stage}`, { defaultValue: contact.stage })} />
           {dnc ? <Badge label={t('contact.dnc')} tone="danger" /> : null}
         </View>
         <T variant="small" muted>
@@ -191,10 +190,10 @@ export default function ContactDetailScreen() {
                 <ExternalLink size={20} color={c.primary} />
                 <View style={{ flex: 1 }}>
                   <T variant="bodyStrong">
-                    {t(`enum.dealType.${d.type}`)} · {money(d.price)}
+                    {t('m.task.deal')} · {money(d.price)}
                   </T>
                   <T variant="small" muted>
-                    {t(`stages.${d.stage}`, { defaultValue: d.stage })} · {directory.data?.properties.find((p) => p.id === d.propertyId)?.street ?? ''}
+                    {t(`stages.${d.stage}`)} · {directory.data?.properties.find((p) => p.id === d.propertyId)?.street ?? ''}
                   </T>
                 </View>
               </View>

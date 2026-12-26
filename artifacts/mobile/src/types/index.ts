@@ -97,7 +97,6 @@ export const ContactSchema = z.object({
   firstName: z.string(),
   lastName: z.string(),
   roles: z.array(ContactRole),
-  stage: z.string(),
   phones: z.array(PhoneSchema),
   emails: z.array(z.string()),
   address: z.string().nullable(),
@@ -140,7 +139,6 @@ export const PropertySchema = z.object({
   mlsData: PropertyDataSchema,
   verifiedData: PropertyDataSchema,
   status: PropertyStatus,
-  stage: z.string(),
   photos: z.array(z.string()),
   ownerContactId: z.string().nullable(),
   tenantContactIds: z.array(z.string()),
@@ -150,13 +148,28 @@ export const PropertySchema = z.object({
 });
 export type Property = z.infer<typeof PropertySchema>;
 
-export const DealType = z.enum(['sale', 'purchase', 'rental', 'investment']);
+// The web platform's deal stages (seed/pipelines.json deal), in order.
+export const DealStage = z.enum([
+  'deal.interested',
+  'deal.showing',
+  'deal.offer',
+  'deal.accepted',
+  'deal.memorandum',
+  'deal.contract_signing',
+  'deal.under_contract',
+  'deal.prepare_closing',
+  'deal.closed',
+  'deal.declined',
+  'deal.fell_through',
+]);
+export type DealStage = z.infer<typeof DealStage>;
+/** Won or lost: the deal is no longer open. */
+export const ENDED_STAGES: readonly DealStage[] = ['deal.closed', 'deal.declined', 'deal.fell_through'];
 
 export const DealSchema = z.object({
   id: z.string(),
   propertyId: z.string(),
-  type: DealType,
-  stage: z.string(),
+  stage: DealStage,
   price: z.number(),
   commissionExpected: z.number(),
   commissionOverride: z.number().nullable(),
@@ -280,11 +293,6 @@ export const SettingsSchema = z.object({
     unchangedDealDays: z.number(),
     lowAttentionDays: z.number(),
     exclusivityWarningDays: z.number(),
-  }),
-  stages: z.object({
-    contact: z.array(z.string()),
-    property: z.array(z.string()),
-    deal: z.array(z.string()),
   }),
   communication: z.object({ recording: z.boolean(), transcription: z.boolean() }),
   companyName: z.string(),

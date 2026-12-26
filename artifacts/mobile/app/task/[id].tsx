@@ -157,7 +157,7 @@ export default function TaskDetailScreen() {
                   <ExternalLink size={20} color={c.primary} />
                   <View style={{ flex: 1 }}>
                     <T variant="bodyStrong">
-                      {t('m.task.deal')} · {t(`enum.dealType.${deal.type}`)} · {money(deal.price)}
+                      {t('m.task.deal')} · {t(`stages.${deal.stage}`)} · {money(deal.price)}
                     </T>
                     <T variant="small" muted>
                       {t('m.deal.openWeb')}

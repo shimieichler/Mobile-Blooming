@@ -355,6 +355,21 @@ fromWeb('m.contact.lang', {
   "es": ["Spanish", "שפּאַניש"],
   "ru": ["Russian", "רוסיש"],
 });
+// seed/pipelines.json deal stages
+fromWeb('stages', {
+  "deal.interested": ["Interested", "אינטערעסירט"],
+  "deal.showing": ["Showing", "באַווײַזונג"],
+  "deal.offer": ["Offer", "אָפֿערטע"],
+  "deal.accepted": ["Accepted", "אָנגענומען"],
+  "deal.memorandum": ["Memorandum & attorneys", "מעמאָראַנדום און אַדוואָקאַטן"],
+  "deal.contract_signing": ["Contract signing", "קאָנטראַקט אונטערשרײַבן"],
+  "deal.under_contract": ["Under contract", "אונטער קאָנטראַקט"],
+  "deal.prepare_closing": ["Prepare closing", "צוגרייטן דעם קלאָוזינג"],
+  "deal.closed": ["Closed", "פֿאַרמאַכט"],
+  "deal.declined": ["Declined", "אָפּגעזאָגט"],
+  "deal.fell_through": ["Fell through", "דורכגעפֿאַלן"],
+});
+fromWeb('enum.dealType', {}); // the web has no deal types
 // Align mobile-only Yiddish with the web glossary (no rafe dot, אויפגאַבע for task, etc.).
 const glossaryFixes = [
   ['נײַער טאַסק', 'נײַע אויפגאַבע'],

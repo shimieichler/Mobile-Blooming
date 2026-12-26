@@ -102,7 +102,6 @@ export default function PropertySheet() {
           <View style={{ gap: 6 }}>
             <View style={{ ...rtl.row, alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <Badge label={t(`enum.propertyStatus.${p.status}`)} tone={p.status === 'active' ? 'success' : p.status === 'pending' ? 'warning' : 'neutral'} />
-              <Badge label={t(`stages.${p.stage}`, { defaultValue: p.stage })} />
               {p.mlsNumber ? <Badge label={`${t('m.property.mls')} ${p.mlsNumber}`} /> : null}
               {!mine ? <Badge label={t('m.property.notMine')} tone="info" /> : null}
             </View>
@@ -207,10 +206,10 @@ export default function PropertySheet() {
                   <View style={{ ...rtl.row, alignItems: 'center', gap: 12 }}>
                     <View style={{ flex: 1 }}>
                       <T variant="bodyStrong">
-                        {t(`enum.dealType.${d.type}`)} · {money(d.price)}
+                        {t('m.task.deal')} · {money(d.price)}
                       </T>
                       <T variant="small" muted>
-                        {t(`stages.${d.stage}`, { defaultValue: d.stage })} · {t('m.deal.commission')} {money(d.commissionOverride ?? d.commissionExpected)}
+                        {t(`stages.${d.stage}`)} · {t('m.deal.commission')} {money(d.commissionOverride ?? d.commissionExpected)}
                       </T>
                     </View>
                     <ExternalLink size={16} color={c.textMuted} />

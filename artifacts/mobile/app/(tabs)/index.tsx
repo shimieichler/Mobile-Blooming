@@ -11,7 +11,7 @@ import { useContacts, useDirectory, useInbox, useTasks } from '@/src/features/ho
 import { useTaskActions } from '@/src/features/useTaskActions';
 import { dayDiff, relative } from '@/src/i18n/format';
 import { useMe } from '@/src/store/auth';
-import { NOT_CONTACTED } from '@/src/types';
+import { ENDED_STAGES, NOT_CONTACTED } from '@/src/types';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, shadow, spacing } from '@/src/theme/tokens';
 import { effectiveStatus, isDueToday, isOverdue, sortTasks } from '@/src/utils/priority';
@@ -76,7 +76,7 @@ export default function TodayScreen() {
   const overdueCount = open.filter((x) => isOverdue(x, now)).length;
   const todayCount = open.filter((x) => isDueToday(x, now)).length;
   const notContacted = (contacts.data ?? []).filter((x) => !x.lastContactedAt).length;
-  const openDeals = (directory.data?.myDeals ?? []).filter((d) => !/^closed|^lost/i.test(d.stage)).length;
+  const openDeals = (directory.data?.myDeals ?? []).filter((d) => !ENDED_STAGES.includes(d.stage)).length;
 
   const nameOf = (id: string | null) => directory.data?.contacts.find((x) => x.id === id)?.name ?? null;
   const streetOf = (id: string | null) => directory.data?.properties.find((x) => x.id === id)?.street ?? null;
