@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
-import { Bell, ChevronLeft, Info, Languages, LogOut, Moon, Palette, Sun } from 'lucide-react-native';
+import { Bell, ChevronLeft, Info, Languages, LogOut, Palette } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Platform, Pressable, ScrollView, Switch, View } from 'react-native';
@@ -11,18 +11,12 @@ import { Avatar, Button, Card, Divider, IconButton, T } from '@/src/components/u
 import type { Lang } from '@/src/i18n';
 import { useAuth, useMe } from '@/src/store/auth';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { colors, radius, raisedPill, raisedPillDark, spacing } from '@/src/theme/tokens';
+import { colors, radius, raisedPill, raisedPillDark, raisedRed, spacing } from '@/src/theme/tokens';
 
 /** Whether this person wants push notifications on this phone. Nothing sends them yet; the sender must check this. */
 const PUSH_KEY = 'br.push';
 
 type Icon = React.ComponentType<{ size: number; color: string }>;
-
-/** The raised light-plum fill of the sign-in button. */
-function useRaised() {
-  const { c } = useTheme();
-  return { backgroundColor: c.isDark ? c.primarySoftBorder : colors.plum200, boxShadow: c.isDark ? raisedPillDark : raisedPill };
-}
 
 /** A setting: its icon in a soft plum circle, its name, and its value or action at the end. */
 function SettingRow({ icon: RowIcon, label, end }: { icon: Icon; label: string; end?: React.ReactNode }) {
@@ -40,25 +34,24 @@ function SettingRow({ icon: RowIcon, label, end }: { icon: Icon; label: string; 
   );
 }
 
-/** One choice out of a few, in a track; the chosen one is raised. */
-function Choice<V extends string>({ options, value, onChange }: { options: { value: V; label: string; icon?: Icon }[]; value: V; onChange: (v: V) => void }) {
+/** A small two-way toggle that sits at the end of a row; the chosen side is raised. */
+function Toggle<V extends string>({ label, options, value, onChange }: { label: string; options: { value: V; label: string }[]; value: V; onChange: (v: V) => void }) {
   const { c, font, rtl } = useTheme();
-  const raised = useRaised();
+  const raised = { backgroundColor: c.isDark ? c.primarySoftBorder : colors.plum200, boxShadow: c.isDark ? raisedPillDark : raisedPill };
   return (
-    <View accessibilityRole="radiogroup" style={{ ...rtl.row, gap: 4, padding: 4, marginTop: 12, borderRadius: radius.pill, backgroundColor: c.primarySoft }}>
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ ...rtl.row, padding: 3, borderRadius: radius.pill, backgroundColor: c.primarySoft }}>
       {options.map((o) => {
         const active = o.value === value;
-        const color = active ? c.primary : c.textMuted;
         return (
           <Pressable
             key={o.value}
             onPress={() => onChange(o.value)}
+            hitSlop={{ top: 8, bottom: 8 }}
             accessibilityRole="radio"
             accessibilityState={{ checked: active }}
-            style={[{ ...rtl.row, flex: 1, height: 44, alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: radius.pill }, active ? raised : null]}
+            style={[{ width: 70, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill }, active ? raised : null]}
           >
-            {o.icon ? <o.icon size={16} color={color} /> : null}
-            <T variant="small" color={color} numberOfLines={1} style={font(active ? '600' : '500')}>
+            <T variant="small" color={active ? c.primary : c.textMuted} numberOfLines={1} style={font(active ? '600' : '500')}>
               {o.label}
             </T>
           </Pressable>
@@ -68,23 +61,11 @@ function Choice<V extends string>({ options, value, onChange }: { options: { val
   );
 }
 
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <View style={{ gap: 10 }}>
-      <T variant="label" muted style={{ paddingHorizontal: 4 }}>
-        {title}
-      </T>
-      <Card>{children}</Card>
-    </View>
-  );
-}
-
 export default function SettingsScreen() {
   const { t } = useTranslation();
   const { c, font, lang, setThemePref, setLang, mirror, rtl } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const raised = useRaised();
   const { user } = useMe();
   const { logout } = useAuth();
 
@@ -152,30 +133,40 @@ export default function SettingsScreen() {
         contentContainerStyle={{ paddingHorizontal: spacing.xl, paddingTop: 26, paddingBottom: insets.bottom + 32, gap: 24 }}
         showsVerticalScrollIndicator={false}
       >
-        <Group title={t('m.settings.appearance')}>
-          <SettingRow icon={Languages} label={t('m.settings.language')} />
-          <Choice<Lang>
-            options={[
-              { value: 'en', label: 'English' },
-              { value: 'yi', label: 'ייִדיש' },
-            ]}
-            value={lang}
-            onChange={(l) => void setLang(l)}
+        <Card>
+          <SettingRow
+            icon={Languages}
+            label={t('m.settings.language')}
+            end={
+              <Toggle<Lang>
+                label={t('m.settings.language')}
+                options={[
+                  { value: 'en', label: 'English' },
+                  { value: 'yi', label: 'ייִדיש' },
+                ]}
+                value={lang}
+                onChange={(l) => void setLang(l)}
+              />
+            }
           />
-          <Divider style={{ marginVertical: 16 }} />
-          <SettingRow icon={Palette} label={t('m.settings.theme')} />
-          <Choice<'light' | 'dark'>
-            options={[
-              { value: 'light', label: t('m.settings.light'), icon: Sun },
-              { value: 'dark', label: t('m.settings.dark'), icon: Moon },
-            ]}
-            // Until one is chosen the app follows the phone, so this shows the one in use.
-            value={c.isDark ? 'dark' : 'light'}
-            onChange={(p) => void setThemePref(p)}
+          <Divider style={{ marginVertical: 12 }} />
+          <SettingRow
+            icon={Palette}
+            label={t('m.settings.theme')}
+            end={
+              // Until one is chosen the app follows the phone, so this shows the one in use.
+              <Toggle<'light' | 'dark'>
+                label={t('m.settings.theme')}
+                options={[
+                  { value: 'light', label: t('m.settings.light') },
+                  { value: 'dark', label: t('m.settings.dark') },
+                ]}
+                value={c.isDark ? 'dark' : 'light'}
+                onChange={(p) => void setThemePref(p)}
+              />
+            }
           />
-        </Group>
-
-        <Group title={t('m.settings.notifications')}>
+          <Divider style={{ marginVertical: 12 }} />
           <SettingRow
             icon={Bell}
             label={t('m.settings.push')}
@@ -191,13 +182,11 @@ export default function SettingsScreen() {
               />
             }
           />
-        </Group>
-
-        <Group title={t('m.settings.about')}>
+          <Divider style={{ marginVertical: 12 }} />
           <SettingRow icon={Info} label={t('m.settings.version')} end={<T muted>{Constants.expoConfig?.version ?? '1.0.0'}</T>} />
-        </Group>
+        </Card>
 
-        <Button title={t('shell.signOut')} variant="secondary" size="lg" fullWidth icon={<LogOut size={18} color={c.primary} style={mirror} />} onPress={askLogout} style={raised} />
+        <Button title={t('shell.signOut')} variant="destructive" size="lg" fullWidth icon={<LogOut size={18} color="#fff" style={mirror} />} onPress={askLogout} style={{ backgroundColor: colors.signOut, borderTopWidth: 0, boxShadow: raisedRed }} />
       </ScrollView>
     </View>
   );
