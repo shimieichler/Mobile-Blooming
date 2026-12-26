@@ -18,6 +18,8 @@ const OWN: Record<string, string> = { '/today': '/work', '/tasks': '/tasks', '/c
 const NOT_HERE = new Set(['/team', '/payments']);
 type Entry = { key: string; label: string; icon?: string; route?: string };
 
+/** Who is offered the office's settings. The platform still decides what each of them may see or change. */
+const OFFICE = ['admin', 'manager'];
 const WIDTH = 304;
 
 /** Side drawer with the platform's menu, as it serves it to this person. Opens from the trailing edge: right in English, left in Yiddish. */
@@ -129,8 +131,12 @@ export function ModuleDrawer({ visible, onClose }: { visible: boolean; onClose: 
               {g.items.map((i) => row(entry(i)))}
             </View>
           ))}
-          <Divider style={{ marginVertical: 12 }} />
-          {row({ key: 'settings', label: t('m.settings.title'), icon: 'settings', route: '/settings' })}
+          {OFFICE.includes(user.role) ? (
+            <>
+              <Divider style={{ marginVertical: 12 }} />
+              {row({ key: 'settings', label: t('m.system.title'), icon: 'settings', route: '/system' })}
+            </>
+          ) : null}
         </ScrollView>
       </Animated.View>
     </Modal>

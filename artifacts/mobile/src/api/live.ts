@@ -41,11 +41,11 @@ export class HttpError extends Error {
   }
 }
 
-export async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown, headers: Record<string, string> = {}): Promise<T> {
+export async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown, headers: Record<string, string> = {}, waitMs = TIMEOUT_MS): Promise<T> {
   const token = await getToken();
   if (!token) throw new HttpError(401, 'unauthorized', 'Not signed in');
   const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => abort.abort(), waitMs);
   try {
     const res = await fetch(`${PLATFORM_URL}/api/app${path}`, {
       method,
@@ -63,7 +63,7 @@ export async function request<T>(method: 'GET' | 'POST', path: string, body?: un
   }
 }
 /** `proposed`: the change was suggested by the agent and confirmed by the person, which the platform keeps on record. */
-export const action = <T>(name: string, inputs: unknown, proposed?: { source: 'ai'; reason: string }) => request<T>('POST', `/actions/${name}`, { inputs, ...(proposed ? { proposed } : {}) }, { 'Idempotency-Key': randomUUID() });
+export const action = <T>(name: string, inputs: unknown, proposed?: { source: 'ai'; reason: string }, waitMs?: number) => request<T>('POST', `/actions/${name}`, { inputs, ...(proposed ? { proposed } : {}) }, { 'Idempotency-Key': randomUUID() }, waitMs);
 
 // ---------- what the platform sends ----------
 type Ref = { type: string; id: string; title: string };

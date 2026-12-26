@@ -13,7 +13,8 @@ export default function PlatformListScreen() {
   const path = '/' + (Array.isArray(params.path) ? params.path : [params.path]).join('/');
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const name = useShell().data?.nav.sidebar.sections.flatMap((s) => s.items).find((i) => i.path === path)?.label;
+  const nav = useShell().data?.nav;
+  const name = [...(nav?.sidebar.sections ?? []), ...(nav?.settings?.sections ?? [])].flatMap((s) => s.items).find((i) => i.path === path)?.label;
   return (
     <Screen>
       <ListView

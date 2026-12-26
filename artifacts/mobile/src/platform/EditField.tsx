@@ -3,19 +3,19 @@ import { Pencil } from 'lucide-react-native';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { action, HttpError } from '@/src/api/live';
-import { IconButton, useToast } from '@/src/components/ui';
+import { IconButton, Input, useToast } from '@/src/components/ui';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { AddressEditor, type Address } from './AddressEditor';
 import type { Column, Page, PlatformRow, RowCtx } from './api';
-import { canEditType, FieldEditor, type FormValue } from './fields';
+import { canEditType, FieldEditor, Labelled, type FormValue } from './fields';
 import { FormModal } from './FormModal';
 import { useCellWrite, useRefreshRecords, useRefusalWords } from './writes';
 
 /** How a field is typed in: one with a short list of choices is picked from it. */
 export const editorOf = (column: Pick<Column, 'type' | 'options'>) => (column.type !== 'multi_choice' && column.options?.length ? 'choice' : column.type);
-export const canEdit = (column: Column, row: PlatformRow) => row.editable?.[column.field] === true && canEditType(editorOf(column));
+export const canEdit = (column: Column, row: PlatformRow) => row.editable?.[column.field] === true && (column.type === 'label' || canEditType(editorOf(column)));
 
-const part = (cell: unknown, key: 'key' | 'id'): string | null => {
+const part = (cell: unknown, key: 'key' | 'id' | 'en' | 'yi' | 'text'): string | null => {
   const v = cell && typeof cell === 'object' ? (cell as Record<string, unknown>)[key] : cell;
   return typeof v === 'string' && v ? v : null;
 };
@@ -50,7 +50,48 @@ function OneField({ page, row, ctx, column, onClose }: { page: Page; row: Platfo
     </FormModal>
   );
 }
-export const EditField = ({ column, ...rest }: { page: Page; row: PlatformRow; ctx: RowCtx; column: Column | null; onClose: () => void }) => (column ? <OneField key={column.field} column={column} {...rest} /> : null);
+const LANGUAGES = [
+  { key: 'en', name: 'English' },
+  { key: 'yi', name: 'ייִדיש' },
+] as const;
+/** A name kept in each language: English is needed, Yiddish may be empty. */
+function OneName({ page, row, ctx, column, onClose }: { page: Page; row: PlatformRow; ctx: RowCtx; column: Column; onClose: () => void }) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const write = useCellWrite(page, ctx);
+  const words = useRefusalWords();
+  const [was] = useState(() => ({ en: part(row.cells[column.field], 'en') ?? part(row.cells[column.field], 'text') ?? '', yi: part(row.cells[column.field], 'yi') ?? '' }));
+  const [value, setValue] = useState(was);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const save = async () => {
+    setSaving(true);
+    setError(null);
+    try {
+      await write(row, column.field, { en: value.en.trim(), ...(value.yi.trim() ? { yi: value.yi.trim() } : {}) });
+      onClose();
+      toast.show(t('m.form.saved'), 'success');
+    } catch (e) {
+      setError(e instanceof HttpError && e.code === 'version_conflict' ? t('m.form.changedElsewhere') : words(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <FormModal visible title={column.label} error={error} saving={saving} disabled={!value.en.trim() || (value.en === was.en && value.yi === was.yi)} onSave={() => void save()} onClose={onClose}>
+      {LANGUAGES.map(({ key, name }) => (
+        <Labelled key={key} label={name}>
+          <Input value={value[key]} onChangeText={(s) => setValue((v) => ({ ...v, [key]: s }))} accessibilityLabel={`${column.label}: ${name}`} style={{ writingDirection: key === 'yi' ? 'rtl' : 'ltr', textAlign: key === 'yi' ? 'right' : 'left' }} />
+        </Labelled>
+      ))}
+    </FormModal>
+  );
+}
+
+export const EditField = ({ column, ...rest }: { page: Page; row: PlatformRow; ctx: RowCtx; column: Column | null; onClose: () => void }) => {
+  if (!column) return null;
+  return column.type === 'label' ? <OneName key={column.field} column={column} {...rest} /> : <OneField key={column.field} column={column} {...rest} />;
+};
 
 const PARTS = ['street', 'city', 'state', 'zip'] as const;
 function EditAddress({ row, onClose }: { row: PlatformRow; onClose: () => void }) {

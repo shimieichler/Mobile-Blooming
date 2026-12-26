@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { AudioLines, Play, X } from 'lucide-react-native';
+import { AudioLines, Play, Sparkles, X } from 'lucide-react-native';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
@@ -68,12 +68,13 @@ export function WorkBar(props: Props) {
 const ROUND = 54;
 const GAP = 12;
 /** The room the floating buttons take over the end of a list. */
-export const WORK_BUTTONS_HEIGHT = 2 * ROUND + 2 * GAP;
+export const WORK_BUTTONS_HEIGHT = 3 * ROUND + 3 * GAP;
 
-/** The way into work mode on a list page: round buttons floating over it, the Live Agent above Work Through. */
+/** The way into work mode on a list page: round buttons floating over it, the Assistant above the Live Agent above Work Through. */
 export function WorkButtons({ bottomInset, ...props }: Props & { bottomInset: number }) {
   const { t } = useTranslation();
   const { c, rtl } = useTheme();
+  const router = useRouter();
   const { total, label, go } = useStart(props);
   const ink = c.isDark ? c.primary : c.primaryPressed;
   const picked = props.selected?.length ?? 0;
@@ -91,6 +92,7 @@ export function WorkButtons({ bottomInset, ...props }: Props & { bottomInset: nu
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', bottom: bottomInset + GAP, ...rtl.position({ end: spacing.lg }), alignItems: 'center', gap: GAP }}>
       {picked ? <Pill size="sm" label={String(picked)} icon={<X size={14} color={c.text} />} onPress={props.onClear} accessibilityLabel={t('m.work.unpick', { n: picked })} /> : null}
+      {round(t('m.tabs.assistant'), <Sparkles size={23} color={ink} />, c.card, () => router.push('/ask' as never))}
       {canGuide(props.answer.view.entity) ? round(t('m.work.agent'), <AudioLines size={24} color={ink} />, c.primarySoft, () => go(true)) : null}
       {round(label, <Play size={24} color={ink} />, c.isDark ? c.primarySoftBorder : colors.plum200, () => go(false))}
     </View>
