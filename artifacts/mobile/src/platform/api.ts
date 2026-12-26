@@ -5,9 +5,10 @@
 import { request } from '@/src/api/live';
 
 export type Option = { key: string; label: string; icon?: string; tone?: string; group?: string; /** No move leads out of it. */ final?: boolean; warning?: string };
-export type NavItem = { key: string; label: string; icon?: string; path: string; soon?: boolean };
+export type NavItem = { key: string; label: string; icon?: string; path: string; soon?: boolean; /** The list it opens, when it is one. */ view?: { id: string; entity: string } };
+export type NavSection = { key: string; label: string; items: NavItem[] };
 export type Shell = {
-  nav: { sidebar: { sections: { key: string; label: string; items: NavItem[] }[] } };
+  nav: { sidebar: { sections: NavSection[] }; settings?: { sections: NavSection[] } };
   catalogue: {
     options: {
       contactTypes: Option[];

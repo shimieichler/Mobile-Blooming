@@ -14,7 +14,7 @@ import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, shadow, spacing } from '@/src/theme/tokens';
 import { effectiveStatus, isDueToday, isOverdue, sortTasks } from '@/src/utils/priority';
 import { useTabContentInset } from '@/src/features/tabBar';
-import { WORK_BUTTONS_HEIGHT, WorkPageButtons } from '@/src/work/WorkBar';
+import { HOME_BUTTONS_HEIGHT, WorkPageButtons } from '@/src/work/WorkBar';
 
 function Kpi({ label, value, tone, onPress, icon }: { label: string; value: number; tone?: 'danger'; onPress: () => void; icon: React.ReactNode }) {
   const { c, rtl } = useTheme();
@@ -97,7 +97,7 @@ export default function TodayScreen() {
         <ErrorState title={t('common.error')} body={t('common.errorBody')} retryLabel={t('common.retry')} onRetry={() => void tasks.refetch()} />
       ) : (
         <ScrollView
-          contentContainerStyle={{ paddingBottom: tabInset + 24 + (canWork ? WORK_BUTTONS_HEIGHT : 0) }}
+          contentContainerStyle={{ paddingBottom: tabInset + 24 + (canWork ? HOME_BUTTONS_HEIGHT : 0) }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.primary} />}
         >
           <T variant="heading" style={{ paddingHorizontal: spacing.lg, paddingTop: 4, paddingBottom: 6 }}>

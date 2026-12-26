@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { AudioLines, Play, X } from 'lucide-react-native';
+import { AudioLines, Play, Sparkles, X } from 'lucide-react-native';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
@@ -69,17 +69,19 @@ export function WorkBar(props: Props) {
 const ROUND = 54;
 const GAP = 12;
 /** The room the floating buttons take over the end of a list. */
-export const WORK_BUTTONS_HEIGHT = 2 * ROUND + 2 * GAP;
+export const WORK_BUTTONS_HEIGHT = 3 * ROUND + 3 * GAP;
+/** The same for Home's two. */
+export const HOME_BUTTONS_HEIGHT = 2 * ROUND + 2 * GAP;
 
-/** One raised round button, for floating over a page; `pale` is the one that stands beside the main one. */
-function RoundButton({ label, pale, onPress, children }: { label: string; pale?: boolean; onPress: () => void; children: React.ReactNode }) {
+/** One raised round button, for floating over a page; `color` sets one apart from the main one. */
+function RoundButton({ label, color, onPress, children }: { label: string; color?: string; onPress: () => void; children: React.ReactNode }) {
   const { c } = useTheme();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => ({ width: ROUND, height: ROUND, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: pale ? c.primarySoft : c.isDark ? c.primarySoftBorder : colors.plum200, boxShadow: c.isDark ? raisedPillDark : raisedPill, transform: [{ scale: pressed ? 0.95 : 1 }] })}
+      style={({ pressed }) => ({ width: ROUND, height: ROUND, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: color ?? (c.isDark ? c.primarySoftBorder : colors.plum200), boxShadow: c.isDark ? raisedPillDark : raisedPill, transform: [{ scale: pressed ? 0.95 : 1 }] })}
     >
       {children}
     </Pressable>
@@ -103,7 +105,7 @@ export function WorkPageButtons({ label, bottomInset }: { label: string; bottomI
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', bottom: bottomInset + GAP, ...rtl.position({ end: spacing.lg }), gap: GAP }}>
       {guided ? (
-        <RoundButton label={t('m.work.agent')} pale onPress={() => start({ ...served, name: list?.label ?? served.answer.view.label, known, selected: [], total, guided: true })}>
+        <RoundButton label={t('m.work.agent')} color={c.primarySoft} onPress={() => start({ ...served, name: list?.label ?? served.answer.view.label, known, selected: [], total, guided: true })}>
           <AudioLines size={24} color={ink} />
         </RoundButton>
       ) : null}
@@ -114,10 +116,11 @@ export function WorkPageButtons({ label, bottomInset }: { label: string; bottomI
   );
 }
 
-/** The way into work mode on a list page: round buttons floating over it, the Live Agent above Work Through. */
+/** The way into work mode on a list page: round buttons floating over it, the Assistant above the Live Agent above Work Through. */
 export function WorkButtons({ bottomInset, ...props }: Props & { bottomInset: number }) {
   const { t } = useTranslation();
   const { c, rtl } = useTheme();
+  const router = useRouter();
   const { total, label, go } = useStart(props);
   const ink = c.isDark ? c.primary : c.primaryPressed;
   const picked = props.selected?.length ?? 0;
@@ -125,8 +128,11 @@ export function WorkButtons({ bottomInset, ...props }: Props & { bottomInset: nu
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', bottom: bottomInset + GAP, ...rtl.position({ end: spacing.lg }), alignItems: 'center', gap: GAP }}>
       {picked ? <Pill size="sm" label={String(picked)} icon={<X size={14} color={c.text} />} onPress={props.onClear} accessibilityLabel={t('m.work.unpick', { n: picked })} /> : null}
+      <RoundButton label={t('m.tabs.assistant')} color={c.card} onPress={() => router.push('/ask' as never)}>
+        <Sparkles size={23} color={ink} />
+      </RoundButton>
       {canGuide(props.answer.view.entity) ? (
-        <RoundButton label={t('m.work.agent')} pale onPress={() => go(true)}>
+        <RoundButton label={t('m.work.agent')} color={c.primarySoft} onPress={() => go(true)}>
           <AudioLines size={24} color={ink} />
         </RoundButton>
       ) : null}

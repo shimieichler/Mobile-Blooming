@@ -1,5 +1,5 @@
 /**
- * The Live Agent's voice on a phone: the microphone to words, and its answers spoken. It can only listen and speak;
+ * The voice of the Live Agent and the Assistant on a phone: the microphone to words, and its answers spoken. It can only listen and speak;
  * what a reply means, and every change, stays with the screen. A phone cannot record while it plays, so the
  * microphone rests while the agent talks.
  */
@@ -286,8 +286,8 @@ class Session {
   }
 }
 
-/** One voice session, kept from task to task. `turn` is set by the task on screen. */
-export function useVoice() {
+/** One voice session, kept from task to task. `turn` is set by the screen; `offer` gives its tokens when it is not about a task. */
+export function useVoice(offer?: (stream: 'listen' | 'speak') => Promise<string>) {
   const link = useRef<Session | null>(null);
   const turn = useRef<Turn | null>(null);
   const [phase, setPhase] = useState<Phase>('off');
@@ -307,7 +307,7 @@ export function useVoice() {
       if (link.current || !task) return;
       setReason('off');
       const session: Session = new Session(stream, {
-        token: async (kind) => (await action<{ token: string }>('start_work_voice', { taskId: turn.current?.taskId ?? task.taskId, stream: kind })).token,
+        token: offer ?? (async (kind) => (await action<{ token: string }>('start_work_voice', { taskId: turn.current?.taskId ?? task.taskId, stream: kind })).token),
         turn: () => turn.current?.key ?? '',
         phase: setPhase,
         caption: setCaption,
@@ -324,7 +324,7 @@ export function useVoice() {
       session.say(first);
       void session.open();
     },
-    [stream],
+    [stream, offer],
   );
 
   useEffect(() => {

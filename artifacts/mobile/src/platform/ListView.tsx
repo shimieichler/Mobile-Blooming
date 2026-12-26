@@ -13,9 +13,12 @@ import type { Column, FilterRow, Page, PlatformRow, RowsRequest } from './api';
 import { CalendarView } from './CalendarView';
 import { CreateModal } from './CreateModal';
 import { DataIcon } from './DataIcon';
+import { canEdit, EditField } from './EditField';
+import { afterSheet } from './FormModal';
 import { useCanWork, useMaking, usePage, useRows } from './hooks';
 import { useOpenRow } from './open';
 import { RowItem } from './RowItem';
+import { cellOf, wordsOf } from './values';
 
 type Filters = Record<string, string[]>;
 const HEADING = 'heading';
@@ -47,6 +50,8 @@ export function ListView({ path, open, header, bottomInset, onLongPress }: { pat
   const [sectionId, setSectionId] = useState<string | null>(null);
   const [sectionList, setSectionList] = useState<string | undefined>();
   const [picked, setPicked] = useState<string[]>([]);
+  // A kind with no page of its own is changed right in its list: one field at a time.
+  const [changing, setChanging] = useState<{ row: PlatformRow; column?: Column } | null>(null);
   const canWork = useCanWork();
 
   const page = usePage(list ? { path, list } : { path });
@@ -146,6 +151,14 @@ export function ListView({ path, open, header, bottomInset, onLongPress }: { pat
   const absent = !!page.data && !served;
   const shown = failed || absent || rows.isLoading ? undefined : answer;
   const working = !!(work && ask && shown);
+  const editable = (row: PlatformRow) => (shown?.columns ?? []).filter((x) => canEdit(x, row));
+  const onRow = (row: PlatformRow) => {
+    if (!shown) return null;
+    const opened = openRow({ type: shown.view.entity, id: row.id });
+    if (opened) return opened;
+    const fields = editable(row);
+    return fields.length ? () => setChanging({ row, ...(fields.length === 1 ? { column: fields[0] } : {}) }) : null;
+  };
   return (
     <View style={{ flex: 1 }}>
       {header(pageTitle(page.data), answer?.total)}
@@ -159,7 +172,7 @@ export function ListView({ path, open, header, bottomInset, onLongPress }: { pat
         <FlatList
           data={shown ? items : []}
           keyExtractor={(r) => r.id}
-          renderItem={({ item }) => <RowItem row={item} answer={shown!} onPress={selected.length ? () => pick(item.id) : openRow({ type: shown!.view.entity, id: item.id })} onLongPress={onLongPress ? () => onLongPress(item) : work ? () => pick(item.id) : undefined} picked={selected.length ? selected.includes(item.id) : undefined} />}
+          renderItem={({ item }) => <RowItem row={item} answer={shown!} onPress={selected.length ? () => pick(item.id) : onRow(item)} onLongPress={onLongPress ? () => onLongPress(item) : work ? () => pick(item.id) : undefined} picked={selected.length ? selected.includes(item.id) : undefined} />}
           ItemSeparatorComponent={() => <Divider style={{ marginHorizontal: spacing.lg }} />}
           ListHeaderComponent={top}
           contentContainerStyle={{ paddingBottom: bottomInset + 24 + (working ? WORK_BUTTONS_HEIGHT : 0) }}
@@ -207,6 +220,24 @@ export function ListView({ path, open, header, bottomInset, onLongPress }: { pat
           bottomInset={bottomInset}
         />
       ) : null}
+
+      <Sheet visible={!!changing && !changing.column} onClose={() => setChanging(null)} title={t('m.form.edit')}>
+        {changing
+          ? editable(changing.row).map((x) => (
+              <SheetOption
+                key={x.field}
+                label={x.label}
+                sub={wordsOf(x, cellOf(changing.row, x.field), { t, lang })}
+                onPress={() => {
+                  const { row } = changing;
+                  setChanging(null);
+                  afterSheet(() => setChanging({ row, column: x }));
+                }}
+              />
+            ))
+          : null}
+      </Sheet>
+      {page.data && ask && shown ? <EditField page={{ ...page.data, rows: { request: ask, answer: shown } }} row={changing?.row ?? items[0]!} ctx={{ type: shown.view.entity, id: changing?.row.id ?? '' }} column={changing?.column ?? null} onClose={() => setChanging(null)} /> : null}
 
       <Sheet visible={sheet === 'sections'} onClose={() => setSheet(null)} title={t('m.list.lists')}>
         {sections.map((n) => (

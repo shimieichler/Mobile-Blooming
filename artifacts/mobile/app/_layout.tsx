@@ -26,6 +26,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { AccessScreen } from '@/src/components/AccessScreen';
 import { ToastProvider } from '@/src/components/ui';
+import { AssistantProvider } from '@/src/assistant/AssistantProvider';
 import { CallsProvider } from '@/src/features/calls';
 import { setupI18n } from '@/src/i18n';
 import { AuthProvider, useAuth } from '@/src/store/auth';
@@ -99,6 +100,9 @@ function Gate() {
         <Stack.Screen name="calendar" />
         <Stack.Screen name="alerts" />
         <Stack.Screen name="settings" />
+        <Stack.Screen name="system/index" />
+        <Stack.Screen name="system/[section]" />
+        <Stack.Screen name="ask" options={{ animation: 'slide_from_bottom' }} />
       </Stack.Protected>
     </Stack>
   );
@@ -154,7 +158,9 @@ export default function RootLayout() {
                     <AuthProvider>
                       <CallsProvider>
                         <WorkProvider>
-                          <Gate />
+                          <AssistantProvider>
+                            <Gate />
+                          </AssistantProvider>
                         </WorkProvider>
                       </CallsProvider>
                     </AuthProvider>
