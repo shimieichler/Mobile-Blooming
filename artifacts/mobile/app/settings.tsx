@@ -125,7 +125,6 @@ export default function SettingsScreen() {
           <Card>
             <KV label={t('m.settings.version')} value={version} />
             <KV label={t('m.settings.dataSource')} value={USE_MOCK ? t('m.settings.envMock') : t('m.settings.envLive')} />
-            <KV label={settings.companyName} value={settings.webUrl.replace(/^https?:\/\//, '')} onPress={() => void Linking.openURL(settings.webUrl)} />
           </Card>
         </View>
 

@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { BadgeCheck, ExternalLink, ImageOff, MapPin, Plus, User } from 'lucide-react-native';
+import { BadgeCheck, ImageOff, MapPin, Plus, User } from 'lucide-react-native';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
@@ -202,7 +202,7 @@ export default function PropertySheet() {
             <>
               <SectionHeader title={t('m.property.deals')} style={{ paddingHorizontal: 0 }} />
               {deals.map((d) => (
-                <Card key={d.id} onPress={() => void openUrl(`${settings.webUrl}/deals/${d.id}`)}>
+                <Card key={d.id}>
                   <View style={{ ...rtl.row, alignItems: 'center', gap: 12 }}>
                     <View style={{ flex: 1 }}>
                       <T variant="bodyStrong">
@@ -212,13 +212,9 @@ export default function PropertySheet() {
                         {t(`stages.${d.stage}`)} · {t('m.deal.commission')} {money(d.commissionOverride ?? d.commissionExpected)}
                       </T>
                     </View>
-                    <ExternalLink size={16} color={c.textMuted} />
                   </View>
                 </Card>
               ))}
-              <T variant="caption" muted>
-                {t('m.deal.openWeb')}
-              </T>
             </>
           ) : null}
 
@@ -239,10 +235,6 @@ export default function PropertySheet() {
             </View>
           )}
 
-          <Button title={t('m.property.openWeb')} variant="outline" icon={<ExternalLink size={16} color={c.text} />} onPress={() => void openUrl(`${settings.webUrl}/properties/${p.id}`)} />
-          <T variant="caption" muted style={{ textAlign: 'center' }}>
-            {t('m.property.webOnly')}
-          </T>
         </View>
       </ScrollView>
       {actions.snoozeSheet}

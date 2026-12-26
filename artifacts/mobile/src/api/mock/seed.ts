@@ -61,7 +61,6 @@ export function buildSeed(now: number = Date.now()): SeedData {
     },
     communication: { recording: true, transcription: true },
     companyName: 'Blooming Realty',
-    webUrl: 'https://bloomingrealty.work-flow.ai',
   };
 
   const users: User[] = [

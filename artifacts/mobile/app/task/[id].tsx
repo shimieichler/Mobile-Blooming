@@ -1,23 +1,20 @@
-import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { AlarmClock, Building2, Check, ExternalLink, FileSignature, Link2, MoreHorizontal, Paperclip, Pencil, RotateCcw, User } from 'lucide-react-native';
-import React, { useState } from 'react';
+import { AlarmClock, Building2, Check, FileSignature, Handshake, Paperclip, Pencil, RotateCcw, User } from 'lucide-react-native';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { originIcon, PriorityBadge, taskTypeIcon } from '@/src/components/domain';
 import { ScreenHeader } from '@/src/components/ScreenHeader';
-import { Badge, Button, Card, EmptyState, ErrorState, IconButton, KV, ListSkeleton, Screen, SectionHeader, Sheet, SheetOption, T, useToast } from '@/src/components/ui';
+import { Badge, Button, Card, EmptyState, ErrorState, IconButton, KV, ListSkeleton, Screen, SectionHeader, T, useToast } from '@/src/components/ui';
 import { useCalls } from '@/src/features/calls';
 import { useTask } from '@/src/features/hooks';
 import { useTaskActions } from '@/src/features/useTaskActions';
 import { dateTime, dueLabel, money, relative } from '@/src/i18n/format';
-import { useMe } from '@/src/store/auth';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing } from '@/src/theme/tokens';
 import { commissionFor } from '@/src/utils/priority';
 import { effectiveStatus, isOverdue } from '@/src/utils/priority';
-import { openUrl } from '@/src/utils/phone';
 
 export default function TaskDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -26,13 +23,9 @@ export default function TaskDetailScreen() {
   const router = useRouter();
   const toast = useToast();
   const insets = useSafeAreaInsets();
-  const { settings } = useMe();
   const { startCall } = useCalls();
   const q = useTask(id);
   const actions = useTaskActions();
-  const [more, setMore] = useState(false);
-
-  const webUrl = `${settings.webUrl}/tasks/${id}`;
 
   if (q.isLoading) {
     return (
@@ -69,15 +62,9 @@ export default function TaskDetailScreen() {
     actions.doComplete(task);
   };
 
-  const copyLink = async () => {
-    await Clipboard.setStringAsync(webUrl);
-    setMore(false);
-    toast.show(t('m.task.linkCopied'), 'success');
-  };
-
   return (
     <Screen>
-      <ScreenHeader right={<IconButton label={t('m.task.more')} icon={<MoreHorizontal size={22} color={c.text} />} onPress={() => setMore(true)} />} />
+      <ScreenHeader right={status !== 'done' ? <IconButton label={t('m.task.edit')} icon={<Pencil size={20} color={c.text} />} onPress={() => router.push(`/task/${task.id}/edit`)} /> : undefined} />
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: insets.bottom + 120, gap: 14 }}>
         <View style={{ ...rtl.row, alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <PriorityBadge band={task.priorityBand} urgency={task.urgency} />
@@ -154,15 +141,12 @@ export default function TaskDetailScreen() {
               </Card>
             ) : null}
             {deal ? (
-              <Card onPress={() => void openUrl(`${settings.webUrl}/deals/${deal.id}`)}>
+              <Card>
                 <View style={{ ...rtl.row, alignItems: 'center', gap: 12 }}>
-                  <ExternalLink size={20} color={c.primary} />
+                  <Handshake size={20} color={c.primary} />
                   <View style={{ flex: 1 }}>
                     <T variant="bodyStrong">
                       {t('m.task.deal')} · {t(`stages.${deal.stage}`)} · {money(deal.price)}
-                    </T>
-                    <T variant="small" muted>
-                      {t('m.deal.openWeb')}
                     </T>
                   </View>
                 </View>
@@ -206,27 +190,6 @@ export default function TaskDetailScreen() {
         )}
       </View>
 
-      <Sheet visible={more} onClose={() => setMore(false)}>
-        {status !== 'done' ? (
-          <SheetOption
-            label={t('m.task.edit')}
-            icon={<Pencil size={20} color={c.textMuted} />}
-            onPress={() => {
-              setMore(false);
-              router.push(`/task/${task.id}/edit`);
-            }}
-          />
-        ) : null}
-        <SheetOption label={t('m.task.copyLink')} icon={<Link2 size={20} color={c.textMuted} />} onPress={() => void copyLink()} />
-        <SheetOption
-          label={t('m.task.openWeb')}
-          icon={<ExternalLink size={20} color={c.textMuted} />}
-          onPress={() => {
-            setMore(false);
-            void openUrl(webUrl);
-          }}
-        />
-      </Sheet>
       {actions.snoozeSheet}
     </Screen>
   );

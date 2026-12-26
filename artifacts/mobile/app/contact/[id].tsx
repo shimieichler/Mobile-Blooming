@@ -1,6 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Building2, CheckSquare, ExternalLink, Mail, MessageSquare, Pencil, Phone, Plus, Sparkles } from 'lucide-react-native';
+import { Building2, CheckSquare, Handshake, Mail, MessageSquare, Pencil, Phone, Plus, Sparkles } from 'lucide-react-native';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, ScrollView, View } from 'react-native';
@@ -12,7 +12,6 @@ import { useCalls } from '@/src/features/calls';
 import { useCommunications, useContact, useDirectory } from '@/src/features/hooks';
 import { useTaskActions } from '@/src/features/useTaskActions';
 import { dateShort, dayKey, money, relative } from '@/src/i18n/format';
-import { useMe } from '@/src/store/auth';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, shadow, spacing } from '@/src/theme/tokens';
 import type { Communication, Contact } from '@/src/types';
@@ -41,7 +40,6 @@ export default function ContactDetailScreen() {
   const router = useRouter();
   const toast = useToast();
   const insets = useSafeAreaInsets();
-  const { settings } = useMe();
   const { startCall } = useCalls();
   const q = useContact(id);
   const comms = useCommunications(id);
@@ -190,9 +188,9 @@ export default function ContactDetailScreen() {
         <View style={{ gap: 8 }}>
           <SectionHeader title={t('m.contact.openDeals')} style={{ paddingHorizontal: 0 }} />
           {q.data!.deals.map((d) => (
-            <Card key={d.id} onPress={() => void openUrl(`${settings.webUrl}/deals/${d.id}`)}>
+            <Card key={d.id}>
               <View style={{ ...rtl.row, alignItems: 'center', gap: 12 }}>
-                <ExternalLink size={20} color={c.primary} />
+                <Handshake size={20} color={c.primary} />
                 <View style={{ flex: 1 }}>
                   <T variant="bodyStrong">
                     {t('m.task.deal')} · {money(d.price)}

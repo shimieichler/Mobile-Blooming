@@ -1,5 +1,5 @@
 import { usePathname, useRouter } from 'expo-router';
-import { CalendarDays, CheckCheck, CircleDollarSign, Compass, ExternalLink, FolderKanban, Handshake, Home, House, Inbox, KeyRound, LayoutDashboard, Megaphone, Network, Settings, Sparkles, SquareCheck, Tag, UserRound, Users, Workflow, X } from 'lucide-react-native';
+import { CalendarDays, CheckCheck, CircleDollarSign, Compass, FolderKanban, Handshake, Home, House, Inbox, KeyRound, LayoutDashboard, Megaphone, Network, Settings, Sparkles, SquareCheck, Tag, UserRound, Users, Workflow, X } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -7,11 +7,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMe } from '@/src/store/auth';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, shadow, spacing } from '@/src/theme/tokens';
-import { openUrl } from '@/src/utils/phone';
-import { Avatar, Divider, IconButton, T, useToast } from './ui';
+import { Avatar, Divider, IconButton, T } from './ui';
 
-/** `route`: a screen in this app. `web`: no mobile screen yet, opens on the web platform. Neither: coming soon. */
-type Module = { key: string; icon: React.ComponentType<{ size: number; color: string }>; route?: string; web?: string };
+/** `route`: a screen in this app. Without one the module has no mobile screen yet and shows as coming soon. */
+type Module = { key: string; icon: React.ComponentType<{ size: number; color: string }>; route?: string };
 
 /** The web platform's menu (seed/nav.json), same names, icons and order. */
 const GROUPS: { key: string; items: Module[] }[] = [
@@ -19,24 +18,24 @@ const GROUPS: { key: string; items: Module[] }[] = [
     key: 'overview',
     items: [
       { key: 'm.tabs.today', icon: Home, route: '/' },
-      { key: 'm.menu.dashboard', icon: LayoutDashboard, web: '/dashboard' },
-      { key: 'm.menu.today', icon: CheckCheck, web: '/today' },
+      { key: 'm.menu.dashboard', icon: LayoutDashboard },
+      { key: 'm.menu.today', icon: CheckCheck },
     ],
   },
   {
     key: 'pipeline_lists',
     items: [
-      { key: 'm.menu.sellers', icon: Tag, web: '/sellers' },
-      { key: 'm.menu.buyers', icon: KeyRound, web: '/buyers' },
-      { key: 'm.menu.deals', icon: Handshake, web: '/deals' },
+      { key: 'm.menu.sellers', icon: Tag },
+      { key: 'm.menu.buyers', icon: KeyRound },
+      { key: 'm.menu.deals', icon: Handshake },
     ],
   },
   {
     key: 'work',
     items: [
-      { key: 'm.menu.projects', icon: FolderKanban, web: '/projects' },
+      { key: 'm.menu.projects', icon: FolderKanban },
       { key: 'm.menu.tasks', icon: SquareCheck, route: '/tasks' },
-      { key: 'm.menu.calendar', icon: CalendarDays, web: '/calendar' },
+      { key: 'm.menu.calendar', icon: CalendarDays },
       { key: 'm.menu.inbox', icon: Inbox, route: '/inbox' },
       { key: 'm.menu.ai', icon: Sparkles, route: '/assistant' },
     ],
@@ -45,15 +44,15 @@ const GROUPS: { key: string; items: Module[] }[] = [
     key: 'people_places',
     items: [
       { key: 'm.menu.contacts', icon: UserRound, route: '/contacts' },
-      { key: 'm.menu.properties', icon: House, web: '/properties' },
+      { key: 'm.menu.properties', icon: House },
     ],
   },
   {
     key: 'admin',
     items: [
-      { key: 'm.menu.team', icon: Users, web: '/team' },
-      { key: 'm.menu.payments', icon: CircleDollarSign, web: '/payments' },
-      { key: 'm.menu.automations', icon: Workflow, web: '/automations' },
+      { key: 'm.menu.team', icon: Users },
+      { key: 'm.menu.payments', icon: CircleDollarSign },
+      { key: 'm.menu.automations', icon: Workflow },
     ],
   },
   {
@@ -75,8 +74,7 @@ export function ModuleDrawer({ visible, onClose }: { visible: boolean; onClose: 
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const pathname = usePathname();
-  const toast = useToast();
-  const { user, settings } = useMe();
+  const { user } = useMe();
   const anim = useRef(new Animated.Value(0)).current;
   const [mounted, setMounted] = useState(visible);
 
@@ -89,25 +87,22 @@ export function ModuleDrawer({ visible, onClose }: { visible: boolean; onClose: 
 
   if (!mounted) return null;
 
-  const open = async (m: Module) => {
+  const open = (m: Module) => {
     onClose();
-    if (m.route) {
-      if (m.route !== pathname) router.navigate(m.route as never);
-    } else if (m.web && !(await openUrl(`${settings.webUrl}${m.web}`))) toast.show(t('common.error'), 'error');
+    if (m.route && m.route !== pathname) router.navigate(m.route as never);
   };
 
   const row = (m: Module) => {
     const active = m.route === pathname;
-    const enabled = !!(m.route || m.web);
+    const enabled = !!m.route;
     const Icon = m.icon;
     return (
       <Pressable
         key={m.key}
-        onPress={() => void open(m)}
+        onPress={() => open(m)}
         disabled={!enabled}
         accessibilityRole="button"
         accessibilityLabel={t(m.key)}
-        accessibilityHint={m.web ? t('m.menu.opensWeb') : undefined}
         accessibilityState={{ selected: active, disabled: !enabled }}
         style={({ pressed }) => ({
           ...rtl.row,
@@ -124,7 +119,11 @@ export function ModuleDrawer({ visible, onClose }: { visible: boolean; onClose: 
         <T variant={active ? 'bodyStrong' : 'body'} color={active ? c.primary : undefined} style={{ flex: 1 }}>
           {t(m.key)}
         </T>
-        {m.web ? <ExternalLink size={15} color={c.textMuted} /> : null}
+        {enabled ? null : (
+          <T variant="caption" muted>
+            {t('nav.soon')}
+          </T>
+        )}
       </Pressable>
     );
   };

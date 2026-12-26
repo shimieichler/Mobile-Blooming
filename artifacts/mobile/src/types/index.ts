@@ -330,7 +330,6 @@ export const SettingsSchema = z.object({
   }),
   communication: z.object({ recording: z.boolean(), transcription: z.boolean() }),
   companyName: z.string(),
-  webUrl: z.string(),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 
