@@ -2,3 +2,4 @@
 - [i18n key conventions](i18n-keys.md) — mobile-only strings live under m.*; plural keys end in _one/_other; several web keys that sound right do not exist.
 - [App-controlled RTL](app-controlled-rtl.md) — Yiddish mirrors via useTheme().rtl helpers, never I18nManager/row/marginStart; CDP-driven headless chromium is how to verify screens behind login.
 - [Hermes Intl limits](hermes-intl.md) — Expo Go has no Intl.RelativeTimeFormat; web-only Intl APIs crash on device, so hand-roll relative times.
+- [Native tab bar insets](native-tabs-insets.md) — iPhone glass bar covers bottom bars/lists under a header; browser preview never shows it.

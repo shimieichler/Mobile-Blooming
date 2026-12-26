@@ -150,7 +150,7 @@ export function ListView({ path, header, bottomInset, onLongPress }: { path: str
           keyExtractor={(r) => r.id}
           renderItem={({ item }) => <RowItem row={item} answer={answer} onPress={selected.length ? () => pick(item.id) : openRow({ type: answer.view.entity, id: item.id })} onLongPress={onLongPress ? () => onLongPress(item) : work ? () => pick(item.id) : undefined} picked={selected.length ? selected.includes(item.id) : undefined} />}
           ItemSeparatorComponent={() => <Divider style={{ marginHorizontal: spacing.lg }} />}
-          contentContainerStyle={{ paddingBottom: bottomInset + 24 }}
+          contentContainerStyle={{ paddingBottom: (work ? 0 : bottomInset) + 24 }}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           onEndReached={() => {
