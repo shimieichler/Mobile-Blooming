@@ -10,15 +10,18 @@ import { AppState, Platform, Switch, View } from 'react-native';
 import { useLogCall } from '@/src/features/hooks';
 import { dateTime, relative } from '@/src/i18n/format';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { CallResult, type Contact } from '@/src/types';
+import { CallResult, type Contact, type Task } from '@/src/types';
 import { followUpFor, REACHED, type FollowUp } from '@/src/utils/callResults';
+import { errorKey } from '@/src/utils/errorKey';
 import { formatPhone, openUrl, telUrl } from '@/src/utils/phone';
 import { Button, Input, Pill, Sheet, SheetOption, T, useToast } from '@/src/components/ui';
 
-type Pending = { contact: Contact; startedAt: number; returnsCommunicationId: string | null };
+type Pending = { contact: Contact; startedAt: number; returnsCommunicationId: string | null; phoneId?: string; task?: Task };
 
+/** `task`: the task the call is made from; its result is logged on it. */
+type CallOptions = { returnsCommunicationId?: string | null; task?: Task };
 type CallsContextValue = {
-  startCall: (contact: Contact, opts?: { returnsCommunicationId?: string | null }) => void;
+  startCall: (contact: Contact, opts?: CallOptions) => void;
 };
 
 const CallsContext = createContext<CallsContextValue | null>(null);
@@ -50,7 +53,7 @@ export function CallsProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const startCall = useCallback(
-    (contact: Contact, opts?: { returnsCommunicationId?: string | null }) => {
+    (contact: Contact, opts?: CallOptions) => {
       if (contact.preferences.doNotContact) {
         toast.show(t('m.contact.dncHint'), 'error');
         return;
@@ -59,14 +62,14 @@ export function CallsProvider({ children }: { children: React.ReactNode }) {
         toast.show(t('m.call.noPhone'), 'error');
         return;
       }
-      setPickFor({ contact, startedAt: Date.now(), returnsCommunicationId: opts?.returnsCommunicationId ?? null });
+      setPickFor({ contact, startedAt: Date.now(), returnsCommunicationId: opts?.returnsCommunicationId ?? null, task: opts?.task });
     },
     [t, toast],
   );
 
-  const dial = async (p: Pending, number: string) => {
+  const dial = async (p: Pending, { number, id }: Contact['phones'][number]) => {
     setPickFor(null);
-    const started: Pending = { ...p, startedAt: Date.now() };
+    const started: Pending = { ...p, startedAt: Date.now(), phoneId: id };
     pendingRef.current = started;
     const ok = await openUrl(telUrl(number));
     if (!ok) {
@@ -102,7 +105,7 @@ export function CallsProvider({ children }: { children: React.ReactNode }) {
             label={formatPhone(ph.number)}
             sub={ph.label}
             icon={<Phone size={20} color={c.isDark ? c.primary : c.primaryPressed} />}
-            onPress={() => void dial(pickFor, ph.number)}
+            onPress={() => void dial(pickFor, ph)}
           />
         ))}
         <T variant="caption" muted style={{ marginTop: 10, marginBottom: 6 }}>
@@ -120,17 +123,20 @@ export function CallsProvider({ children }: { children: React.ReactNode }) {
               const res = await logCall.mutateAsync({
                 contactId: logFor.contact.id,
                 outcome: data.outcome,
-                durationSec: data.minutes * 60,
+                durationSec: data.outcome === REACHED ? data.minutes * 60 : 0,
                 note: data.note,
                 startedAt: new Date(logFor.startedAt).toISOString(),
-                followUp: data.followUp,
+                followUp: data.followUp && { ...data.followUp, title: `${t(`enum.taskType.${data.followUp.type}`)} · ${logFor.contact.firstName} ${logFor.contact.lastName}` },
                 returnsCommunicationId: logFor.returnsCommunicationId,
+                phoneId: logFor.phoneId,
+                taskId: taskOfCall(logFor)?.id,
               });
               setLogFor(null);
               void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-              toast.show(res.followUpTask ? t('m.call.followUpCreated') : t('m.call.logged'), 'success');
-            } catch {
-              toast.show(t('common.error'), 'error');
+              if (res.followUpFailed) toast.show(t('m.call.followUpFailed'), 'error');
+              else toast.show(res.followUpTask ? t('m.call.followUpCreated') : t('m.call.logged'), 'success');
+            } catch (e) {
+              toast.show(t(errorKey(e)), 'error');
             }
           }}
           startedLabel={t('m.call.logBody', {
@@ -141,6 +147,11 @@ export function CallsProvider({ children }: { children: React.ReactNode }) {
       ) : null}
     </CallsContext.Provider>
   );
+}
+
+/** The task a call's result is logged on: one the platform keeps, open and mine. It then moves the task's date itself. */
+function taskOfCall({ task }: Pending): Task | null {
+  return task?.version !== undefined && task.assigneeId && task.status === 'open' ? task : null;
 }
 
 function CallLogSheet({
@@ -163,7 +174,8 @@ function CallLogSheet({
   const [minutes, setMinutes] = useState(String(estimated));
   const [note, setNote] = useState('');
   const [wantFollowUp, setWantFollowUp] = useState(true);
-  const followUp = useMemo(() => (outcome ? followUpFor(outcome, pending.contact.roles) : null), [outcome, pending.contact.roles]);
+  const onTask = taskOfCall(pending);
+  const followUp = useMemo(() => (outcome && !onTask ? followUpFor(outcome, pending.contact.roles) : null), [outcome, onTask, pending.contact.roles]);
 
   return (
     <Sheet
@@ -209,6 +221,11 @@ function CallLogSheet({
       </T>
       <Input value={note} onChangeText={setNote} multiline placeholder={t('m.call.notePlaceholder')} containerStyle={{ marginBottom: 16 }} />
 
+      {onTask ? (
+        <T variant="small" muted style={{ marginBottom: 8 }}>
+          {t('m.call.onTask', { title: onTask.title })}
+        </T>
+      ) : null}
       {followUp ? (
         <View style={{ ...rtl.row, alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 8 }}>
           <View style={{ flex: 1 }}>

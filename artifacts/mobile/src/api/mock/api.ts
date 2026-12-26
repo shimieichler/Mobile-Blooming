@@ -2,6 +2,7 @@
  * Mock implementation of the API contract (guide §10) against the
  * AsyncStorage-backed store. Enforces the agent scoping rule from §5.
  */
+import { NOT_CONTACTED } from '@/src/types';
 import type {
   AssistantMessage,
   AssistantResponse,
@@ -11,7 +12,7 @@ import type {
   Task,
   User,
 } from '@/src/types';
-import { computePriority } from '@/src/utils/priority';
+import { computePriority, isOverdue } from '@/src/utils/priority';
 import { digitsOnly } from '@/src/utils/phone';
 import type { Api, CallLogInput, InboxThread, TaskPatch } from '../endpoints';
 import { REACHED } from '@/src/utils/callResults';
@@ -272,6 +273,16 @@ export const mockApi: Api = {
     return list;
   },
 
+  async pageContacts({ q, role, sort }) {
+    const all = await mockApi.listContacts({ q, role: role === NOT_CONTACTED ? 'all' : role });
+    const at = (c: Contact) => (c.lastContactedAt ? new Date(c.lastContactedAt).getTime() : 0);
+    const items = all
+      .filter((c) => role !== NOT_CONTACTED || !c.lastContactedAt)
+      .sort((a, b) => (sort === 'name' ? `${a.lastName} ${a.firstName}`.localeCompare(`${b.lastName} ${b.firstName}`) : at(b) - at(a)))
+      .map(({ id, firstName, lastName, roles, lastContactedAt, preferences }) => ({ id, firstName, lastName, roles, lastContactedAt, doNotContact: preferences.doNotContact }));
+    return { items, nextCursor: null, total: items.length };
+  },
+
   async getContact(id) {
     await delay();
     maybeFail();
@@ -388,7 +399,7 @@ export const mockApi: Api = {
     let followUpTask: Task | null = null;
     if (input.followUp && input.outcome !== 'do_not_call') {
       followUpTask = await mockApi.createTask({
-        title: `${input.followUp.type === 'call' ? 'Call' : 'Follow up with'} ${contactName(contact)}`,
+        title: input.followUp.title,
         type: input.followUp.type,
         dueAt: input.followUp.dueAt,
         relatedContactId: contact.id,
@@ -580,7 +591,7 @@ function cannedAnswer(message: string, s: MockState, me: User): AssistantRespons
   if (m.includes('overdue') || m.includes('today')) {
     const now = Date.now();
     const overdue = myTasks(s, me).filter(
-      (t) => t.status === 'open' && new Date(t.dueAt).getTime() < now,
+      (t) => isOverdue(t, now),
     );
     return {
       type: 'records',

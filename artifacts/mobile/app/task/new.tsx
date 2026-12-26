@@ -4,14 +4,17 @@ import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { USE_MOCK } from '@/src/api';
 import { taskTypeIcon } from '@/src/components/domain';
 import { ScreenHeader } from '@/src/components/ScreenHeader';
 import { Button, Input, Pill, Sheet, SheetOption, T, useToast } from '@/src/components/ui';
-import { useDirectory, useTaskMutations } from '@/src/features/hooks';
+import { useContact, useContactPages, useDirectory, useTaskMutations } from '@/src/features/hooks';
+import { useDebounced } from '@/src/features/useDebounced';
 import { dateTime } from '@/src/i18n/format';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing } from '@/src/theme/tokens';
 import { TaskType } from '@/src/types';
+import { errorKey } from '@/src/utils/errorKey';
 
 type DuePreset = 'today' | 'tomorrow' | 'in3days' | 'nextWeek';
 
@@ -47,7 +50,10 @@ export default function NewTaskScreen() {
   const [picker, setPicker] = useState<'contact' | 'property' | null>(null);
 
   const dueDate = useMemo(() => dueFor(due), [due]);
-  const contactName = directory.data?.contacts.find((x) => x.id === contactId)?.name;
+  const contact = useContact(contactId ?? '').data?.contact;
+  const contactName = contact && `${contact.firstName} ${contact.lastName}`;
+  const [search, setSearch] = useState('');
+  const found = useContactPages({ q: useDebounced(search, 250).trim(), role: 'all', sort: 'name' });
   const propertyStreet = directory.data?.properties.find((x) => x.id === propertyId)?.street;
 
   const submit = () => {
@@ -59,7 +65,7 @@ export default function NewTaskScreen() {
           toast.show(t('tasks.createdToast'), 'success', { label: t('m.common.open'), onPress: () => router.push(`/task/${task.id}`) });
           router.back();
         },
-        onError: () => toast.show(t('common.error'), 'error'),
+        onError: (e) => toast.show(t(errorKey(e)), 'error'),
       },
     );
   };
@@ -112,7 +118,7 @@ export default function NewTaskScreen() {
           </T>
         </View>
         <Picker label={t('m.tasks.relatedContact')} value={contactName} onPress={() => setPicker('contact')} />
-        <Picker label={t('m.tasks.relatedProperty')} value={propertyStreet} onPress={() => setPicker('property')} />
+        {USE_MOCK ? <Picker label={t('m.tasks.relatedProperty')} value={propertyStreet} onPress={() => setPicker('property')} /> : null}
         <View>
           <T variant="label" muted style={{ marginBottom: 8 }}>
             {t('m.newTask.note')} · {t('m.common.optional')}
@@ -126,8 +132,9 @@ export default function NewTaskScreen() {
 
       <Sheet visible={picker === 'contact'} onClose={() => setPicker(null)} title={t('m.tasks.relatedContact')}>
         <SheetOption label={t('m.tasks.relatedAny')} selected={!contactId} onPress={() => { setContactId(null); setPicker(null); }} />
-        {directory.data?.contacts.map((x) => (
-          <SheetOption key={x.id} label={x.name} selected={contactId === x.id} onPress={() => { setContactId(x.id); setPicker(null); }} />
+        <Input value={search} onChangeText={setSearch} onClear={() => setSearch('')} placeholder={t('contacts.searchPlaceholder')} autoCorrect={false} containerStyle={{ marginBottom: 8 }} />
+        {found.data?.pages[0]?.items.map((x) => (
+          <SheetOption key={x.id} label={`${x.firstName} ${x.lastName}`} selected={contactId === x.id} onPress={() => { setContactId(x.id); setPicker(null); }} />
         ))}
       </Sheet>
       <Sheet visible={picker === 'property'} onClose={() => setPicker(null)} title={t('m.tasks.relatedProperty')}>

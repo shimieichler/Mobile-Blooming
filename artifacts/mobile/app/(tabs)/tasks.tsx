@@ -3,6 +3,7 @@ import { CheckSquare, Plus, Search, SlidersHorizontal } from 'lucide-react-nativ
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, RefreshControl, View } from 'react-native';
+import { USE_MOCK } from '@/src/api';
 import { TaskCard } from '@/src/components/domain';
 import { TabHeader } from '@/src/components/TabHeader';
 import { Button, EmptyState, ErrorState, IconButton, Input, ListSkeleton, Pill, Screen, SegmentedControl, Sheet, T } from '@/src/components/ui';
@@ -52,7 +53,7 @@ export default function TasksScreen() {
       if (related === 'contact' && !x.relatedContactId) return false;
       if (related === 'property' && !x.relatedPropertyId) return false;
       if (q) {
-        const hay = `${x.title} ${x.description ?? ''} ${nameOf(x.relatedContactId) ?? ''}`.toLowerCase();
+        const hay = `${x.title} ${x.description ?? ''} ${nameOf(x.relatedContactId) ?? x.relatedTitle ?? ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -199,20 +200,24 @@ export default function TasksScreen() {
             <Pill key={b} label={t(`enum.priority.${b}`)} selected={bands.has(b)} onPress={() => toggle(bands, b, setBands)} size="sm" />
           ))}
         </View>
-        <T variant="label" muted style={{ marginBottom: 8 }}>
-          {t('m.tasks.related')}
-        </T>
-        <View style={{ ...rtl.row, flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
-          {(['any', 'contact', 'property'] as Related[]).map((r) => (
-            <Pill
-              key={r}
-              label={r === 'any' ? t('m.tasks.relatedAny') : r === 'contact' ? t('m.tasks.relatedContact') : t('m.tasks.relatedProperty')}
-              selected={related === r}
-              onPress={() => setRelated(r)}
-              size="sm"
-            />
-          ))}
-        </View>
+        {USE_MOCK ? (
+          <>
+            <T variant="label" muted style={{ marginBottom: 8 }}>
+              {t('m.tasks.related')}
+            </T>
+            <View style={{ ...rtl.row, flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
+              {(['any', 'contact', 'property'] as Related[]).map((r) => (
+                <Pill
+                  key={r}
+                  label={r === 'any' ? t('m.tasks.relatedAny') : r === 'contact' ? t('m.tasks.relatedContact') : t('m.tasks.relatedProperty')}
+                  selected={related === r}
+                  onPress={() => setRelated(r)}
+                  size="sm"
+                />
+              ))}
+            </View>
+          </>
+        ) : null}
       </Sheet>
       {actions.snoozeSheet}
     </Screen>

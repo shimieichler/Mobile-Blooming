@@ -3,7 +3,9 @@ import { ArrowDownLeft, ArrowUpRight, MessageCircle, MessageSquare, Phone, Phone
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, RefreshControl, View } from 'react-native';
+import { USE_MOCK } from '@/src/api';
 import type { InboxThread } from '@/src/api/endpoints';
+import { SoonScreen } from '@/src/components/SoonScreen';
 import { TabHeader } from '@/src/components/TabHeader';
 import { Avatar, Badge, Divider, EmptyState, ErrorState, ListSkeleton, Row, Screen, SegmentedControl, T } from '@/src/components/ui';
 import { useCalls } from '@/src/features/calls';
@@ -17,7 +19,12 @@ import { useTabContentInset } from '@/src/features/tabBar';
 type Seg = 'all' | 'calls' | 'messages';
 type Item = { kind: 'call'; call: Communication; at: number; urgent: boolean } | { kind: 'thread'; thread: InboxThread; at: number; urgent: boolean };
 
-export default function InboxScreen() {
+export default function InboxRoute() {
+  const { t } = useTranslation();
+  return USE_MOCK ? <InboxScreen /> : <SoonScreen header={<TabHeader title={t('m.inbox.title')} />} />;
+}
+
+function InboxScreen() {
   const { t } = useTranslation();
   const tabInset = useTabContentInset();
   const { c, lang, mirror, rtl } = useTheme();

@@ -36,12 +36,18 @@ const BAND_RANK: Record<PriorityBand, number> = { high: 0, normal: 1, low: 2 };
 const URGENCY_RANK: Record<Urgency, number> = { critical: 0, high: 1, normal: 2, low: 3 };
 
 export function isOverdue(task: Task, now: number = Date.now()): boolean {
-  return effectiveStatus(task, now) === 'open' && new Date(task.dueAt).getTime() < now;
+  // The platform says so itself: some types, such as meetings, never count as overdue.
+  if (effectiveStatus(task, now) !== 'open') return false;
+  return task.overdue ?? (!!task.dueAt && new Date(task.dueAt).getTime() < now);
 }
 
-/** overdue first → band → urgency → dueAt ascending */
+/** A task without a due date comes after every dated one. */
+const dueMs = (task: Task) => (task.dueAt ? new Date(task.dueAt).getTime() : Number.MAX_SAFE_INTEGER);
+
+/** The platform's order when it gave one; else overdue first → band → urgency → dueAt ascending. */
 export function sortTasks(tasks: Task[], now: number = Date.now()): Task[] {
   return [...tasks].sort((a, b) => {
+    if (a.rank !== undefined && b.rank !== undefined) return a.rank - b.rank;
     const ao = isOverdue(a, now) ? 0 : 1;
     const bo = isOverdue(b, now) ? 0 : 1;
     if (ao !== bo) return ao - bo;
@@ -51,7 +57,7 @@ export function sortTasks(tasks: Task[], now: number = Date.now()): Task[] {
     if (URGENCY_RANK[a.urgency] !== URGENCY_RANK[b.urgency]) {
       return URGENCY_RANK[a.urgency] - URGENCY_RANK[b.urgency];
     }
-    return new Date(a.dueAt).getTime() - new Date(b.dueAt).getTime();
+    return dueMs(a) - dueMs(b);
   });
 }
 
@@ -65,7 +71,7 @@ export function endOfDay(ts: number): number {
 }
 
 export function isDueToday(task: Task, now: number = Date.now()): boolean {
-  const t = new Date(task.dueAt).getTime();
+  const t = dueMs(task);
   return t >= startOfDay(now) && t <= endOfDay(now);
 }
 
@@ -83,9 +89,7 @@ export function segmentOf(task: Task, now: number = Date.now()): TaskSegment {
   const status = effectiveStatus(task, now);
   if (status === 'done') return 'done';
   if (status === 'snoozed') return 'snoozed';
-  const t = new Date(task.dueAt).getTime();
-  if (t < now && !isDueToday(task, now)) return 'overdue';
-  if (t < now) return 'overdue';
+  if (isOverdue(task, now)) return 'overdue';
   if (isDueToday(task, now)) return 'today';
   return 'upcoming';
 }

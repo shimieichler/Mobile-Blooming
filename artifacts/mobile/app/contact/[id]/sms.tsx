@@ -5,7 +5,9 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { USE_MOCK } from '@/src/api';
 import { DayHeader } from '@/src/components/domain';
+import { SoonScreen } from '@/src/components/SoonScreen';
 import { ScreenHeader } from '@/src/components/ScreenHeader';
 import { EmptyState, HScroll, IconButton, Input, ListSkeleton, Pill, Screen, T } from '@/src/components/ui';
 import { useCalls } from '@/src/features/calls';
@@ -17,7 +19,12 @@ import type { Communication } from '@/src/types';
 
 type Row = { kind: 'day'; key: string; at: string } | { kind: 'msg'; key: string; msg: Communication };
 
-export default function SmsThreadScreen() {
+export default function SmsThreadRoute() {
+  const { t } = useTranslation();
+  return USE_MOCK ? <SmsThreadScreen /> : <SoonScreen header={<ScreenHeader title={t('m.sms.title')} />} />;
+}
+
+function SmsThreadScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useTranslation();
   const { c, lang, font, rtl, mirror } = useTheme();

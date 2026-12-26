@@ -5,7 +5,9 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { USE_MOCK } from '@/src/api';
 import { TaskCard } from '@/src/components/domain';
+import { SoonScreen } from '@/src/components/SoonScreen';
 import { ScreenHeader } from '@/src/components/ScreenHeader';
 import { Avatar, Badge, Button, Card, EmptyState, ErrorState, KV, ListSkeleton, SectionHeader, T } from '@/src/components/ui';
 import { useProperty } from '@/src/features/hooks';
@@ -23,7 +25,11 @@ function pick<K extends keyof Property['verifiedData']>(p: Property, k: K): { va
   return { value: p.mlsData[k], verified: false };
 }
 
-export default function PropertySheet() {
+export default function PropertyRoute() {
+  return USE_MOCK ? <PropertySheet /> : <SoonScreen header={<ScreenHeader close />} />;
+}
+
+function PropertySheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useTranslation();
   const { c, lang, rtl } = useTheme();

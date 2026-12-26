@@ -4,10 +4,10 @@ import { PLATFORM_URL } from '@/src/store/authConfig';
 import type { AccessProblem } from '@/src/store/auth';
 import { UserRole, type User } from '@/src/types';
 
-const Me = z.object({ member: z.object({ name: z.string().nullable(), email: z.string(), role: z.string() }) });
+const Me = z.object({ member: z.object({ id: z.string(), name: z.string().nullable(), email: z.string(), role: z.string() }) });
 const TIMEOUT_MS = 20_000;
 
-export type Member = Pick<User, 'name' | 'email' | 'role'>;
+export type Member = Pick<User, 'id' | 'name' | 'email' | 'role'>;
 
 /** The member, or why the platform did not let them in. */
 export async function fetchMember(getToken: () => Promise<string | null>): Promise<Member | AccessProblem> {
@@ -25,7 +25,7 @@ export async function fetchMember(getToken: () => Promise<string | null>): Promi
     if (!res.ok) return 'error';
     const { member } = Me.parse(body);
     const role = UserRole.safeParse(member.role);
-    return { name: member.name ?? member.email, email: member.email, role: role.success ? role.data : 'agent' };
+    return { id: member.id, name: member.name ?? member.email, email: member.email, role: role.success ? role.data : 'agent' };
   } catch {
     return 'error';
   } finally {

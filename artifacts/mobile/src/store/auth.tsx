@@ -5,9 +5,10 @@ import { useQueryClient } from '@tanstack/react-query';
 import * as SecureStore from 'expo-secure-store';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform } from 'react-native';
-import { api, USE_MOCK } from '@/src/api';
-import { setToken } from '@/src/api/client';
+import { api } from '@/src/api';
+import { setLiveSession } from '@/src/api/live';
 import { restoreMockSession } from '@/src/api/mock/api';
+import { buildSeed } from '@/src/api/mock/seed';
 import { fetchMember } from '@/src/api/member';
 import { CLERK_KEY, REAL_SIGN_IN } from './authConfig';
 import type { Settings, User } from '@/src/types';
@@ -59,8 +60,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** The sample agent whose tasks and contacts are shown until the screens read the platform's data. */
-const SAMPLE_AGENT_ID = 'u3';
+/** The office thresholds are not served to the app yet; only screens that are not connected read them. */
+const DEFAULT_SETTINGS = buildSeed(0).settings;
 
 /** The web platform's accounts: Clerk holds the session, and the platform's own /me says who the member is. */
 function PlatformAuthProvider({ children }: { children: React.ReactNode }) {
@@ -80,24 +81,23 @@ function PlatformAuthProvider({ children }: { children: React.ReactNode }) {
       setStatus(result);
       return;
     }
-    try {
-      restoreMockSession(SAMPLE_AGENT_ID);
-      const sample = await api.me();
-      if (!isCurrent()) return;
-      setUser({ ...sample.user, ...result });
-      setSettings(sample.settings);
-      setStatus('signedIn');
-    } catch {
-      if (isCurrent()) setStatus('error');
-    }
-  }, []);
+    // A list saved on this phone by someone else must never show for this person.
+    if (qc.getQueryData(['member']) !== result.id) qc.clear();
+    qc.setQueryData(['member'], result.id);
+    setLiveSession({ memberId: result.id, getToken: () => tokenRef.current() });
+    setUser({ ...result, phone: null, language: 'en' });
+    setSettings(DEFAULT_SETTINGS);
+    setStatus('signedIn');
+  }, [qc]);
 
   useEffect(() => {
     if (!isLoaded) return;
     let current = true;
     if (isSignedIn) void load(() => current);
     else {
-      restoreMockSession(null);
+      // Nothing of one person's data may stay for the next.
+      setLiveSession(null);
+      qc.clear();
       setUser(null);
       setSettings(null);
       setStatus('signedOut');
@@ -105,7 +105,7 @@ function PlatformAuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       current = false;
     };
-  }, [isLoaded, isSignedIn, userId, load]);
+  }, [isLoaded, isSignedIn, userId, load, qc]);
 
   const logout = useCallback(async () => {
     await signOut();
@@ -135,8 +135,7 @@ function DemoAuthProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<Settings | null>(null);
 
   const applySession = useCallback(async (s: Session) => {
-    if (USE_MOCK) restoreMockSession(s.userId);
-    else setToken(s.token);
+    restoreMockSession(s.userId);
     const me = await api.me();
     setUser(me.user);
     setSettings(me.settings);

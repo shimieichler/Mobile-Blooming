@@ -1,6 +1,6 @@
 /**
- * What each call result suggests next. Demo-mode copy of the web platform's rules (seed/follow_ups.json,
- * seed/date_presets.json); once the app uses the real server, the server decides this.
+ * What each call result suggests next. A copy of the web platform's rules (seed/follow_ups.json,
+ * seed/date_presets.json) for calls made without a task; for a call made from a task, the platform decides.
  */
 import type { CallResult, ContactRole, TaskType } from '@/src/types';
 

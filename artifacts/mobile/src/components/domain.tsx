@@ -40,7 +40,8 @@ import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture
 import { dateShort, dayHeader, dueLabel, durationMin, relative, time } from '@/src/i18n/format';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing } from '@/src/theme/tokens';
-import type { Communication, Contact, Notification, NotificationType, Task, TaskType } from '@/src/types';
+import type { ContactSummary } from '@/src/api/endpoints';
+import type { Communication, Notification, NotificationType, Task, TaskType } from '@/src/types';
 import { REACHED } from '@/src/utils/callResults';
 import { isOverdue } from '@/src/utils/priority';
 import { Avatar, Badge, Button, Card, Row, Sheet, SheetOption, T, useToast, type Tone } from './ui';
@@ -126,10 +127,12 @@ export function TaskCard({
   const snoozed = task.status === 'snoozed';
 
   const dueText = done
-    ? t('m.tasks.completedAt', { when: relative(task.completedAt ?? task.dueAt, lang) })
+    ? t('m.tasks.completedAt', { when: task.completedAt ? relative(task.completedAt, lang) : '' })
     : snoozed && task.snoozedUntil
       ? t('m.tasks.snoozedUntilWhen', { when: dueLabel(task.snoozedUntil, lang, { today: t('common.today'), tomorrow: t('tasks.snooze.tomorrow'), yesterday: t('m.timeline.yesterday') }) })
-      : overdue
+      : !task.dueAt
+        ? t('m.task.noDue')
+        : overdue
         ? t('m.tasks.overdueBy', { when: relative(task.dueAt, lang) })
         : dueLabel(task.dueAt, lang, { today: t('common.today'), tomorrow: t('tasks.snooze.tomorrow'), yesterday: t('m.timeline.yesterday') });
 
@@ -159,9 +162,10 @@ export function TaskCard({
               {dueText}
             </T>
           </Row>
-          {!compact && (contactName || propertyStreet || task.attachments.length || task.signatureStatus !== 'none') ? (
+          {!compact && (contactName || task.relatedTitle || propertyStreet || task.attachments.length || task.signatureStatus !== 'none') ? (
             <Row gap={6} style={{ flexWrap: 'wrap', marginTop: 2 }}>
               {contactName ? <Badge label={contactName} icon={<UserCircle size={12} color={c.textMuted} />} /> : null}
+              {!contactName && task.relatedTitle ? <Badge label={task.relatedTitle} icon={<ClipboardList size={12} color={c.textMuted} />} /> : null}
               {propertyStreet ? <Badge label={propertyStreet} icon={<Home size={12} color={c.textMuted} />} /> : null}
               {task.attachments.length ? (
                 <Badge label={String(task.attachments.length)} icon={<Paperclip size={12} color={c.textMuted} />} />
@@ -173,14 +177,15 @@ export function TaskCard({
               ) : null}
             </Row>
           ) : null}
-          {onClaim && !done && !task.assigneeId ? <Button title={t('m.task.claim')} variant="secondary" size="sm" onPress={() => onClaim(task)} /> : null}
+          {onClaim && !done && !task.assigneeId && task.can?.claim !== false ? <Button title={t('m.task.claim')} variant="secondary" size="sm" onPress={() => onClaim(task)} /> : null}
         </View>
-        <View style={{ marginTop: 4 }}>{originIcon(task.origin, c.textMuted)}</View>
+        {/* The platform does not say yet whether a person or a rule made a task. */}
+        {task.version === undefined ? <View style={{ marginTop: 4 }}>{originIcon(task.origin, c.textMuted)}</View> : null}
       </Row>
     </Card>
   );
 
-  if (done || (!onComplete && !onSnooze)) return <View style={{ paddingHorizontal: spacing.lg }}>{body}</View>;
+  if (done || (!onComplete && !onSnooze) || task.can?.complete === false || task.can?.snooze === false) return <View style={{ paddingHorizontal: spacing.lg }}>{body}</View>;
 
   const completeAction = (
     <View style={{ justifyContent: 'center', alignItems: 'center', width: 96, paddingHorizontal: 8 }}>
@@ -301,7 +306,7 @@ export function SnoozeSheet({
 }
 
 // ---------- Contact row ----------
-export function ContactRow({ contact, onPress, onLongPress }: { contact: Contact; onPress: () => void; onLongPress?: () => void }) {
+export function ContactRow({ contact, onPress, onLongPress }: { contact: ContactSummary; onPress: () => void; onLongPress?: () => void }) {
   const { c, lang, rtl } = useTheme();
   const { t } = useTranslation();
   const name = `${contact.firstName} ${contact.lastName}`;
@@ -325,7 +330,7 @@ export function ContactRow({ contact, onPress, onLongPress }: { contact: Contact
           <T variant="bodyStrong" numberOfLines={1} style={{ flexShrink: 1 }}>
             {name}
           </T>
-          {contact.preferences.doNotContact ? <Lock size={14} color={c.danger} /> : null}
+          {contact.doNotContact ? <Lock size={14} color={c.danger} /> : null}
         </Row>
         <Row gap={6} style={{ flexWrap: 'wrap' }}>
           {contact.roles.slice(0, 2).map((r) => (

@@ -2,10 +2,10 @@
  * TanStack Query hooks over the API contract. Mutations are optimistic where
  * the guide requires it (complete/snooze, SMS, notifications).
  */
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/src/api';
-import type { CallLogInput, ContactDetail, CreateTaskInput, InboxResult, TaskEdit } from '@/src/api/endpoints';
-import type { Communication, Notification, Task } from '@/src/types';
+import type { CallLogInput, ContactDetail, ContactPageParams, CreateTaskInput, InboxResult, TaskEdit } from '@/src/api/endpoints';
+import type { Communication, Contact, Notification, Task } from '@/src/types';
 import type { ContactEdit } from '@/src/utils/contactEdit';
 
 export const keys = {
@@ -31,6 +31,16 @@ export function useContacts(q: string, role: string) {
   return useQuery({
     queryKey: keys.contacts(q, role),
     queryFn: () => api.listContacts({ q, role }),
+    placeholderData: (prev) => prev,
+  });
+}
+/** A contact list a page at a time: searched, filtered and ordered where the contacts are kept. */
+export function useContactPages(params: Omit<ContactPageParams, 'cursor'>) {
+  return useInfiniteQuery({
+    queryKey: ['contacts', 'pages', params],
+    queryFn: ({ pageParam }) => api.pageContacts({ ...params, cursor: pageParam }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.nextCursor,
     placeholderData: (prev) => prev,
   });
 }
@@ -71,14 +81,15 @@ export function useTaskMutations() {
   const qc = useQueryClient();
   const invalidateAfter = () => {
     void qc.invalidateQueries({ queryKey: keys.tasks });
+    void qc.invalidateQueries({ queryKey: ['task'] });
     void qc.invalidateQueries({ queryKey: keys.notifications });
     void qc.invalidateQueries({ queryKey: ['contact'] });
     void qc.invalidateQueries({ queryKey: ['property'] });
   };
 
   const complete = useMutation({
-    mutationFn: (id: string) => api.patchTask(id, { status: 'done' }),
-    onMutate: async (id) => {
+    mutationFn: ({ task, withChildren }: { task: Task; withChildren?: boolean }) => api.patchTask(task.id, { status: 'done', version: task.version, withChildren }),
+    onMutate: async ({ task: { id } }) => {
       await qc.cancelQueries({ queryKey: keys.tasks });
       const prev = qc.getQueryData<Task[]>(keys.tasks);
       patchTaskInCaches(qc, id, { status: 'done', completedAt: new Date().toISOString(), snoozedUntil: null });
@@ -97,8 +108,8 @@ export function useTaskMutations() {
   });
 
   const snooze = useMutation({
-    mutationFn: ({ id, until }: { id: string; until: string }) => api.patchTask(id, { status: 'snoozed', snoozedUntil: until }),
-    onMutate: async ({ id, until }) => {
+    mutationFn: ({ task, until }: { task: Task; until: string }) => api.patchTask(task.id, { status: 'snoozed', snoozedUntil: until, version: task.version }),
+    onMutate: async ({ task: { id }, until }) => {
       await qc.cancelQueries({ queryKey: keys.tasks });
       const prev = qc.getQueryData<Task[]>(keys.tasks);
       patchTaskInCaches(qc, id, { status: 'snoozed', snoozedUntil: until });
@@ -131,7 +142,7 @@ export function useTaskMutations() {
   });
 
   const update = useMutation({
-    mutationFn: ({ id, edit }: { id: string; edit: TaskEdit }) => api.updateTask(id, edit),
+    mutationFn: ({ base, edit }: { base: Task; edit: TaskEdit }) => api.updateTask(base.id, edit, base),
     onSuccess: (task) => patchTaskInCaches(qc, task.id, task),
     onSettled: invalidateAfter,
   });
@@ -226,14 +237,15 @@ export function useSmsMutations(contactId: string) {
   return { send, retry, markRead };
 }
 
-export function useUpdateContact(id: string) {
+export function useUpdateContact(base: Contact) {
+  const { id } = base;
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (edit: ContactEdit) => api.updateContact(id, edit),
+    mutationFn: (edit: ContactEdit) => api.updateContact(id, edit, base),
     onSuccess: (contact) => {
       qc.setQueryData<ContactDetail>(keys.contact(id), (old) => (old ? { ...old, contact } : old));
       // Every screen that shows the contact's name or details.
-      for (const queryKey of [keys.contact(id), ['contacts'], ['task'], ['property'], keys.directory]) void qc.invalidateQueries({ queryKey });
+      for (const queryKey of [keys.contact(id), ['contacts'], ['task'], keys.tasks, ['property'], keys.directory]) void qc.invalidateQueries({ queryKey });
     },
   });
 }
@@ -255,6 +267,7 @@ export function useLogCall() {
       void qc.invalidateQueries({ queryKey: keys.comms(input.contactId) });
       void qc.invalidateQueries({ queryKey: keys.contact(input.contactId) });
       void qc.invalidateQueries({ queryKey: keys.tasks });
+      void qc.invalidateQueries({ queryKey: ['task'] });
       void qc.invalidateQueries({ queryKey: ['contacts'] });
     },
   });

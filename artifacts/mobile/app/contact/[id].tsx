@@ -5,6 +5,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { USE_MOCK } from '@/src/api';
 import { DayHeader, TaskCard, TimelineItem } from '@/src/components/domain';
 import { ScreenHeader } from '@/src/components/ScreenHeader';
 import { Avatar, Badge, Button, Card, EmptyState, ErrorState, IconButton, KV, ListSkeleton, Screen, SectionHeader, SegmentedControl, Sheet, SheetOption, T, useToast } from '@/src/components/ui';
@@ -19,7 +20,8 @@ import { formatPhone, mailtoUrl, openUrl } from '@/src/utils/phone';
 import { effectiveStatus, sortTasks } from '@/src/utils/priority';
 
 type Tab = 'overview' | 'timeline' | 'tasks' | 'profile';
-const TABS: Tab[] = ['overview', 'timeline', 'tasks', 'profile'];
+// The profile (notes, investor details, channels) is not read from the platform yet.
+const TABS: Tab[] = USE_MOCK ? ['overview', 'timeline', 'tasks', 'profile'] : ['overview', 'timeline', 'tasks'];
 
 function ActionButton({ icon, label, onPress, disabled }: { icon: React.ReactNode; label: string; onPress: () => void; disabled?: boolean }) {
   const { c } = useTheme();
@@ -119,7 +121,7 @@ export default function ContactDetailScreen() {
           {dnc ? <Badge label={t('contact.dnc')} tone="danger" /> : null}
         </View>
         <T variant="small" muted>
-          {contact.lastContactedAt ? `${t('m.contacts.sortLast')}: ${relative(contact.lastContactedAt, lang)}` : t('contacts.never')}
+          {contact.lastContactedAt ? `${t(USE_MOCK ? 'm.contacts.sortLast' : 'm.contacts.lastCalled')}: ${relative(contact.lastContactedAt, lang)}` : t('contacts.never')}
         </T>
       </View>
       {dnc ? (
@@ -131,7 +133,7 @@ export default function ContactDetailScreen() {
       ) : null}
       <View style={{ ...rtl.row, paddingHorizontal: spacing.lg, marginBottom: 14 }}>
         <ActionButton icon={<Phone size={22} color={c.primary} />} label={t('contact.call')} disabled={dnc || !contact.phones.length} onPress={() => startCall(contact)} />
-        <ActionButton icon={<MessageSquare size={22} color={c.primary} />} label={t('m.contact.sms')} disabled={dnc || !contact.phones.length} onPress={() => router.push(`/contact/${contact.id}/sms`)} />
+        {USE_MOCK ? <ActionButton icon={<MessageSquare size={22} color={c.primary} />} label={t('m.contact.sms')} disabled={dnc || !contact.phones.length} onPress={() => router.push(`/contact/${contact.id}/sms`)} /> : null}
         <ActionButton icon={<Mail size={22} color={c.primary} />} label={t('m.contact.email')} disabled={dnc || !contact.emails.length} onPress={email} />
         <ActionButton icon={<CheckSquare size={22} color={c.primary} />} label={t('m.contact.newTask')} onPress={() => router.push({ pathname: '/task/new', params: { contactId: contact.id } })} />
       </View>

@@ -77,6 +77,7 @@ export function readDraft(draft: ContactDraft, contact: Contact): { edit: Contac
       company: orNull(draft.company),
       roles: draft.roles,
       phones: phones.map((p) => ({
+        id: contact.phones.find((o) => o.number === p.was)?.id,
         label: contact.phones.find((o) => o.number === p.was)?.label ?? 'Mobile',
         number: p.value,
         primary: p.value === primary,

@@ -59,6 +59,8 @@ export const BroadcastTopic = z.enum([
 ]);
 
 export const PhoneSchema = z.object({
+  /** The platform's id for the number (none in demo mode). */
+  id: z.string().optional(),
   label: z.string(),
   number: z.string(), // E.164
   primary: z.boolean().default(false),
@@ -115,12 +117,16 @@ export type InvestorProfile = z.infer<typeof InvestorProfileSchema>;
 
 export const ContactSchema = z.object({
   id: z.string(),
+  /** The saved version an edit starts from (none in demo mode). */
+  version: z.number().optional(),
   firstName: z.string(),
   lastName: z.string(),
   company: z.string().nullable(),
   roles: z.array(ContactRole),
   phones: z.array(PhoneSchema),
   emails: z.array(z.string()),
+  /** The platform's ids, one for each of `emails` (none in demo mode). */
+  emailIds: z.array(z.string()).optional(),
   address: ContactAddressSchema.nullable(),
   language: ContactLanguage,
   tags: z.array(z.string()),
@@ -232,6 +238,15 @@ export type TaskStatus = z.infer<typeof TaskStatus>;
 
 export const TaskSchema = z.object({
   id: z.string(),
+  // Set by the platform only (none in demo mode): the saved version, what this person may do with the task, its place in
+  // the platform's order, whether it counts as overdue, and the names of who and what it is about.
+  version: z.number().optional(),
+  can: z.object({ complete: z.boolean(), snooze: z.boolean(), claim: z.boolean(), edit: z.boolean(), reopen: z.boolean() }).optional(),
+  rank: z.number().optional(),
+  overdue: z.boolean().optional(),
+  assigneeName: z.string().nullable().optional(),
+  relatedTitle: z.string().nullable().optional(),
+  createdByName: z.string().nullable().optional(),
   title: z.string(),
   description: z.string().nullable(),
   type: TaskType,
@@ -241,7 +256,7 @@ export const TaskSchema = z.object({
   relatedPropertyId: z.string().nullable(),
   relatedDealId: z.string().nullable(),
   relatedProjectId: z.string().nullable(),
-  dueAt: z.string(),
+  dueAt: z.string().nullable(),
   priorityScore: z.number(),
   priorityBand: PriorityBand,
   urgency: Urgency,

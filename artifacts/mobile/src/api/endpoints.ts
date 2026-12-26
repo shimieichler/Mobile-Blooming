@@ -1,6 +1,6 @@
 /**
- * API contract (guide §10). The mock layer and the real client both implement
- * this interface, so switching is a config change (EXPO_PUBLIC_USE_MOCK).
+ * What the screens ask for. The demo data (mock/) and the web platform (live.ts) both implement it; the app uses the
+ * platform when real sign-in is set up (src/store/authConfig.ts).
  */
 import type { ContactEdit } from '@/src/utils/contactEdit';
 import type {
@@ -33,8 +33,9 @@ export type TaskDetail = {
   rule: AutomationRule | null;
 };
 export type TaskPatch =
-  | { status: 'done' }
-  | { status: 'snoozed'; snoozedUntil: string }
+  /** `withChildren`: also complete its open checklist tasks. */
+  | { status: 'done'; version?: number; withChildren?: boolean }
+  | { status: 'snoozed'; snoozedUntil: string; version?: number }
   | { status: 'open' };
 export type TaskPatchResult = { task: Task; nextTask?: Task };
 export type CreateTaskInput = {
@@ -49,6 +50,10 @@ export type CreateTaskInput = {
 export type TaskEdit = Pick<Task, 'type' | 'title' | 'description' | 'dueAt' | 'priorityBand'>;
 
 export type ContactListParams = { q?: string; role?: string };
+/** What a contact list shows; the full contact is read when it opens. */
+export type ContactSummary = Pick<Contact, 'id' | 'firstName' | 'lastName' | 'roles' | 'lastContactedAt'> & { doNotContact: boolean };
+export type ContactPageParams = ContactListParams & { sort: 'last' | 'name'; cursor?: string | null };
+export type ContactPage = { items: ContactSummary[]; nextCursor: string | null; total: number | null };
 export type ContactDetail = {
   contact: Contact;
   properties: Property[];
@@ -63,10 +68,13 @@ export type CallLogInput = {
   durationSec: number;
   note: string;
   startedAt: string;
-  followUp: { type: TaskType; dueAt: string } | null;
+  followUp: { type: TaskType; dueAt: string; title: string } | null;
+  /** The number called, and the task the call was made from. */
+  phoneId?: string;
+  taskId?: string | null;
   returnsCommunicationId?: string | null;
 };
-export type CallLogResult = { communication: Communication; followUpTask: Task | null };
+export type CallLogResult = { communication: Communication; followUpTask: Task | null; followUpFailed?: boolean };
 
 export type InboxThread = {
   contactId: string;
@@ -87,7 +95,7 @@ export type PropertyDetail = {
 export type Directory = {
   contacts: { id: string; name: string }[];
   properties: { id: string; street: string }[];
-  users: { id: string; name: string; role: User['role'] }[];
+  users: { id: string; name: string }[];
   rules: AutomationRule[];
   /** Deals I own, and the full property records they reference (for Today's attention list). */
   myDeals: Deal[];
@@ -106,13 +114,16 @@ export interface Api {
   getTask(id: string): Promise<TaskDetail>;
   patchTask(id: string, patch: TaskPatch): Promise<TaskPatchResult>;
   createTask(input: CreateTaskInput): Promise<Task>;
-  updateTask(id: string, edit: TaskEdit): Promise<Task>;
+  /** `base`: the saved task the form started from. */
+  updateTask(id: string, edit: TaskEdit, base: Task): Promise<Task>;
   /** Take a task that is waiting for anyone in my role. */
   claimTask(id: string): Promise<Task>;
   // contacts
   listContacts(params?: ContactListParams): Promise<Contact[]>;
+  pageContacts(params: ContactPageParams): Promise<ContactPage>;
   getContact(id: string): Promise<ContactDetail>;
-  updateContact(id: string, edit: ContactEdit): Promise<Contact>;
+  /** `base`: the saved contact the form started from. */
+  updateContact(id: string, edit: ContactEdit, base: Contact): Promise<Contact>;
   listCommunications(contactId: string): Promise<Communication[]>;
   // communications
   sendSms(input: SendSmsInput): Promise<Communication>;

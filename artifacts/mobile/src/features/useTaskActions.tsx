@@ -1,10 +1,12 @@
 import { useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Alert, Platform } from 'react-native';
 import { SnoozeSheet } from '@/src/components/domain';
 import { useToast } from '@/src/components/ui';
 import { useDirectory, useTaskMutations } from '@/src/features/hooks';
 import type { Task } from '@/src/types';
+import { errorKey } from '@/src/utils/errorKey';
 
 /** Shared complete/snooze behaviour for task lists: toasts, chained-task notice, snooze sheet. */
 export function useTaskActions() {
@@ -17,6 +19,7 @@ export function useTaskActions() {
 
   const whoFor = useCallback(
     (task: Task) => {
+      if (task.assigneeName) return task.assigneeName;
       if (task.assigneeId) return directory.data?.users.find((u) => u.id === task.assigneeId)?.name ?? t('m.common.me');
       return task.assignedRole ? t(`enum.role.${task.assignedRole}`) : '';
     },
@@ -24,8 +27,8 @@ export function useTaskActions() {
   );
 
   const doComplete = useCallback(
-    (task: Task) => {
-      complete.mutate(task.id, {
+    function completeTask(task: Task, withChildren?: boolean) {
+      complete.mutate({ task, withChildren: withChildren === true }, {
         onSuccess: (res) => {
           if (res.nextTask) {
             const next = res.nextTask;
@@ -36,11 +39,23 @@ export function useTaskActions() {
           } else {
             toast.show(t('tasks.completedToast'), 'success', {
               label: t('common.undo'),
-              onPress: () => reopen.mutate(task.id),
+              onPress: () => reopen.mutate(task.id, { onError: (e) => toast.show(t(errorKey(e)), 'error') }),
             });
           }
         },
-        onError: () => toast.show(t('common.error'), 'error'),
+        onError: (e) => {
+          if ((e as { code?: string }).code !== 'needs_confirm') return toast.show(t(errorKey(e)), 'error');
+          const all = () => completeTask(task, true);
+          if (Platform.OS === 'web') {
+            // eslint-disable-next-line no-alert
+            if (window.confirm(t('m.task.completeAllBody'))) all();
+            return;
+          }
+          Alert.alert(t('m.task.completeAllTitle'), t('m.task.completeAllBody'), [
+            { text: t('common.cancel'), style: 'cancel' },
+            { text: t('m.task.completeAll'), onPress: all },
+          ]);
+        },
       });
     },
     [complete, reopen, router, t, toast, whoFor],
@@ -49,10 +64,10 @@ export function useTaskActions() {
   const doSnooze = useCallback(
     (task: Task, until: Date) => {
       snooze.mutate(
-        { id: task.id, until: until.toISOString() },
+        { task, until: until.toISOString() },
         {
           onSuccess: () => toast.show(t('tasks.snoozedToast'), 'success'),
-          onError: () => toast.show(t('common.error'), 'error'),
+          onError: (e) => toast.show(t(errorKey(e)), 'error'),
         },
       );
     },
@@ -63,7 +78,7 @@ export function useTaskActions() {
     (task: Task) => {
       claim.mutate(task.id, {
         onSuccess: () => toast.show(t('m.task.claimed'), 'success'),
-        onError: (e) => toast.show(t((e as { code?: string }).code === 'already_claimed' ? 'm.task.alreadyClaimed' : 'common.error'), 'error'),
+        onError: (e) => toast.show(t(errorKey(e)), 'error'),
       });
     },
     [claim, t, toast],

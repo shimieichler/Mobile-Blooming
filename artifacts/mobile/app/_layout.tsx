@@ -13,13 +13,13 @@ import {
 } from '@expo-google-fonts/noto-sans-hebrew';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
-import { QueryClient } from '@tanstack/react-query';
+import { focusManager, QueryClient } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, AppState, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -29,6 +29,7 @@ import { ToastProvider } from '@/src/components/ui';
 import { CallsProvider } from '@/src/features/calls';
 import { setupI18n } from '@/src/i18n';
 import { AuthProvider, useAuth } from '@/src/store/auth';
+import { PLATFORM_URL, REAL_SIGN_IN } from '@/src/store/authConfig';
 import { loadThemePref, ThemeProvider, useTheme, type ThemePref } from '@/src/theme/ThemeProvider';
 
 SplashScreen.preventAutoHideAsync();
@@ -38,6 +39,10 @@ const queryClient = new QueryClient({
     queries: { staleTime: 15_000, gcTime: 24 * 3600 * 1000, retry: 1 },
   },
 });
+// Coming back to the app refreshes what is on screen.
+if (Platform.OS !== 'web') AppState.addEventListener('change', (state) => focusManager.setFocused(state === 'active'));
+// Saved lists are dropped when the app changes between demo data and a platform, so sample records never pass for real ones.
+const CACHE_FOR = `2:${REAL_SIGN_IN ? PLATFORM_URL : 'demo'}`;
 const persister = createAsyncStoragePersister({ storage: AsyncStorage, key: 'br.query-cache' });
 
 function Gate() {
@@ -132,7 +137,7 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <ErrorBoundary>
-        <PersistQueryClientProvider client={queryClient} persistOptions={{ persister, maxAge: 24 * 3600 * 1000 }}>
+        <PersistQueryClientProvider client={queryClient} persistOptions={{ persister, maxAge: 24 * 3600 * 1000, buster: CACHE_FOR }}>
           <GestureHandlerRootView style={{ flex: 1 }}>
             <KeyboardProvider>
               <ThemeProvider initialTheme={boot!.theme}>

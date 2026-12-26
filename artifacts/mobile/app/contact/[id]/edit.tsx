@@ -11,6 +11,7 @@ import { useContact, useUpdateContact } from '@/src/features/hooks';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing } from '@/src/theme/tokens';
 import { ContactCity, ContactLanguage, ContactRole, type Contact } from '@/src/types';
+import { errorKey } from '@/src/utils/errorKey';
 import { draftOf, readDraft, type ContactDraft, type EditError, type EditErrors, type Entry } from '@/src/utils/contactEdit';
 
 export default function EditContactScreen() {
@@ -86,9 +87,9 @@ function EditForm({ contact }: { contact: Contact }) {
   const router = useRouter();
   const toast = useToast();
   const insets = useSafeAreaInsets();
-  const update = useUpdateContact(contact.id);
   // The saved contact the form started from, kept even if the contact refreshes behind it.
   const [base] = useState(contact);
+  const update = useUpdateContact(base);
   const [draft, setDraft] = useState(() => draftOf(base));
   const [errors, setErrors] = useState<EditErrors>({});
   const dirty = JSON.stringify(draft) !== JSON.stringify(draftOf(base));
@@ -110,7 +111,7 @@ function EditForm({ contact }: { contact: Contact }) {
         toast.show(t('m.contact.saved'), 'success');
         router.back();
       },
-      onError: () => toast.show(t('m.contact.error.save'), 'error'),
+      onError: (e) => toast.show(t(errorKey(e, 'm.contact.error.save')), 'error'),
     });
   };
 

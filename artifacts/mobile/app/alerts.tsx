@@ -3,7 +3,9 @@ import { Bell, CheckCheck } from 'lucide-react-native';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, RefreshControl } from 'react-native';
+import { USE_MOCK } from '@/src/api';
 import { AlertRow } from '@/src/components/domain';
+import { SoonScreen } from '@/src/components/SoonScreen';
 import { ScreenHeader } from '@/src/components/ScreenHeader';
 import { Divider, EmptyState, ErrorState, IconButton, ListSkeleton, Screen, useToast } from '@/src/components/ui';
 import { useNotificationMutations, useNotifications } from '@/src/features/hooks';
@@ -22,7 +24,12 @@ export function routeForLink(link: string | null): string | null {
   return null; // deals: handled by caller (property sheet needs a property id)
 }
 
-export default function AlertsScreen() {
+export default function AlertsRoute() {
+  const { t } = useTranslation();
+  return USE_MOCK ? <AlertsScreen /> : <SoonScreen header={<ScreenHeader title={t('m.alerts.title')} />} />;
+}
+
+function AlertsScreen() {
   const { t } = useTranslation();
   const { c, rtl } = useTheme();
   const router = useRouter();

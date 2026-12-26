@@ -6,7 +6,8 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { api } from '@/src/api';
+import { api, USE_MOCK } from '@/src/api';
+import { SoonScreen } from '@/src/components/SoonScreen';
 import { TabHeader } from '@/src/components/TabHeader';
 import { Button, Card, IconButton, Input, Screen, T, useToast } from '@/src/components/ui';
 import { keys } from '@/src/features/hooks';
@@ -17,7 +18,12 @@ import { useTabContentInset } from '@/src/features/tabBar';
 
 const newId = () => `am_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
-export default function AssistantScreen() {
+export default function AssistantRoute() {
+  const { t } = useTranslation();
+  return USE_MOCK ? <AssistantScreen /> : <SoonScreen header={<TabHeader title={t('m.tabs.assistant')} />} />;
+}
+
+function AssistantScreen() {
   const { t } = useTranslation();
   const tabInset = useTabContentInset();
   const { c, font, rtl, mirror } = useTheme();

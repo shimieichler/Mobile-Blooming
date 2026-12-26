@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,6 +14,7 @@ import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing } from '@/src/theme/tokens';
 import { PriorityBand, TaskType, type Task } from '@/src/types';
 import { dayChoices, timeChoices } from '@/src/utils/dueChoices';
+import { errorKey } from '@/src/utils/errorKey';
 
 export default function EditTaskScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -35,22 +36,27 @@ function EditForm({ task }: { task: Task }) {
   const toast = useToast();
   const insets = useSafeAreaInsets();
   const { update } = useTaskMutations();
+  // The saved task the form started from, kept even if the task refreshes behind it.
+  const [saved] = useState(task);
   const [base] = useState<TaskEdit>({ type: task.type, title: task.title, description: task.description, dueAt: task.dueAt, priorityBand: task.priorityBand });
   const [draft, setDraft] = useState(base);
   const set = (patch: Partial<TaskEdit>) => setDraft((d) => ({ ...d, ...patch }));
   const dirty = JSON.stringify(draft) !== JSON.stringify(base);
-  const days = useMemo(() => dayChoices(draft.dueAt, base.dueAt), [draft.dueAt, base.dueAt]);
-  const times = useMemo(() => timeChoices(draft.dueAt, base.dueAt), [draft.dueAt, base.dueAt]);
+  // Without a due date nothing is chosen, and the choices start from tomorrow at 10.
+  const [start] = useState(() => new Date(new Date().setHours(34, 0, 0, 0)).toISOString());
+  const choices = (of: typeof dayChoices | typeof timeChoices) => of(draft.dueAt ?? start, base.dueAt ?? start).map((d) => ({ ...d, selected: !!draft.dueAt && d.selected }));
+  const days = choices(dayChoices);
+  const times = choices(timeChoices);
 
   const save = () =>
     update.mutate(
-      { id: task.id, edit: { ...draft, title: draft.title.trim(), description: draft.description?.trim() || null } },
+      { base: saved, edit: { ...draft, title: draft.title.trim(), description: draft.description?.trim() || null } },
       {
         onSuccess: () => {
           toast.show(t('m.task.updated'), 'success');
           router.back();
         },
-        onError: () => toast.show(t('common.error'), 'error'),
+        onError: (e) => toast.show(t(errorKey(e)), 'error'),
       },
     );
 
@@ -80,7 +86,7 @@ function EditForm({ task }: { task: Task }) {
           <Input value={draft.description ?? ''} onChangeText={(description) => set({ description: description || null })} multiline accessibilityLabel={t('common.description')} />
         </View>
         <View>
-          {label(`${t('m.task.due')} · ${dateTime(draft.dueAt, lang)}`)}
+          {label(`${t('m.task.due')} · ${draft.dueAt ? dateTime(draft.dueAt, lang) : t('m.task.noDue')}`)}
           <HScroll contentContainerStyle={{ gap: 8 }}>
             {days.map((d) => (
               <Pill key={d.iso} label={dateShort(d.iso, lang, false)} selected={d.selected} onPress={() => set({ dueAt: d.iso })} />

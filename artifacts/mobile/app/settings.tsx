@@ -110,15 +110,17 @@ export default function SettingsScreen() {
           </Card>
         </View>
 
-        <View>
-          <SectionHeader title={t('settings.recording')} style={{ paddingHorizontal: 0 }} />
-          <Card>
-            <KV label={t('settings.recording')} value={settings.communication.recording ? t('m.settings.recordingOn') : t('m.settings.recordingOff')} />
-            <T variant="caption" muted style={{ marginTop: 6 }}>
-              {t('m.settings.recordingBody')}
-            </T>
-          </Card>
-        </View>
+        {USE_MOCK ? (
+          <View>
+            <SectionHeader title={t('settings.recording')} style={{ paddingHorizontal: 0 }} />
+            <Card>
+              <KV label={t('settings.recording')} value={settings.communication.recording ? t('m.settings.recordingOn') : t('m.settings.recordingOff')} />
+              <T variant="caption" muted style={{ marginTop: 6 }}>
+                {t('m.settings.recordingBody')}
+              </T>
+            </Card>
+          </View>
+        ) : null}
 
         <View>
           <SectionHeader title={t('m.settings.about')} style={{ paddingHorizontal: 0 }} />
