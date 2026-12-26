@@ -5,6 +5,7 @@ export const colors = {
   plum900: '#421733',
   plum50: '#F6EEF5',
   plum100: '#EBD9E8',
+  plum200: '#DDBFD9',
   blush: '#F9F3F8',
   text: '#222222',
   textMuted: '#6B6B6B',
@@ -51,6 +52,10 @@ export const shadow = {
     elevation: 4,
   },
 } as const;
+
+/** A softly raised pill: light along the top edge, shade along the bottom, and a shadow under it. */
+export const raisedPill = 'inset 0px 2px 2px rgba(255,255,255,0.55), inset 0px -3px 5px rgba(74,31,70,0.22), 0px 4px 8px rgba(66,23,51,0.28)';
+export const raisedPillDark = 'inset 0px 1px 1px rgba(255,255,255,0.18), inset 0px -3px 5px rgba(0,0,0,0.3), 0px 4px 8px rgba(0,0,0,0.4)';
 
 export const type = {
   font: 'Inter',

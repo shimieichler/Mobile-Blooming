@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
-import { Languages, ShieldCheck } from 'lucide-react-native';
+import { Languages } from 'lucide-react-native';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -50,7 +50,7 @@ function LoginHero() {
 /** The same accounts, and the same look, as the web platform's sign-in. */
 export default function LoginScreen() {
   const { t } = useTranslation();
-  const { c, font, lang, rtl } = useTheme();
+  const { c, font, lang } = useTheme();
   const insets = useSafeAreaInsets();
   const bg = c.isDark ? c.bg : colors.blush;
   return (
@@ -67,12 +67,6 @@ export default function LoginScreen() {
             {t('login.subtitle')}
           </T>
           <SignInForm />
-          <View style={{ ...rtl.row, gap: 8, marginTop: 14 }}>
-            <ShieldCheck size={15} color={c.textMuted} style={{ marginTop: 1 }} />
-            <T variant="small" muted style={{ flex: 1 }}>
-              {t('m.auth.invited')}
-            </T>
-          </View>
         </View>
       </KeyboardAwareScrollViewCompat>
     </View>
