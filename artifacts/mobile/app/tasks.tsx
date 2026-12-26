@@ -91,78 +91,81 @@ export default function TasksScreen() {
     />
   );
 
+  // Scrolls away with the tasks; only the page's own header stays.
+  const top = (
+    <View style={{ paddingHorizontal: spacing.lg, gap: 10, paddingBottom: 2 }}>
+      <View style={{ ...rtl.row, gap: 8, alignItems: 'center' }}>
+        <Input
+          compact
+          value={query}
+          onChangeText={setQuery}
+          onClear={() => setQuery('')}
+          placeholder={t('m.common.search')}
+          leading={<Search size={16} color={c.textMuted} />}
+          containerStyle={{ flex: 1 }}
+          returnKeyType="search"
+        />
+        <IconButton
+          size={36}
+          label={t('m.tasks.filters')}
+          icon={<SlidersHorizontal size={17} color={activeFilters ? c.onPrimary : c.text} />}
+          variant={activeFilters ? 'primary' : 'soft'}
+          onPress={() => setFiltersOpen(true)}
+          badge={activeFilters || undefined}
+        />
+        <IconButton size={36} label={t('m.list.lists')} icon={<ListTree size={17} color={c.text} />} variant="soft" onPress={() => router.push('/list/tasks')} />
+      </View>
+      <SegmentedControl
+        scrollable
+        value={segment}
+        onChange={setSegment}
+        options={SEGMENTS.map((s) => ({ value: s, label: t(`tasks.state.${s}`), count: counts[s], tone: s === 'overdue' ? 'danger' : undefined }))}
+      />
+    </View>
+  );
+
   return (
     <Screen>
       <ScreenHeader
         title={t('tasks.title')}
         right={<IconButton label={t('tasks.newTask')} icon={<Plus size={24} color={c.text} />} onPress={() => router.push('/task/new')} />}
       />
-      <View style={{ paddingHorizontal: spacing.lg, gap: 10, paddingBottom: 8 }}>
-        <View style={{ ...rtl.row, gap: 8, alignItems: 'center' }}>
-          <Input
-            compact
-            value={query}
-            onChangeText={setQuery}
-            onClear={() => setQuery('')}
-            placeholder={t('m.common.search')}
-            leading={<Search size={16} color={c.textMuted} />}
-            containerStyle={{ flex: 1 }}
-            returnKeyType="search"
-          />
-          <IconButton
-            size={36}
-            label={t('m.tasks.filters')}
-            icon={<SlidersHorizontal size={17} color={activeFilters ? c.onPrimary : c.text} />}
-            variant={activeFilters ? 'primary' : 'soft'}
-            onPress={() => setFiltersOpen(true)}
-            badge={activeFilters || undefined}
-          />
-          <IconButton size={36} label={t('m.list.lists')} icon={<ListTree size={17} color={c.text} />} variant="soft" onPress={() => router.push('/list/tasks')} />
-        </View>
-        <SegmentedControl
-          scrollable
-          value={segment}
-          onChange={setSegment}
-          options={SEGMENTS.map((s) => ({ value: s, label: t(`tasks.state.${s}`), count: counts[s], tone: s === 'overdue' ? 'danger' : undefined }))}
-        />
-      </View>
-
-      {tasks.isLoading ? (
-        <ListSkeleton />
-      ) : tasks.isError ? (
-        <ErrorState title={t('common.error')} body={t('common.errorBody')} retryLabel={t('common.retry')} onRetry={() => void tasks.refetch()} />
-      ) : (
-        <FlatList
-          data={list}
-          keyExtractor={(x) => x.id}
-          renderItem={renderItem}
-          contentContainerStyle={{ paddingVertical: 8, paddingBottom: insets.bottom + 24, gap: 10 }}
-          refreshControl={<RefreshControl refreshing={tasks.isRefetching} onRefresh={() => void tasks.refetch()} tintColor={c.primary} />}
-          ListEmptyComponent={
-            activeFilters || q ? (
-              <EmptyState
-                icon={<CheckSquare size={24} color={c.primary} />}
-                title={t('m.tasks.noMatch')}
-                body={t('m.tasks.noMatchBody')}
-                action={
-                  activeFilters ? (
-                    <Button
-                      title={t('m.tasks.clearFilters')}
-                      variant="secondary"
-                      onPress={() => {
-                        setTypes(new Set());
-                        setBands(new Set());
-                      }}
-                    />
-                  ) : undefined
-                }
-              />
-            ) : (
-              <EmptyState icon={<CheckSquare size={24} color={c.primary} />} title={t('tasks.empty')} body={t('tasks.emptyBody')} action={<Button title={t('tasks.newTask')} variant="secondary" onPress={() => router.push('/task/new')} />} />
-            )
-          }
-        />
-      )}
+      <FlatList
+        data={tasks.isSuccess ? list : []}
+        ListHeaderComponent={top}
+        keyboardShouldPersistTaps="handled"
+        keyExtractor={(x) => x.id}
+        renderItem={renderItem}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 24, gap: 10 }}
+        refreshControl={<RefreshControl refreshing={tasks.isRefetching} onRefresh={() => void tasks.refetch()} tintColor={c.primary} />}
+        ListEmptyComponent={
+          tasks.isLoading ? (
+            <ListSkeleton />
+          ) : tasks.isError ? (
+            <ErrorState title={t('common.error')} body={t('common.errorBody')} retryLabel={t('common.retry')} onRetry={() => void tasks.refetch()} />
+          ) : activeFilters || q ? (
+            <EmptyState
+              icon={<CheckSquare size={24} color={c.primary} />}
+              title={t('m.tasks.noMatch')}
+              body={t('m.tasks.noMatchBody')}
+              action={
+                activeFilters ? (
+                  <Button
+                    title={t('m.tasks.clearFilters')}
+                    variant="secondary"
+                    onPress={() => {
+                      setTypes(new Set());
+                      setBands(new Set());
+                    }}
+                  />
+                ) : undefined
+              }
+            />
+          ) : (
+            <EmptyState icon={<CheckSquare size={24} color={c.primary} />} title={t('tasks.empty')} body={t('tasks.emptyBody')} action={<Button title={t('tasks.newTask')} variant="secondary" onPress={() => router.push('/task/new')} />} />
+          )
+        }
+      />
 
       <Sheet
         visible={filtersOpen}

@@ -4,7 +4,7 @@
  */
 import { request } from '@/src/api/live';
 
-export type Option = { key: string; label: string; icon?: string; tone?: string; group?: string };
+export type Option = { key: string; label: string; icon?: string; tone?: string; group?: string; /** No move leads out of it. */ final?: boolean; warning?: string };
 export type NavItem = { key: string; label: string; icon?: string; path: string; soon?: boolean };
 export type Shell = {
   nav: { sidebar: { sections: { key: string; label: string; items: NavItem[] }[] } };
@@ -17,7 +17,7 @@ export type Shell = {
       taskPriorities: Option[];
       taskOutcomes: { taskType: string; items: Option[] }[];
     };
-    actions: Record<string, { label: string; runs?: string }>;
+    actions: Record<string, { label: string; runs?: string; confirm?: string } | null>;
     kinds: Record<string, { opens: boolean; icon?: string }>;
   };
   /** How a kind opens in work mode, and the action run on a row when it is shown there. */
@@ -38,8 +38,22 @@ export type Column = {
   filterable: boolean;
   operators: { op: string }[];
   options?: Option[];
+  /** Words for a field that moves through steps (a stage). */
+  moveMenu?: { final?: string; notNow?: string; startAgain?: string };
 };
-export type PlatformRow = { id: string; version: number; cells: Record<string, unknown>; extras?: Record<string, unknown> };
+/** The moves a row may make from here. */
+export type Moves = { options: string[]; groups?: { key: string; options: string[] }[] };
+export type PlatformRow = {
+  id: string;
+  version: number;
+  cells: Record<string, unknown>;
+  extras?: Record<string, unknown>;
+  /** The fields this person may change on this row; a stage says where it may go. */
+  editable?: Record<string, boolean | Moves>;
+  /** Actions this row does not take. */
+  refused?: Record<string, string>;
+};
+export type Link = { role: string; to?: RowCtx; from?: RowCtx };
 export type RowsAnswer = {
   view: { id: string | null; label: string; entity: string; entityLabel?: { singular: string; plural: string } };
   display: {
@@ -55,6 +69,8 @@ export type RowsAnswer = {
   total?: number;
   emptyText?: string;
   options?: { items: Option[] };
+  /** What every row made from this list starts with. */
+  fixed?: { entity: string; values: Record<string, unknown>; link?: Link };
 };
 export type PanelNode = { id: string; label: string; parentId: string | null; ref: string; renderer: string; icon: string | null };
 export type ViewNode = {
@@ -65,7 +81,7 @@ export type ViewNode = {
   slot: string | null;
   display: { renderer: string };
   settings: Record<string, unknown>;
-  list: { panel: { nodes: PanelNode[]; open: string }; actions?: { toolbar: string[] } } | null;
+  list: { panel: { nodes: PanelNode[]; open: string }; actions?: { toolbar: string[]; single?: string[] } } | null;
   children: ViewNode[];
 };
 export type Page = {
@@ -82,3 +98,26 @@ export async function fetchFieldOptions(entity: string, field: string): Promise<
   const answer = await request<RowsAnswer>('POST', '/views/query', { view: { entity, columns: [field] }, limit: 1 });
   return answer.columns.find((c) => c.field === field)?.options ?? [];
 }
+
+/** The choices of a field that has too many to serve with the list: searched where they are kept. */
+export async function fetchOptions(from: { list?: string | null; entity: string; ctx?: RowCtx }, field: string, search: string): Promise<Option[]> {
+  const source = from.list ? { list: from.list, ...(from.ctx ? { ctx: from.ctx } : {}) } : { view: { entity: from.entity, filters: [], sort: [], columns: [] } };
+  const answer = await request<RowsAnswer>('POST', '/views/query', { ...source, optionsFor: { field, ...(search ? { search } : {}) }, limit: 1 });
+  return answer.options?.items ?? [];
+}
+
+export type CreateField = {
+  key: string;
+  label: string;
+  type: string;
+  required: boolean;
+  /** Where its value goes in what is sent; a link has none. */
+  input: string[] | null;
+  link: { role: string; direction: 'from' | 'to'; target: string } | null;
+  allowNew: boolean;
+  pick: { view: { id: string }; label: string } | null;
+  defaultFrom: { from: string; column: string } | null;
+};
+export type CreateLayout = { singular: string; fields: CreateField[] };
+type RecordLayout = { kind: string; pipeline: string | null; type?: string | null; create?: CreateLayout | null };
+export const fetchRecordLayouts = () => request<{ layouts: RecordLayout[] }>('GET', '/record-layouts');

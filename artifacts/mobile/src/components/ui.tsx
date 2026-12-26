@@ -26,7 +26,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { colors, radius, raisedPill, raisedPillDark, shadow, spacing, type as typeTokens } from '@/src/theme/tokens';
+import { colors, radius, shadow, spacing, type as typeTokens, raisedPill, raisedPillDark } from '@/src/theme/tokens';
 
 // ---------- Text ----------
 type TextVariant = 'display' | 'title' | 'heading' | 'body' | 'bodyStrong' | 'small' | 'caption' | 'label';
@@ -77,7 +77,7 @@ export function T({
 }
 
 // ---------- Button ----------
-type ButtonVariant = 'primary' | 'raised' | 'secondary' | 'outline' | 'ghost' | 'destructive' | 'dangerSoft';
+type ButtonVariant = 'primary' | 'raised' | 'raisedLight' | 'secondary' | 'outline' | 'ghost' | 'destructive' | 'dangerSoft';
 type ButtonSize = 'sm' | 'md' | 'lg';
 
 export function Button({
@@ -111,13 +111,16 @@ export function Button({
   const fs = size === 'sm' ? 13 : size === 'lg' ? 16 : 15;
   const isDisabled = disabled || loading;
 
+  const raised: ViewStyle = { boxShadow: c.isDark ? raisedPillDark : raisedPill };
   const palette = (() => {
     switch (variant) {
       case 'primary':
         return { bg: c.primaryFill, fg: c.onPrimary, border: 'transparent', shadow: shadow.button };
-      // The sign-in button's light plum pill.
+      // The sign-in button: a softly raised pill, and a paler one to stand beside it.
       case 'raised':
-        return { bg: c.isDark ? c.primarySoftBorder : colors.plum200, fg: c.isDark ? c.primary : c.primaryPressed, border: 'transparent', shadow: { boxShadow: c.isDark ? raisedPillDark : raisedPill } };
+        return { bg: c.isDark ? c.primarySoftBorder : colors.plum200, fg: c.isDark ? c.primary : c.primaryPressed, border: 'transparent', shadow: raised };
+      case 'raisedLight':
+        return { bg: c.primarySoft, fg: c.isDark ? c.primary : c.primaryPressed, border: 'transparent', shadow: raised };
       case 'secondary':
         return { bg: c.primarySoft, fg: c.isDark ? c.primary : c.primaryPressed, border: 'transparent', shadow: null };
       case 'outline':
@@ -253,8 +256,10 @@ export function Pill({
   tone = 'neutral',
   size = 'md',
   style,
+  accessibilityLabel,
 }: {
   label: string;
+  accessibilityLabel?: string;
   selected?: boolean;
   onPress?: () => void;
   icon?: React.ReactNode;
@@ -270,6 +275,7 @@ export function Pill({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ selected: !!selected }}
       onPress={onPress}
       disabled={!onPress}

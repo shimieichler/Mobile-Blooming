@@ -1,16 +1,18 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, Inbox, Search, SlidersHorizontal } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
+import { ChevronDown, Inbox, ListTree, Plus, Search, SlidersHorizontal } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, View } from 'react-native';
-import { Button, Divider, EmptyState, ErrorState, HScroll, IconButton, Input, ListSkeleton, Pill, SegmentedControl, Sheet, SheetOption, T } from '@/src/components/ui';
+import { Button, Divider, EmptyState, ErrorState, HScroll, IconButton, Input, ListSkeleton, Pill, Sheet, SheetOption, T } from '@/src/components/ui';
 import { useDebounced } from '@/src/features/useDebounced';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing } from '@/src/theme/tokens';
-import { WorkBar } from '@/src/work/WorkBar';
+import { OpenRuns, WORK_BUTTONS_HEIGHT, WorkButtons } from '@/src/work/WorkBar';
 import type { Column, FilterRow, Page, PlatformRow, RowsRequest } from './api';
+import { CreateModal } from './CreateModal';
 import { DataIcon } from './DataIcon';
-import { useCanWork, usePage, useRows } from './hooks';
+import { useCanWork, useMaking, usePage, useRows } from './hooks';
 import { useOpenRow } from './open';
 import { RowItem } from './RowItem';
 
@@ -31,12 +33,14 @@ export function ListView({ path, header, bottomInset, onLongPress }: { path: str
   const { c, lang, rtl } = useTheme();
   const qc = useQueryClient();
   const openRow = useOpenRow();
+  const router = useRouter();
+  const [making, setMaking] = useState(false);
   const [list, setList] = useState<string | undefined>();
   const [typed, setTyped] = useState('');
   const search = useDebounced(typed, 250).trim();
   const [tile, setTile] = useState<string | null>(null);
   const [filters, setFilters] = useState<Filters>({});
-  const [sheet, setSheet] = useState<'lists' | 'filters' | null>(null);
+  const [sheet, setSheet] = useState<'sections' | 'lists' | 'filters' | null>(null);
 
   // A page made of several lists (My tasks, My day, My records) shows one at a time here.
   const [sectionId, setSectionId] = useState<string | null>(null);
@@ -84,8 +88,10 @@ export function ListView({ path, header, bottomInset, onLongPress }: { path: str
     setSectionId(id);
     setSectionList(undefined);
     reset();
+    setSheet(null);
   };
   const work = canWork(section ?? page.data?.view);
+  const make = useMaking(section ?? page.data?.view, answer);
   const selected = work ? picked.filter((id) => items.some((r) => r.id === id)) : [];
   const pick = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   const toggle = (field: string, key: string) =>
@@ -96,84 +102,95 @@ export function ListView({ path, header, bottomInset, onLongPress }: { path: str
   };
 
   const counts = page.data?.counts.answer.nodes ?? [];
+  /** Which of the page's lists is open: its section, else the list itself. Chosen in a sheet, to leave the rows the screen. */
+  const chooser = sections.length > 1 ? 'sections' : nodes.length > 1 ? 'lists' : null;
+  const chooserLabel = sectionList || sections.length < 2 ? (answer?.view.label ?? section?.label ?? t('m.list.lists')) : section!.label;
+  const countOf = (id: string) => counts.find((x) => x.id === id);
+  const numbered = (n: { id: string; label: string }) => n.label + (typeof countOf(n.id)?.value === 'number' ? '  ' + countOf(n.id)!.value : '');
+  // Scrolls away with the rows; only the page's own header stays.
   const top = (
-    <>
-      {header(pageTitle(page.data), answer?.total)}
-      <View style={{ paddingHorizontal: spacing.lg, gap: 10, paddingBottom: 8 }}>
-        <View style={{ ...rtl.row, gap: 8, alignItems: 'center' }}>
-          <Input compact value={typed} onChangeText={setTyped} onClear={() => setTyped('')} placeholder={t('m.common.search')} leading={<Search size={16} color={c.textMuted} />} containerStyle={{ flex: 1 }} returnKeyType="search" autoCorrect={false} />
-          {pickable.length ? (
-            <IconButton size={36} label={t('m.tasks.filters')} icon={<SlidersHorizontal size={17} color={active ? c.onPrimary : c.text} />} variant={active ? 'primary' : 'soft'} badge={active || undefined} onPress={() => setSheet('filters')} />
-          ) : null}
-        </View>
-        {sections.length > 1 ? (
-          <View style={{ marginHorizontal: -spacing.lg }}>
-            <SegmentedControl scrollable value={section!.id} onChange={openSection} options={sections.map((n) => ({ value: n.id, label: n.label, count: counts.find((x) => x.id === n.id)?.value ?? undefined }))} />
-          </View>
+    <View style={{ gap: 8, paddingBottom: 6 }}>
+      <View style={{ ...rtl.row, gap: 8, alignItems: 'center', paddingHorizontal: spacing.lg }}>
+        <Input compact value={typed} onChangeText={setTyped} onClear={() => setTyped('')} placeholder={t('m.common.search')} leading={<Search size={16} color={c.textMuted} />} containerStyle={{ flex: 1 }} returnKeyType="search" autoCorrect={false} />
+        {chooser === 'sections' && nodes.length > 1 ? <IconButton size={36} label={t('m.list.lists')} icon={<ListTree size={17} color={sectionList ? c.onPrimary : c.text} />} variant={sectionList ? 'primary' : 'soft'} onPress={() => setSheet('lists')} /> : null}
+        {pickable.length ? (
+          <IconButton size={36} label={t('m.tasks.filters')} icon={<SlidersHorizontal size={17} color={active ? c.onPrimary : c.text} />} variant={active ? 'primary' : 'soft'} badge={active || undefined} onPress={() => setSheet('filters')} />
         ) : null}
-        {nodes.length > 1 ? (
-          <Pressable onPress={() => setSheet('lists')} accessibilityRole="button" accessibilityLabel={t('m.list.lists')} style={({ pressed }) => ({ ...rtl.row, alignItems: 'center', gap: 6, alignSelf: rtl.alignStart, minHeight: 36, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: c.primarySoft, opacity: pressed ? 0.7 : 1 })}>
-            <T variant="small" color={c.primary} numberOfLines={1}>
-              {answer?.view.label ?? t('m.list.lists')}
-            </T>
-            <ChevronDown size={16} color={c.primary} />
-          </Pressable>
-        ) : null}
+        {make ? <IconButton size={36} label={t('m.form.new')} icon={<Plus size={18} color={c.text} />} variant="soft" onPress={() => (make.entity === 'task' ? router.push('/task/new') : setMaking(true))} /> : null}
       </View>
-      {tiles.length ? (
-        <HScroll contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: 8, paddingBottom: 8 }}>
+      {chooser || tiles.length ? (
+        <HScroll contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: 6 }}>
+          {chooser ? (
+            <Pressable onPress={() => setSheet(chooser)} accessibilityRole="button" accessibilityLabel={`${t('m.list.lists')}: ${chooserLabel}`} style={({ pressed }) => ({ ...rtl.row, alignItems: 'center', gap: 4, height: 32, paddingHorizontal: 12, borderRadius: radius.pill, backgroundColor: c.primarySoft, opacity: pressed ? 0.7 : 1 })}>
+              <T variant="small" color={c.primary} numberOfLines={1}>
+                {chooserLabel}
+              </T>
+              <ChevronDown size={15} color={c.primary} />
+            </Pressable>
+          ) : null}
           {tiles.map((n) => {
-            const count = counts.find((x) => x.id === n.id);
             // A count either narrows this list or opens a list of its own.
             const narrows = n.settings.tap === 'filter';
             const on = narrows ? tile === n.id : list === n.viewId;
-            return <Pill key={n.id} label={n.label + (typeof count?.value === 'number' ? '  ' + count.value : '')} selected={on} tone={count?.tone === 'danger' && !!count.value ? 'danger' : 'neutral'} onPress={() => (narrows ? setTile(on ? null : n.id) : go(on ? undefined : n.viewId))} />;
+            const count = countOf(n.id);
+            return <Pill key={n.id} size="sm" label={numbered(n)} selected={on} tone={count?.tone === 'danger' && !!count.value ? 'danger' : 'neutral'} onPress={() => (narrows ? setTile(on ? null : n.id) : go(on ? undefined : n.viewId))} style={{ height: 32, paddingHorizontal: 12 }} />;
           })}
         </HScroll>
       ) : null}
-    </>
+      {work ? <OpenRuns /> : null}
+    </View>
   );
 
   const failed = page.isError && !page.data ? page : rows.isError && !rows.data ? rows : null;
+  const absent = !!page.data && !served;
+  const shown = failed || absent || rows.isLoading ? undefined : answer;
+  const working = !!(work && ask && shown);
   return (
     <View style={{ flex: 1 }}>
-      {top}
-      {failed ? (
-        <ErrorState title={t('common.error')} body={t('common.errorBody')} retryLabel={t('common.retry')} onRetry={() => void failed.refetch()} />
-      ) : page.data && !served ? (
-        <EmptyState icon={<Inbox size={24} color={c.primary} />} title={t('m.menu.group.coming_soon')} body={t('m.soon.body')} />
-      ) : !answer || rows.isLoading ? (
-        <ListSkeleton />
-      ) : (
-        <FlatList
-          data={items}
-          keyExtractor={(r) => r.id}
-          renderItem={({ item }) => <RowItem row={item} answer={answer} onPress={selected.length ? () => pick(item.id) : openRow({ type: answer.view.entity, id: item.id })} onLongPress={onLongPress ? () => onLongPress(item) : work ? () => pick(item.id) : undefined} picked={selected.length ? selected.includes(item.id) : undefined} />}
-          ItemSeparatorComponent={() => <Divider style={{ marginHorizontal: spacing.lg }} />}
-          contentContainerStyle={{ paddingBottom: (work ? 0 : bottomInset) + 24 }}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          onEndReached={() => {
-            if (rows.hasNextPage && !rows.isFetchingNextPage) void rows.fetchNextPage();
-          }}
-          onEndReachedThreshold={0.6}
-          ListFooterComponent={rows.isFetchingNextPage ? <ActivityIndicator color={c.primary} style={{ margin: 16 }} /> : null}
-          refreshControl={<RefreshControl refreshing={page.isRefetching} onRefresh={refresh} tintColor={c.primary} />}
-          ListEmptyComponent={
-            narrowed ? (
-              <EmptyState icon={<Inbox size={24} color={c.primary} />} title={t('m.list.noMatch')} action={chosen.length ? <Button title={t('m.tasks.clearFilters')} variant="secondary" onPress={reset} /> : undefined} />
-            ) : (
-              <EmptyState icon={<Inbox size={24} color={c.primary} />} title={answer.emptyText ?? t('m.list.empty')} />
-            )
-          }
-        />
-      )}
+      {header(pageTitle(page.data), answer?.total)}
+      <FlatList
+        data={shown ? items : []}
+        keyExtractor={(r) => r.id}
+        renderItem={({ item }) => <RowItem row={item} answer={shown!} onPress={selected.length ? () => pick(item.id) : openRow({ type: shown!.view.entity, id: item.id })} onLongPress={onLongPress ? () => onLongPress(item) : work ? () => pick(item.id) : undefined} picked={selected.length ? selected.includes(item.id) : undefined} />}
+        ItemSeparatorComponent={() => <Divider style={{ marginHorizontal: spacing.lg }} />}
+        ListHeaderComponent={top}
+        contentContainerStyle={{ paddingBottom: bottomInset + 24 + (working ? WORK_BUTTONS_HEIGHT : 0) }}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        onEndReached={() => {
+          if (rows.hasNextPage && !rows.isFetchingNextPage) void rows.fetchNextPage();
+        }}
+        onEndReachedThreshold={0.6}
+        ListFooterComponent={
+          rows.isFetchingNextPage ? (
+            <ActivityIndicator color={c.primary} style={{ margin: 16 }} />
+          ) : working && !onLongPress && items.length ? (
+            <T variant="caption" muted style={{ textAlign: 'center', padding: 12 }}>
+              {t('m.work.hint')}
+            </T>
+          ) : null
+        }
+        refreshControl={<RefreshControl refreshing={page.isRefetching} onRefresh={refresh} tintColor={c.primary} />}
+        ListEmptyComponent={
+          failed ? (
+            <ErrorState title={t('common.error')} body={t('common.errorBody')} retryLabel={t('common.retry')} onRetry={() => void failed.refetch()} />
+          ) : absent ? (
+            <EmptyState icon={<Inbox size={24} color={c.primary} />} title={t('m.menu.group.coming_soon')} body={t('m.soon.body')} />
+          ) : !shown ? (
+            <ListSkeleton />
+          ) : narrowed ? (
+            <EmptyState icon={<Inbox size={24} color={c.primary} />} title={t('m.list.noMatch')} action={chosen.length ? <Button title={t('m.tasks.clearFilters')} variant="secondary" onPress={reset} /> : undefined} />
+          ) : (
+            <EmptyState icon={<Inbox size={24} color={c.primary} />} title={shown.emptyText ?? t('m.list.empty')} />
+          )
+        }
+      />
 
-      {work && ask && answer ? (
-        <WorkBar
-          request={ask}
-          answer={answer}
-          name={(narrowed && tapped?.label) || (sectionList ? answer.view.label : (section?.label ?? answer.view.label))}
+      {working ? (
+        <WorkButtons
+          request={ask!}
+          answer={shown!}
+          name={(narrowed && tapped?.label) || (sectionList ? shown!.view.label : (section?.label ?? shown!.view.label))}
           items={tapped?.label}
           known={items.map((r) => r.id)}
           selected={selected}
@@ -181,6 +198,14 @@ export function ListView({ path, header, bottomInset, onLongPress }: { path: str
           bottomInset={bottomInset}
         />
       ) : null}
+
+      <Sheet visible={sheet === 'sections'} onClose={() => setSheet(null)} title={t('m.list.lists')}>
+        {sections.map((n) => (
+          <SheetOption key={n.id} label={numbered(n)} selected={n.id === section?.id} onPress={() => openSection(n.id)} />
+        ))}
+      </Sheet>
+
+      {make && make.entity !== 'task' && answer ? <CreateModal visible={making} making={make} answer={answer} onClose={() => setMaking(false)} /> : null}
 
       <Sheet visible={sheet === 'lists'} onClose={() => setSheet(null)} title={t('m.list.lists')}>
         {nodes.map((n) =>

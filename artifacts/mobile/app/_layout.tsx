@@ -45,7 +45,8 @@ if (Platform.OS !== 'web') AppState.addEventListener('change', (state) => focusM
 // Saved lists are dropped when the app changes to another platform address.
 const CACHE_FOR = `4:${PLATFORM_URL}`;
 // Pages and their rows are too big for the phone's small store, and are read again on opening.
-const shouldDehydrateQuery = (q: Query) => defaultShouldDehydrateQuery(q) && q.queryKey[0] !== 'page' && q.queryKey[0] !== 'rows';
+const NOT_KEPT = ['page', 'rows', 'options', 'addressLookup'];
+const shouldDehydrateQuery = (q: Query) => defaultShouldDehydrateQuery(q) && !NOT_KEPT.includes(String(q.queryKey[0]));
 const persister = createAsyncStoragePersister({ storage: AsyncStorage, key: 'br.query-cache' });
 
 function Gate() {

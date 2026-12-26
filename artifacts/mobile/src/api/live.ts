@@ -34,6 +34,8 @@ export class HttpError extends Error {
     message: string,
     /** What the platform says about each refused field. */
     readonly fields: Record<string, string> = {},
+    /** What a refused stage move is about: the stages, or the fields it needs first. */
+    readonly detail?: unknown,
   ) {
     super(message);
   }
@@ -51,16 +53,17 @@ export async function request<T>(method: 'GET' | 'POST', path: string, body?: un
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: abort.signal,
     });
-    const data = (await res.json().catch(() => null)) as T & { code?: string; message?: string; fields?: Record<string, string> };
+    const data = (await res.json().catch(() => null)) as T & { code?: string; message?: string; fields?: Record<string, string>; detail?: unknown };
     const code = res.status === 202 ? 'needs_approval' : data?.fields?.confirm ? 'needs_confirm' : (data?.code ?? 'http_error');
     if (res.status === 401) onEnded();
-    if (!res.ok || res.status === 202) throw new HttpError(res.status, code, data?.message ?? `HTTP ${res.status}`, data?.fields);
+    if (!res.ok || res.status === 202) throw new HttpError(res.status, code, data?.message ?? `HTTP ${res.status}`, data?.fields, data?.detail);
     return data;
   } finally {
     clearTimeout(timer);
   }
 }
-export const action = <T>(name: string, inputs: unknown) => request<T>('POST', `/actions/${name}`, { inputs }, { 'Idempotency-Key': randomUUID() });
+/** `proposed`: the change was suggested by the agent and confirmed by the person, which the platform keeps on record. */
+export const action = <T>(name: string, inputs: unknown, proposed?: { source: 'ai'; reason: string }) => request<T>('POST', `/actions/${name}`, { inputs, ...(proposed ? { proposed } : {}) }, { 'Idempotency-Key': randomUUID() });
 
 // ---------- what the platform sends ----------
 type Ref = { type: string; id: string; title: string };

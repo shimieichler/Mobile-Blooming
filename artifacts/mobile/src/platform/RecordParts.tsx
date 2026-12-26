@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Pencil, Plus } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import { Badge, Button, Card, Divider, KV, ListSkeleton, SectionHeader, T } from '@/src/components/ui';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { openUrl, telUrl } from '@/src/utils/phone';
 import type { Column, Page, PlatformRow, RowCtx, ViewNode } from './api';
 import { WorkBar } from '@/src/work/WorkBar';
-import { useCanWork, useRows } from './hooks';
+import { CreateModal } from './CreateModal';
+import { canEdit } from './EditField';
+import { useCanWork, useMaking, useRows } from './hooks';
 import { useOpenRow } from './open';
 import { RowItem, toneOf } from './RowItem';
 import { cellOf, isBlank, levelOf, reasonsOf, refsOf, rowOf, shownColumns, tonedOf, wordsOf } from './values';
@@ -16,7 +19,7 @@ const REFS_SHOWN = 5;
 const e164 = (number: string) => telUrl(number.startsWith('+') ? number : '+' + number.replace(/\D/g, ''));
 
 /** One field: its name, and its value; a linked record opens, a phone number dials. */
-function Field({ column, row }: { column: Column; row: PlatformRow }) {
+function Field({ column, row, onEdit }: { column: Column; row: PlatformRow; onEdit?: (column: Column) => void }) {
   const { t } = useTranslation();
   const { c, lang, rtl } = useTheme();
   const openRow = useOpenRow();
@@ -49,12 +52,19 @@ function Field({ column, row }: { column: Column; row: PlatformRow }) {
       </View>
     );
   }
+  if (onEdit && canEdit(column, row)) {
+    return (
+      <Pressable onPress={() => onEdit(column)} accessibilityRole="button" accessibilityLabel={`${t('m.form.edit')}: ${column.label}`} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+        <KV label={column.label} value={wordsOf(column, value, { t, lang })} trailing={<Pencil size={15} color={c.textMuted} />} />
+      </Pressable>
+    );
+  }
   const dial = column.type === 'phone' && typeof value === 'string' && value ? () => void openUrl(e164(value)) : undefined;
   return <KV label={column.label} value={wordsOf(column, value, { t, lang })} onPress={dial} />;
 }
 
 /** The record's cards, each with the fields the platform puts on it. Empty fields stay visible. */
-export function RecordCards({ page, id, omit = [] }: { page: Page; id: string; omit?: string[] }) {
+export function RecordCards({ page, id, omit = [], onEdit }: { page: Page; id: string; omit?: string[]; onEdit?: (column: Column) => void }) {
   const answer = page.rows?.answer;
   const row = rowOf(page, id);
   if (!answer || !row) return null;
@@ -65,7 +75,7 @@ export function RecordCards({ page, id, omit = [] }: { page: Page; id: string; o
     <>
       {stats.length ? (
         <Card>
-          {stats.flatMap((g) => g.columns.map((x) => <Field key={x.field} column={x} row={row} />))}
+          {stats.flatMap((g) => g.columns.map((x) => <Field key={x.field} column={x} row={row} onEdit={onEdit} />))}
         </Card>
       ) : null}
       {groups.filter((g) => g.n.slot !== 'stats').map(({ n, columns }) => (
@@ -73,7 +83,7 @@ export function RecordCards({ page, id, omit = [] }: { page: Page; id: string; o
           <SectionHeader title={n.label} style={{ paddingHorizontal: 0, marginTop: 6 }} />
           <Card>
             {columns.map((x) => (
-              <Field key={x.field} column={x} row={row} />
+              <Field key={x.field} column={x} row={row} onEdit={onEdit} />
             ))}
           </Card>
         </View>
@@ -118,7 +128,7 @@ function Inset({ node, ctx }: { node: ViewNode; ctx: RowCtx }) {
 export const RecordInsets = ({ page, ctx }: { page: Page; ctx: RowCtx }) => page.view.children.filter(isInset).map((n) => <Inset key={n.id} node={n} ctx={ctx} />);
 
 /** A record's name, status and why it matters, as its header is set to show them. */
-export function RecordHeading({ page, id }: { page: Page; id: string }) {
+export function RecordHeading({ page, id, edit, children }: { page: Page; id: string; /** The pencil beside the name. */ edit?: React.ReactNode; /** What stands in for the status pill (a stage to move). */ children?: React.ReactNode }) {
   const { lang, rtl } = useTheme();
   const words = useHeaderWords(page, id);
   const row = rowOf(page, id);
@@ -136,11 +146,17 @@ export function RecordHeading({ page, id }: { page: Page; id: string }) {
           {eyebrow}
         </T>
       ) : null}
-      <T variant="title">{words('title', ' ') || page.view.label}</T>
+      <View style={{ ...rtl.row, alignItems: 'center', gap: 6 }}>
+        <T variant="title" style={{ flex: 1 }}>
+          {words('title', ' ') || page.view.label}
+        </T>
+        {edit}
+      </View>
       {subtitle ? <T muted>{subtitle}</T> : null}
-      {badge || level || reasons.length ? (
+      {children}
+      {(badge && !children) || level || reasons.length ? (
         <View style={{ ...rtl.row, flexWrap: 'wrap', gap: 6 }}>
-          {badge ? <Badge label={badge.label} tone={toneOf(badge.tone)} /> : null}
+          {badge && !children ? <Badge label={badge.label} tone={toneOf(badge.tone)} /> : null}
           {level ? <Badge label={level.words} tone={toneOf(level.tone)} /> : null}
           {reasons.map((r) => (
             <Badge key={r} label={r} />
@@ -170,16 +186,25 @@ export function recordTabs(page: Page): RecordTab[] {
 /** A list inside a record (its tasks, its deals), with the list's own name. */
 export function RecordList({ node, ctx, titled }: { node: ViewNode; ctx: RowCtx; titled: boolean }) {
   const { t } = useTranslation();
+  const { c } = useTheme();
   const openRow = useOpenRow();
   const canWork = useCanWork();
   const ask = { list: node.settings.list as string, ctx };
   const rows = useRows(ask);
   const answer = rows.data?.pages[0];
+  const make = useMaking(node, answer);
+  const [making, setMaking] = useState(false);
   const items = rows.data?.pages.flatMap((p) => p.rows) ?? [];
   if (node.settings.hide_empty === true && answer && items.length === 0) return null;
   return (
     <View>
       {titled && answer ? <SectionHeader title={answer.view.label} style={{ paddingHorizontal: 0, marginTop: 6 }} /> : null}
+      {make?.entity === 'record' && answer ? (
+        <>
+          <Button title={t('m.form.newOf', { label: make.create.singular })} variant="secondary" size="sm" icon={<Plus size={16} color={c.primary} />} style={{ marginBottom: 10 }} onPress={() => setMaking(true)} />
+          <CreateModal visible={making} making={make} answer={answer} ctx={ctx} onClose={() => setMaking(false)} />
+        </>
+      ) : null}
       {rows.isLoading ? (
         <ListSkeleton rows={2} />
       ) : !answer ? (

@@ -24,6 +24,8 @@ export type WorkRun = {
   skipped: string[];
   /** Rows done or removed elsewhere, passed over when reached. */
   passed: number;
+  /** Worked through with the Live Agent. */
+  guided?: boolean;
   /** The whole queue is still being read behind the rows already shown. */
   filling: boolean;
   total: number | null;
@@ -31,7 +33,9 @@ export type WorkRun = {
   offset: number;
   more: string | null;
 };
-type Start = { request: RowsRequest; answer: RowsAnswer; name: string; known: string[]; selected: string[]; total: number };
+type Start = { request: RowsRequest; answer: RowsAnswer; name: string; known: string[]; selected: string[]; total: number; guided?: boolean };
+/** The Live Agent guides tasks only, as on the web. */
+export const canGuide = (entity: string) => entity === 'task';
 type Work = {
   runs: WorkRun[];
   ready: boolean;
@@ -107,7 +111,7 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
   const exit = useCallback((id: string) => setRuns((all) => all.filter((r) => r.id !== id)), []);
 
   const start = useCallback(
-    ({ request, answer, name, known, selected, total }: Start) => {
+    ({ request, answer, name, known, selected, total, guided }: Start) => {
       if (runs.length >= MAX_RUNS) {
         toast.show(t('m.work.capReached', { count: MAX_RUNS, name: runs[0]!.name }), 'error');
         return;
@@ -117,7 +121,7 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
       // Opens at once on the rows the list already holds; the whole queue replaces them when it is read.
       setRuns((was) => [
         ...was,
-        { id, name, request, ...shapeOf(answer), items: all ? known : known.filter((x) => selected.includes(x)), at: 0, skipped: [], passed: 0, filling: true, total: all ? total : null, offset: 0, more: null },
+        { id, name, request, guided, ...shapeOf(answer), items: all ? known : known.filter((x) => selected.includes(x)), at: 0, skipped: [], passed: 0, filling: true, total: all ? total : null, offset: 0, more: null },
       ]);
       router.push(`/work/${id}` as never);
       void readAll(all ? request : onlyIds(request, selected))
