@@ -208,7 +208,7 @@ export default function SettingsScreen() {
                 value={push}
                 onValueChange={changePush}
                 accessibilityLabel={t('m.settings.push')}
-                trackColor={{ false: c.border, true: c.primary }}
+                trackColor={{ false: c.border, true: c.primaryFill }}
                 thumbColor="#fff"
                 ios_backgroundColor={c.border}
                 {...(Platform.OS === 'web' ? { activeThumbColor: '#fff' } : {})}

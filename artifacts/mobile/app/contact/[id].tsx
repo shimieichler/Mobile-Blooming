@@ -25,7 +25,7 @@ function ActionButton({ icon, label, onPress, disabled }: { icon: React.ReactNod
   const { c } = useTheme();
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 6, opacity: disabled ? 0.4 : pressed ? 0.7 : 1 })}>
-      <View style={[{ width: 52, height: 52, borderRadius: 26, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center', borderWidth: c.isDark ? 1 : 0, borderColor: c.border }, shadow.raised]}>{icon}</View>
+      <View style={[{ width: 52, height: 52, borderRadius: 26, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center' }, shadow.raised]}>{icon}</View>
       <T variant="caption" muted>
         {label}
       </T>

@@ -57,7 +57,7 @@ function PillTabLayout({ tabs }: { tabs: TabDef[] }) {
   const insets = useSafeAreaInsets();
   const bottom = Math.max(insets.bottom, PILL_MARGIN);
   const canBlur = Platform.OS === 'ios' || Platform.OS === 'android';
-  const glassBg = c.isDark ? 'rgba(28,22,30,0.72)' : 'rgba(255,255,255,0.72)';
+  const glassBg = c.isDark ? 'rgba(26,22,28,0.78)' : 'rgba(255,255,255,0.72)';
 
   return (
     <Tabs
@@ -83,7 +83,7 @@ function PillTabLayout({ tabs }: { tabs: TabDef[] }) {
           ...shadow.floating,
         },
         tabBarBackground: () => (
-          <View style={[StyleSheet.absoluteFill, { borderRadius: PILL_HEIGHT / 2, overflow: 'hidden', borderWidth: 1, borderColor: c.isDark ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.9)' }]}>
+          <View style={[StyleSheet.absoluteFill, { borderRadius: PILL_HEIGHT / 2, overflow: 'hidden', borderWidth: 1, borderColor: c.isDark ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.9)' }]}>
             {canBlur ? <BlurView intensity={c.isDark ? 60 : 80} tint={c.isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} /> : null}
             <View style={[StyleSheet.absoluteFill, { backgroundColor: glassBg, ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(18px) saturate(160%)', WebkitBackdropFilter: 'blur(18px) saturate(160%)' } as object) : {}) }]} />
           </View>

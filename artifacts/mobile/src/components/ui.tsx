@@ -114,7 +114,7 @@ export function Button({
   const palette = (() => {
     switch (variant) {
       case 'primary':
-        return { bg: c.primary, fg: c.onPrimary, border: 'transparent', shadow: shadow.button };
+        return { bg: c.primaryFill, fg: c.onPrimary, border: 'transparent', shadow: shadow.button };
       case 'secondary':
         return { bg: c.primarySoft, fg: c.isDark ? c.primary : c.primaryPressed, border: 'transparent', shadow: null };
       case 'outline':
@@ -191,7 +191,7 @@ export function IconButton({
 }) {
   const { c, rtl } = useTheme();
   const toast = useToast();
-  const bg = variant === 'soft' ? c.primarySoft : variant === 'primary' ? c.primary : 'transparent';
+  const bg = variant === 'soft' ? c.primarySoft : variant === 'primary' ? c.primaryFill : 'transparent';
   return (
     <Pressable
       accessibilityRole="button"
@@ -262,7 +262,7 @@ export function Pill({
 }) {
   const { c, font, rtl } = useTheme();
   const h = size === 'sm' ? 28 : 36;
-  const bg = selected ? (tone === 'danger' ? c.danger : c.primary) : c.card;
+  const bg = selected ? (tone === 'danger' ? c.danger : c.primaryFill) : c.card;
   const fg = selected ? (tone === 'danger' ? '#fff' : c.onPrimary) : c.text;
   return (
     <Pressable
@@ -325,7 +325,7 @@ export function Badge({
 }) {
   const { c, font, rtl } = useTheme();
   const map: Record<Tone, { bg: string; fg: string }> = {
-    primary: { bg: solid ? c.primary : c.primarySoft, fg: solid ? c.onPrimary : c.isDark ? c.primary : c.primaryPressed },
+    primary: { bg: solid ? c.primaryFill : c.primarySoft, fg: solid ? c.onPrimary : c.isDark ? c.primary : c.primaryPressed },
     success: { bg: c.successSoft, fg: c.success },
     warning: { bg: c.warningSoft, fg: c.warning },
     danger: { bg: c.dangerSoft, fg: c.danger },
@@ -377,8 +377,6 @@ export function Card({
     backgroundColor: c.card,
     borderRadius: radius.card,
     padding: padded ? spacing.lg : 0,
-    borderWidth: c.isDark ? 1 : 0,
-    borderColor: c.border,
     ...shadow.raised,
   };
   if (!onPress && !onLongPress) return <View style={[base, style]}>{children}</View>;

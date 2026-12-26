@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { TaskCard } from '@/src/components/domain';
 import { TabHeader } from '@/src/components/TabHeader';
-import { EmptyState, ErrorState, HScroll, ListSkeleton, Screen, SectionHeader, T } from '@/src/components/ui';
+import { EmptyState, ErrorState, ListSkeleton, Screen, SectionHeader, T } from '@/src/components/ui';
 import { useDirectory, useTasks } from '@/src/features/hooks';
 import { useTaskActions } from '@/src/features/useTaskActions';
 import { useTheme } from '@/src/theme/ThemeProvider';
@@ -19,17 +19,17 @@ function Kpi({ label, value, tone, onPress, icon }: { label: string; value: numb
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
+      accessibilityLabel={`${label}: ${value}`}
       style={({ pressed }) => [
         {
           ...rtl.row,
+          flex: 1,
           alignItems: 'center',
-          gap: 10,
-          paddingVertical: 10,
-          ...rtl.padding({ start: 12, end: 16 }),
+          gap: 8,
+          paddingVertical: 8,
+          ...rtl.padding({ start: 8, end: 14 }),
           borderRadius: radius.pill,
           backgroundColor: c.card,
-          borderWidth: c.isDark ? 1 : 0,
-          borderColor: c.border,
           transform: [{ scale: pressed ? 0.97 : 1 }],
         },
         shadow.raised,
@@ -38,14 +38,12 @@ function Kpi({ label, value, tone, onPress, icon }: { label: string; value: numb
       <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: tone === 'danger' ? c.dangerSoft : c.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
         {icon}
       </View>
-      <View>
-        <T variant="heading" tabular color={tone === 'danger' && value > 0 ? c.danger : undefined}>
-          {value}
-        </T>
-        <T variant="caption" muted>
-          {label}
-        </T>
-      </View>
+      <T variant="small" numberOfLines={1} style={{ flex: 1 }}>
+        {label}
+      </T>
+      <T variant="heading" tabular color={tone === 'danger' && value > 0 ? c.danger : undefined}>
+        {value}
+      </T>
     </Pressable>
   );
 }
@@ -53,7 +51,7 @@ function Kpi({ label, value, tone, onPress, icon }: { label: string; value: numb
 export default function TodayScreen() {
   const { t } = useTranslation();
   const tabInset = useTabContentInset();
-  const { c } = useTheme();
+  const { c, rtl } = useTheme();
   const router = useRouter();
   const tasks = useTasks();
   const directory = useDirectory();
@@ -89,10 +87,10 @@ export default function TodayScreen() {
           contentContainerStyle={{ paddingBottom: tabInset + 24 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.primary} />}
         >
-          <HScroll contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: 10, paddingVertical: 6 }}>
+          <View style={{ ...rtl.row, paddingHorizontal: spacing.lg, gap: 10, paddingVertical: 6 }}>
             <Kpi label={t('dashboard.kpi.overdue')} value={overdueCount} tone="danger" icon={<AlertTriangle size={16} color={c.danger} />} onPress={() => router.push({ pathname: '/(tabs)/tasks', params: { segment: 'overdue' } })} />
             <Kpi label={t('dashboard.kpi.today')} value={todayCount} icon={<CalendarClock size={16} color={c.primary} />} onPress={() => router.push({ pathname: '/(tabs)/tasks', params: { segment: 'today' } })} />
-          </HScroll>
+          </View>
 
           <SectionHeader title={t('dashboard.priorities')} />
           {top.length === 0 ? (

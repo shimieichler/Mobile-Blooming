@@ -121,7 +121,7 @@ export default function TaskDetailScreen() {
                       {contact.roles.map((r) => t(`enum.contactRole.${r}`)).join(' · ')}
                     </T>
                   </View>
-                  <Pressable onPress={() => startCall(contact, { task })} style={{ paddingHorizontal: 14, height: 34, borderRadius: radius.pill, backgroundColor: c.primary, justifyContent: 'center' }}>
+                  <Pressable onPress={() => startCall(contact, { task })} style={{ paddingHorizontal: 14, height: 34, borderRadius: radius.pill, backgroundColor: c.primaryFill, justifyContent: 'center' }}>
                     <T variant="small" color={c.onPrimary}>
                       {t('contact.call')}
                     </T>

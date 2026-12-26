@@ -22,10 +22,10 @@ export const colors = {
 
 export const dark = {
   text: '#F3EEF2',
-  textMuted: '#A99BA6',
-  border: '#3A2B38',
-  bg: '#17101A',
-  card: '#211724',
+  textMuted: '#A39AA3',
+  border: '#2D272F',
+  bg: '#0F0C11',
+  card: '#1A161C',
 };
 
 export const radius = { pill: 999, card: 20, sheet: 28, input: 999, chip: 999, image: 14 };
@@ -67,7 +67,10 @@ export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28 };
 
 export type Palette = {
   isDark: boolean;
+  /** Text, icons and marks. */
   primary: string;
+  /** Filled buttons and chosen pills; `onPrimary` goes on it. */
+  primaryFill: string;
   primaryPressed: string;
   primaryDeep: string;
   primarySoft: string;
@@ -93,6 +96,7 @@ export type Palette = {
 export const lightPalette: Palette = {
   isDark: false,
   primary: colors.plum700,
+  primaryFill: colors.plum700,
   primaryPressed: colors.plum600,
   primaryDeep: colors.plum900,
   primarySoft: colors.plum50,
@@ -118,11 +122,12 @@ export const lightPalette: Palette = {
 export const darkPalette: Palette = {
   ...lightPalette,
   isDark: true,
-  primary: '#C9A0C4',
-  primaryPressed: '#D9B6D5',
+  primary: '#BA8DB5',
+  primaryFill: '#5E2B59',
+  primaryPressed: '#C9A0C4',
   primaryDeep: colors.plum900,
-  primarySoft: '#2F1D2E',
-  primarySoftBorder: '#4A2F47',
+  primarySoft: '#271A28',
+  primarySoftBorder: '#432040',
   text: dark.text,
   textMuted: dark.textMuted,
   border: dark.border,
@@ -132,10 +137,10 @@ export const darkPalette: Palette = {
   warning: '#D9A24A',
   danger: '#D96B78',
   info: '#6F9FDC',
-  onPrimary: '#1E0F1D',
+  onPrimary: '#FFFFFF',
   successSoft: '#1E3328',
   warningSoft: '#3A2E18',
   dangerSoft: '#3C1F24',
   infoSoft: '#1E2B3C',
-  neutralSoft: '#2C2230',
+  neutralSoft: '#252027',
 };

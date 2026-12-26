@@ -234,7 +234,7 @@ function CallLogSheet({
               {t(`enum.taskType.${followUp.type}`)} · {dateTime(followUp.dueAt, lang)}
             </T>
           </View>
-          <Switch value={wantFollowUp} onValueChange={setWantFollowUp} trackColor={{ true: c.primary }} thumbColor="#fff" />
+          <Switch value={wantFollowUp} onValueChange={setWantFollowUp} trackColor={{ true: c.primaryFill }} thumbColor="#fff" />
         </View>
       ) : null}
     </Sheet>
