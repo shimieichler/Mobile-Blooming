@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
-import { Bell, ChevronLeft, Info, Languages, LogOut, Moon, Palette, Smartphone, Sun } from 'lucide-react-native';
+import { Bell, ChevronLeft, Info, Languages, LogOut, Moon, Palette, Sun } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Platform, Pressable, ScrollView, Switch, View } from 'react-native';
@@ -10,7 +10,7 @@ import { BrandHero, HERO_OVERLAP } from '@/src/components/BrandHero';
 import { Avatar, Button, Card, Divider, IconButton, T } from '@/src/components/ui';
 import type { Lang } from '@/src/i18n';
 import { useAuth, useMe } from '@/src/store/auth';
-import { useTheme, type ThemePref } from '@/src/theme/ThemeProvider';
+import { useTheme } from '@/src/theme/ThemeProvider';
 import { colors, radius, raisedPill, raisedPillDark, spacing } from '@/src/theme/tokens';
 
 /** Whether this person wants push notifications on this phone. Nothing sends them yet; the sender must check this. */
@@ -81,7 +81,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 
 export default function SettingsScreen() {
   const { t } = useTranslation();
-  const { c, font, lang, themePref, setThemePref, setLang, mirror, rtl } = useTheme();
+  const { c, font, lang, setThemePref, setLang, mirror, rtl } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const raised = useRaised();
@@ -164,13 +164,13 @@ export default function SettingsScreen() {
           />
           <Divider style={{ marginVertical: 16 }} />
           <SettingRow icon={Palette} label={t('m.settings.theme')} />
-          <Choice<ThemePref>
+          <Choice<'light' | 'dark'>
             options={[
-              { value: 'system', label: t('m.settings.system'), icon: Smartphone },
               { value: 'light', label: t('m.settings.light'), icon: Sun },
               { value: 'dark', label: t('m.settings.dark'), icon: Moon },
             ]}
-            value={themePref}
+            // Until one is chosen the app follows the phone, so this shows the one in use.
+            value={c.isDark ? 'dark' : 'light'}
             onChange={(p) => void setThemePref(p)}
           />
         </Group>

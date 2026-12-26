@@ -315,7 +315,6 @@ const m = {
   'm.settings.language': ['Language', 'שפּראַך'],
   'm.settings.appearance': ['Appearance', 'אויסזען'],
   'm.settings.theme': ['Theme', 'טעמע'],
-  'm.settings.system': ['System', 'סיסטעם'],
   'm.settings.light': ['Light', 'ליכטיק'],
   'm.settings.dark': ['Dark', 'טונקל'],
   'm.settings.notifications': ['Notifications', 'נאָטיפֿיקאַציעס'],
