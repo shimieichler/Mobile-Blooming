@@ -66,15 +66,16 @@ export function WorkBar(props: Props) {
   );
 }
 
-const ROUND = 54;
-const GAP = 12;
+/** The round floating buttons' size, and the space around them. */
+export const ROUND = 54;
+export const GAP = 12;
 /** The room the floating buttons take over the end of a list. */
 export const WORK_BUTTONS_HEIGHT = 3 * ROUND + 3 * GAP;
 /** The same for Home's two. */
 export const HOME_BUTTONS_HEIGHT = 2 * ROUND + 2 * GAP;
 
 /** One raised round button, for floating over a page; `color` sets one apart from the main one. */
-function RoundButton({ label, color, onPress, children }: { label: string; color?: string; onPress: () => void; children: React.ReactNode }) {
+export function RoundButton({ label, color, onPress, children }: { label: string; color?: string; onPress: () => void; children: React.ReactNode }) {
   const { c } = useTheme();
   return (
     <Pressable

@@ -42,11 +42,13 @@ type Props = {
   renderRow?: (row: PlatformRow, answer: RowsAnswer, onPress: (() => void) | null) => React.ReactElement;
   header: (title: string | undefined, count: number | undefined) => React.ReactNode;
   bottomInset: number;
+  /** Leaves out work mode and its floating buttons, on a page with a button of its own there. */
+  noWork?: boolean;
   onLongPress?: (row: PlatformRow) => void;
 } & ({ path: string } | { /** A list no menu page holds. */ path?: undefined; open: string });
 
 /** Any list page of the platform: its lists, counts, search, filters and rows, all as served for `path`. */
-export function ListView({ path, open, within, emptyText, renderRow, header, bottomInset, onLongPress }: Props) {
+export function ListView({ path, open, within, emptyText, renderRow, header, bottomInset, noWork, onLongPress }: Props) {
   const { t } = useTranslation();
   const { c, lang, rtl } = useTheme();
   const qc = useQueryClient();
@@ -111,7 +113,7 @@ export function ListView({ path, open, within, emptyText, renderRow, header, bot
     reset();
     setSheet(null);
   };
-  const work = !within && canWork(section ?? page.data?.view);
+  const work = !within && !noWork && canWork(section ?? page.data?.view);
   const make = useMaking(section ?? page.data?.view, answer);
   const selected = work ? picked.filter((id) => items.some((r) => r.id === id)) : [];
   const pick = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));

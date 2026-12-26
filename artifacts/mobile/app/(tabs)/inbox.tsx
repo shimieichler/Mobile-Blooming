@@ -7,6 +7,7 @@ import { api } from '@/src/api';
 import { TabHeader } from '@/src/components/TabHeader';
 import { Badge, IconButton, Screen, T, useToast } from '@/src/components/ui';
 import { useCalls } from '@/src/features/calls';
+import { NEW_BUTTON_HEIGHT, NewConversation } from '@/src/features/NewConversation';
 import { keys } from '@/src/features/hooks';
 import { useTabContentInset } from '@/src/features/tabBar';
 import type { PlatformRow, RowsAnswer } from '@/src/platform/api';
@@ -81,11 +82,13 @@ export default function InboxScreen() {
     <Screen>
       <ListView
         open="calls.mine"
-        bottomInset={tabInset}
+        noWork
+        bottomInset={tabInset + NEW_BUTTON_HEIGHT}
         emptyText={t('m.inbox.noCalls')}
         header={() => <TabHeader title={t('m.inbox.title')} />}
         renderRow={(row, answer, onPress) => <CallRow row={row} answer={answer} onPress={onPress} />}
       />
+      <NewConversation bottomInset={tabInset} />
     </Screen>
   );
 }
