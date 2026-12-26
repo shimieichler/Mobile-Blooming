@@ -1,5 +1,3 @@
-import { ClerkProvider, useAuth as useClerkAuth } from '@clerk/expo';
-import { tokenCache } from '@clerk/expo/token-cache';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQueryClient } from '@tanstack/react-query';
 import * as SecureStore from 'expo-secure-store';
@@ -10,31 +8,32 @@ import { setLiveSession } from '@/src/api/live';
 import { restoreMockSession } from '@/src/api/mock/api';
 import { buildSeed } from '@/src/api/mock/seed';
 import { fetchMember } from '@/src/api/member';
-import { CLERK_KEY, REAL_SIGN_IN } from './authConfig';
+import { endSession, passwordSignIn } from '@/src/api/signIn';
+import { REAL_SIGN_IN } from './authConfig';
 import type { Settings, User } from '@/src/types';
 
+/** The demo sign-in's session, and the platform session's token. */
 const SESSION_KEY = 'br.session';
+const TOKEN_KEY = 'br.platform-token';
 type Session = { token: string; userId: string };
 
+/** Secure storage on a phone; the browser preview has none, so it uses ordinary storage. */
+const store = {
+  get: (key: string) => (Platform.OS === 'web' ? AsyncStorage.getItem(key) : SecureStore.getItemAsync(key)),
+  set: (key: string, value: string | null) => {
+    if (value === null) return Platform.OS === 'web' ? AsyncStorage.removeItem(key) : SecureStore.deleteItemAsync(key);
+    return Platform.OS === 'web' ? AsyncStorage.setItem(key, value) : SecureStore.setItemAsync(key, value);
+  },
+};
 async function readSession(): Promise<Session | null> {
   try {
-    const raw =
-      Platform.OS === 'web'
-        ? await AsyncStorage.getItem(SESSION_KEY)
-        : await SecureStore.getItemAsync(SESSION_KEY);
+    const raw = await store.get(SESSION_KEY);
     return raw ? (JSON.parse(raw) as Session) : null;
   } catch {
     return null;
   }
 }
-async function writeSession(s: Session | null) {
-  const raw = s ? JSON.stringify(s) : null;
-  if (Platform.OS === 'web') {
-    if (raw) await AsyncStorage.setItem(SESSION_KEY, raw);
-    else await AsyncStorage.removeItem(SESSION_KEY);
-  } else if (raw) await SecureStore.setItemAsync(SESSION_KEY, raw);
-  else await SecureStore.deleteItemAsync(SESSION_KEY);
-}
+const writeSession = (s: Session | null) => store.set(SESSION_KEY, s ? JSON.stringify(s) : null);
 
 /** Signed in with the platform account, but the platform did not let this person in (or did not answer). */
 export type AccessProblem = 'notInvited' | 'orgRequired' | 'error';
@@ -45,6 +44,8 @@ type AuthState = {
   settings: Settings | null;
   /** Demo sign-in only. */
   login: (userId: string) => Promise<void>;
+  /** Platform sign-in; throws SignInError when it is refused. */
+  signIn: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshMe: () => Promise<void>;
 };
@@ -52,31 +53,43 @@ type AuthState = {
 const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  if (!REAL_SIGN_IN) return <DemoAuthProvider>{children}</DemoAuthProvider>;
-  return (
-    <ClerkProvider publishableKey={CLERK_KEY} tokenCache={tokenCache}>
-      <PlatformAuthProvider>{children}</PlatformAuthProvider>
-    </ClerkProvider>
-  );
+  return REAL_SIGN_IN ? <PlatformAuthProvider>{children}</PlatformAuthProvider> : <DemoAuthProvider>{children}</DemoAuthProvider>;
 }
 
 /** The office thresholds are not served to the app yet; only screens that are not connected read them. */
 const DEFAULT_SETTINGS = buildSeed(0).settings;
 
-/** The web platform's accounts: Clerk holds the session, and the platform's own /me says who the member is. */
+/** The web platform's accounts: this phone keeps the session's token, and the platform's own /me says who the member is. */
 function PlatformAuthProvider({ children }: { children: React.ReactNode }) {
   const qc = useQueryClient();
-  const { isLoaded, isSignedIn, userId, getToken, signOut } = useClerkAuth();
-  const tokenRef = useRef(getToken);
-  tokenRef.current = getToken;
+  const tokenRef = useRef<string | null>(null);
   const [status, setStatus] = useState<AuthState['status']>('loading');
   const [user, setUser] = useState<User | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
 
-  const load = useCallback(async (isCurrent: () => boolean = () => true) => {
+  /** Leaves the session `token` on this phone; does nothing when another one has replaced it. */
+  const forget = useCallback(
+    async (token: string | null) => {
+      if (tokenRef.current !== token) return;
+      tokenRef.current = null;
+      // Nothing of one person's data may stay for the next.
+      setLiveSession(null);
+      qc.clear();
+      setUser(null);
+      setSettings(null);
+      setStatus('signedOut');
+      await store.set(TOKEN_KEY, null);
+    },
+    [qc],
+  );
+
+  const load = useCallback(async () => {
+    const token = tokenRef.current;
+    if (!token) return forget(null);
     setStatus('loading');
-    const result = await fetchMember(() => tokenRef.current());
-    if (!isCurrent()) return;
+    const result = await fetchMember(async () => token);
+    if (tokenRef.current !== token) return;
+    if (result === 'signedOut') return forget(token);
     if (typeof result === 'string') {
       setStatus(result);
       return;
@@ -84,33 +97,40 @@ function PlatformAuthProvider({ children }: { children: React.ReactNode }) {
     // A list saved on this phone by someone else must never show for this person.
     if (qc.getQueryData(['member']) !== result.id) qc.clear();
     qc.setQueryData(['member'], result.id);
-    setLiveSession({ memberId: result.id, getToken: () => tokenRef.current() });
+    setLiveSession({ memberId: result.id, getToken: async () => token, onEnded: () => void forget(token) });
     setUser({ ...result, phone: null, language: 'en' });
     setSettings(DEFAULT_SETTINGS);
     setStatus('signedIn');
-  }, [qc]);
+  }, [qc, forget]);
 
   useEffect(() => {
-    if (!isLoaded) return;
     let current = true;
-    if (isSignedIn) void load(() => current);
-    else {
-      // Nothing of one person's data may stay for the next.
-      setLiveSession(null);
-      qc.clear();
-      setUser(null);
-      setSettings(null);
-      setStatus('signedOut');
-    }
+    void (async () => {
+      const token = await store.get(TOKEN_KEY).catch(() => null);
+      if (!current) return;
+      tokenRef.current = token;
+      await load();
+    })();
     return () => {
       current = false;
     };
-  }, [isLoaded, isSignedIn, userId, load, qc]);
+  }, [load]);
+
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      const token = await passwordSignIn(email, password);
+      await store.set(TOKEN_KEY, token);
+      tokenRef.current = token;
+      await load();
+    },
+    [load],
+  );
 
   const logout = useCallback(async () => {
-    await signOut();
-    qc.clear();
-  }, [signOut, qc]);
+    const token = tokenRef.current;
+    if (token) await endSession(token);
+    await forget(token);
+  }, [forget]);
 
   const value = useMemo<AuthState>(
     () => ({
@@ -120,13 +140,19 @@ function PlatformAuthProvider({ children }: { children: React.ReactNode }) {
       login: async () => {
         throw new Error('Demo sign-in is off');
       },
+      signIn,
       logout,
-      refreshMe: () => load(),
+      refreshMe: load,
     }),
-    [status, user, settings, logout, load],
+    [status, user, settings, signIn, logout, load],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
+
+/** The demo has no passwords. */
+const noPlatform = async () => {
+  throw new Error('Platform sign-in is off');
+};
 
 function DemoAuthProvider({ children }: { children: React.ReactNode }) {
   const qc = useQueryClient();
@@ -188,7 +214,7 @@ function DemoAuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ status, user, settings, login, logout, refreshMe }),
+    () => ({ status, user, settings, login, signIn: noPlatform, logout, refreshMe }),
     [status, user, settings, login, logout, refreshMe],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

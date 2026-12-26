@@ -9,14 +9,15 @@ const TIMEOUT_MS = 20_000;
 
 export type Member = Pick<User, 'id' | 'name' | 'email' | 'role'>;
 
-/** The member, or why the platform did not let them in. */
-export async function fetchMember(getToken: () => Promise<string | null>): Promise<Member | AccessProblem> {
+/** The member, or why the platform did not let them in; `signedOut` when the session has ended. */
+export async function fetchMember(getToken: () => Promise<string | null>): Promise<Member | AccessProblem | 'signedOut'> {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
   try {
     const token = await getToken();
-    if (!token) return 'error';
+    if (!token) return 'signedOut';
     const res = await fetch(`${PLATFORM_URL}/api/app/me`, { headers: { Authorization: `Bearer ${token}` }, signal: abort.signal });
+    if (res.status === 401) return 'signedOut';
     const body: unknown = await res.json();
     if (res.status === 403) {
       const code = (body as { code?: string }).code;

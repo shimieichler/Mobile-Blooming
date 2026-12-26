@@ -13,10 +13,13 @@ const CONTACT_PAGE = 50;
 const DONE_SHOWN = 50;
 
 let getToken: () => Promise<string | null> = async () => null;
+let onEnded: () => void = () => undefined;
 let memberId: string | null = null;
-/** The signed-in member: where each request's token comes from, and whose tasks are mine. Null when signed out. */
-export function setLiveSession(session: { memberId: string; getToken: () => Promise<string | null> } | null) {
+/** The signed-in member: where each request's token comes from, whose tasks are mine, and what to do when
+ * the platform says the session has ended. Null when signed out. */
+export function setLiveSession(session: { memberId: string; getToken: () => Promise<string | null>; onEnded: () => void } | null) {
   getToken = session?.getToken ?? (async () => null);
+  onEnded = session?.onEnded ?? (() => undefined);
   memberId = session?.memberId ?? null;
 }
 function me(): string {
@@ -48,6 +51,7 @@ async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown, 
     });
     const data = (await res.json().catch(() => null)) as T & { code?: string; message?: string; fields?: Record<string, string> };
     const code = res.status === 202 ? 'needs_approval' : data?.fields?.confirm ? 'needs_confirm' : (data?.code ?? 'http_error');
+    if (res.status === 401) onEnded();
     if (!res.ok || res.status === 202) throw new HttpError(res.status, code, data?.message ?? `HTTP ${res.status}`);
     return data;
   } finally {
