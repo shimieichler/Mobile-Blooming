@@ -7,6 +7,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenHeader } from '@/src/components/ScreenHeader';
 import { EmptyState, ErrorState, ListSkeleton, Screen, SegmentedControl } from '@/src/components/ui';
 import { usePage } from '@/src/platform/hooks';
+import { EditField, HeadingEdit } from '@/src/platform/EditField';
+import { RecordMenu } from '@/src/platform/RecordMenu';
+import { StageMove } from '@/src/platform/StageMove';
+import type { Column } from '@/src/platform/api';
 import { RecordCards, RecordHeading, RecordInsets, RecordList, recordTabs } from '@/src/platform/RecordParts';
 import { rowOf } from '@/src/platform/values';
 import { useTheme } from '@/src/theme/ThemeProvider';
@@ -21,6 +25,7 @@ export default function RecordScreen() {
   const qc = useQueryClient();
   const ctx = { type, id };
   const page = usePage({ ctx });
+  const [editing, setEditing] = useState<Column | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
 
   const row = rowOf(page.data, id);
@@ -33,6 +38,7 @@ export default function RecordScreen() {
       </Screen>
     );
   }
+  const stage = page.data.rows!.answer.columns.find((x) => x.moveMenu && x.field === page.data!.view.settings.status);
   const tabs = recordTabs(page.data);
   const tab = tabs.find((x) => x.key === picked) ?? tabs[0];
   const refresh = () => {
@@ -41,13 +47,15 @@ export default function RecordScreen() {
   };
   return (
     <Screen>
-      <ScreenHeader title={page.data.view.label} />
+      <ScreenHeader title={page.data.view.label} right={<RecordMenu page={page.data} row={row} type={type} />} />
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: insets.bottom + 40, gap: 12 }}
         refreshControl={<RefreshControl refreshing={page.isRefetching} onRefresh={refresh} tintColor={c.primary} />}
       >
-        <RecordHeading page={page.data} id={id} />
-        <RecordCards page={page.data} id={id} />
+        <RecordHeading page={page.data} id={id} edit={<HeadingEdit page={page.data} row={row} type={type} onEdit={setEditing} />}>
+          {stage ? <StageMove key={id} page={page.data} row={row} ctx={ctx} column={stage} /> : null}
+        </RecordHeading>
+        <RecordCards page={page.data} id={id} onEdit={setEditing} />
         <RecordInsets page={page.data} ctx={ctx} />
         {tabs.length > 1 ? (
           <View style={{ marginHorizontal: -spacing.lg, marginTop: 6 }}>
@@ -56,6 +64,7 @@ export default function RecordScreen() {
         ) : null}
         {tab?.lists.map((n) => <RecordList key={n.id} node={n} ctx={ctx} titled={tabs.length === 1 || tab.lists.length > 1} />)}
       </ScrollView>
+      <EditField page={page.data} row={row} ctx={ctx} column={editing} onClose={() => setEditing(null)} />
     </Screen>
   );
 }

@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, Inbox, Search, SlidersHorizontal } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
+import { ChevronDown, Inbox, Plus, Search, SlidersHorizontal } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, View } from 'react-native';
@@ -9,8 +10,9 @@ import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing } from '@/src/theme/tokens';
 import { WorkBar } from '@/src/work/WorkBar';
 import type { Column, FilterRow, Page, PlatformRow, RowsRequest } from './api';
+import { CreateModal } from './CreateModal';
 import { DataIcon } from './DataIcon';
-import { useCanWork, usePage, useRows } from './hooks';
+import { useCanWork, useMaking, usePage, useRows } from './hooks';
 import { useOpenRow } from './open';
 import { RowItem } from './RowItem';
 
@@ -31,6 +33,8 @@ export function ListView({ path, header, bottomInset, onLongPress }: { path: str
   const { c, lang, rtl } = useTheme();
   const qc = useQueryClient();
   const openRow = useOpenRow();
+  const router = useRouter();
+  const [making, setMaking] = useState(false);
   const [list, setList] = useState<string | undefined>();
   const [typed, setTyped] = useState('');
   const search = useDebounced(typed, 250).trim();
@@ -86,6 +90,7 @@ export function ListView({ path, header, bottomInset, onLongPress }: { path: str
     reset();
   };
   const work = canWork(section ?? page.data?.view);
+  const make = useMaking(section ?? page.data?.view, answer);
   const selected = work ? picked.filter((id) => items.some((r) => r.id === id)) : [];
   const pick = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   const toggle = (field: string, key: string) =>
@@ -105,6 +110,7 @@ export function ListView({ path, header, bottomInset, onLongPress }: { path: str
           {pickable.length ? (
             <IconButton label={t('m.tasks.filters')} icon={<SlidersHorizontal size={20} color={active ? c.onPrimary : c.text} />} variant={active ? 'primary' : 'soft'} badge={active || undefined} onPress={() => setSheet('filters')} />
           ) : null}
+          {make ? <IconButton label={t('m.form.new')} icon={<Plus size={22} color={c.onPrimary} />} variant="primary" onPress={() => (make.entity === 'task' ? router.push('/task/new') : setMaking(true))} /> : null}
         </View>
         {sections.length > 1 ? (
           <View style={{ marginHorizontal: -spacing.lg }}>
@@ -181,6 +187,8 @@ export function ListView({ path, header, bottomInset, onLongPress }: { path: str
           bottomInset={bottomInset}
         />
       ) : null}
+
+      {make && make.entity !== 'task' && answer ? <CreateModal visible={making} making={make} answer={answer} onClose={() => setMaking(false)} /> : null}
 
       <Sheet visible={sheet === 'lists'} onClose={() => setSheet(null)} title={t('m.list.lists')}>
         {nodes.map((n) =>

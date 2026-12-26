@@ -13,6 +13,8 @@ import { useCommunications, useContact, useDirectory } from '@/src/features/hook
 import { useTaskActions } from '@/src/features/useTaskActions';
 import { dayKey, relative } from '@/src/i18n/format';
 import { usePage, useWord } from '@/src/platform/hooks';
+import { RecordMenu } from '@/src/platform/RecordMenu';
+import { rowOf } from '@/src/platform/values';
 import { RecordCards, RecordList, recordTabs } from '@/src/platform/RecordParts';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, shadow, spacing } from '@/src/theme/tokens';
@@ -97,7 +99,13 @@ export default function ContactDetailScreen() {
   const name = `${contact.firstName} ${contact.lastName}`;
   const dnc = contact.preferences.doNotContact;
   const agentName = directory.data?.users.find((u) => u.id === contact.assignedAgentId)?.name;
-  const editButton = <IconButton label={t('m.contact.edit')} icon={<Pencil size={20} color={c.text} />} onPress={() => router.push(`/contact/${contact.id}/edit`)} />;
+  const row = rowOf(record.data, contact.id);
+  const editButton = (
+    <View style={rtl.row}>
+      <IconButton label={t('m.contact.edit')} icon={<Pencil size={20} color={c.text} />} onPress={() => router.push(`/contact/${contact.id}/edit`)} />
+      {record.data && row ? <RecordMenu page={record.data} row={row} type="contact" /> : null}
+    </View>
+  );
 
   const copy = async (v: string) => {
     await Clipboard.setStringAsync(v);
