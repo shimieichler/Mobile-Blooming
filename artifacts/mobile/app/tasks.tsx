@@ -3,8 +3,9 @@ import { CheckSquare, ListTree, Plus, Search, SlidersHorizontal } from 'lucide-r
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, RefreshControl, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TaskCard } from '@/src/components/domain';
-import { TabHeader } from '@/src/components/TabHeader';
+import { ScreenHeader } from '@/src/components/ScreenHeader';
 import { Button, EmptyState, ErrorState, IconButton, Input, ListSkeleton, Pill, Screen, SegmentedControl, Sheet, T } from '@/src/components/ui';
 import { useDirectory, useTasks } from '@/src/features/hooks';
 import { useTaskActions } from '@/src/features/useTaskActions';
@@ -14,13 +15,12 @@ import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing } from '@/src/theme/tokens';
 import type { PriorityBand, Task, TaskType } from '@/src/types';
 import { segmentOf, sortTasks, type TaskSegment } from '@/src/utils/priority';
-import { useTabContentInset } from '@/src/features/tabBar';
 
 const SEGMENTS: TaskSegment[] = ['overdue', 'today', 'upcoming', 'snoozed', 'done'];
 
 export default function TasksScreen() {
   const { t } = useTranslation();
-  const tabInset = useTabContentInset();
+  const insets = useSafeAreaInsets();
   const { c, rtl } = useTheme();
   const router = useRouter();
   const params = useLocalSearchParams<{ segment?: string }>();
@@ -93,7 +93,7 @@ export default function TasksScreen() {
 
   return (
     <Screen>
-      <TabHeader
+      <ScreenHeader
         title={t('tasks.title')}
         right={<IconButton label={t('tasks.newTask')} icon={<Plus size={24} color={c.text} />} onPress={() => router.push('/task/new')} />}
       />
@@ -136,7 +136,7 @@ export default function TasksScreen() {
           data={list}
           keyExtractor={(x) => x.id}
           renderItem={renderItem}
-          contentContainerStyle={{ paddingVertical: 8, paddingBottom: tabInset + 24, gap: 10 }}
+          contentContainerStyle={{ paddingVertical: 8, paddingBottom: insets.bottom + 24, gap: 10 }}
           refreshControl={<RefreshControl refreshing={tasks.isRefetching} onRefresh={() => void tasks.refetch()} tintColor={c.primary} />}
           ListEmptyComponent={
             activeFilters || q ? (

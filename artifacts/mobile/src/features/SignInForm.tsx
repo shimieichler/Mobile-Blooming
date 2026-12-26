@@ -6,7 +6,6 @@ import { sendPasswordLink, SignInError } from '@/src/api/signIn';
 import { Button, Input, T } from '@/src/components/ui';
 import { useAuth } from '@/src/store/auth';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { colors, raisedPill, raisedPillDark } from '@/src/theme/tokens';
 
 /** The refusals the platform's sign-in has a sentence for; anything else is the general one. */
 const SAID = ['invalid_credentials', 'too_many_tries', 'not_configured', 'network'];
@@ -110,7 +109,7 @@ export function SignInForm() {
               {error}
             </T>
           ) : null}
-          <Button title={t(forgot ? 'm.auth.sendLink' : 'login.signIn')} variant="secondary" size="lg" fullWidth disabled={busy} loading={busy} onPress={() => void submit()} style={{ backgroundColor: c.isDark ? c.primarySoftBorder : colors.plum200, boxShadow: c.isDark ? raisedPillDark : raisedPill }} />
+          <Button title={t(forgot ? 'm.auth.sendLink' : 'login.signIn')} variant="raised" size="lg" fullWidth disabled={busy} loading={busy} onPress={() => void submit()} />
         </>
       )}
       <Button title={t(forgot ? 'm.auth.backToSignIn' : 'm.auth.forgot')} variant="ghost" fullWidth disabled={busy} onPress={() => turn(!forgot)} />

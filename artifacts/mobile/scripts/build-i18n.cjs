@@ -136,7 +136,7 @@ const m = {
   'm.today.lowAttention': ['Low attention listing', 'ליסטינג מיט ווייניק אַקטיוויטעט'],
   'm.today.callBack': ['Call back', 'צוריקרופֿן'],
   'm.tabs.today': ['Home', 'היים'],
-  'm.tabs.tasks': ['Tasks', 'טאַסקס'],
+  'm.tabs.work': ['Work', 'אַרבעט'],
   'm.tabs.contacts': ['Contacts', 'קאָנטאַקטן'],
   'm.tabs.inbox': ['Inbox', 'אינבאָקס'],
   'm.tabs.assistant': ['Assistant', 'אַסיסטענט'],

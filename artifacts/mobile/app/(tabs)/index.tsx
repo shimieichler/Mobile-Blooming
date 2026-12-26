@@ -90,12 +90,12 @@ export default function TodayScreen() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.primary} />}
         >
           <View style={{ ...rtl.row, paddingHorizontal: spacing.lg, gap: 10, paddingVertical: 6 }}>
-            <Kpi label={t('dashboard.kpi.overdue')} value={overdueCount} tone="danger" icon={<AlertTriangle size={16} color={c.danger} />} onPress={() => router.push({ pathname: '/(tabs)/tasks', params: { segment: 'overdue' } })} />
-            <Kpi label={t('dashboard.kpi.today')} value={todayCount} icon={<CalendarClock size={16} color={c.primary} />} onPress={() => router.push({ pathname: '/(tabs)/tasks', params: { segment: 'today' } })} />
+            <Kpi label={t('dashboard.kpi.overdue')} value={overdueCount} tone="danger" icon={<AlertTriangle size={16} color={c.danger} />} onPress={() => router.push({ pathname: '/tasks', params: { segment: 'overdue' } })} />
+            <Kpi label={t('dashboard.kpi.today')} value={todayCount} icon={<CalendarClock size={16} color={c.primary} />} onPress={() => router.push({ pathname: '/tasks', params: { segment: 'today' } })} />
           </View>
 
           {workPage && !workPage.soon ? (
-            <Button title={workPage.label} fullWidth icon={<Play size={18} color={c.onPrimary} />} onPress={() => router.push('/list/today')} style={{ marginHorizontal: spacing.lg, marginTop: 8 }} />
+            <Button title={workPage.label} variant="raised" size="lg" fullWidth icon={<Play size={18} color={c.isDark ? c.primary : c.primaryPressed} />} onPress={() => router.navigate('/work')} style={{ marginHorizontal: spacing.lg, marginTop: 8 }} />
           ) : null}
 
           <SectionHeader title={t('dashboard.priorities')} />

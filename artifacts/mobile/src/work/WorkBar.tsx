@@ -36,7 +36,7 @@ export function WorkBar({ request, answer, name, items, known, selected = [], on
       {total ? (
         <View style={{ paddingHorizontal: spacing.lg, gap: 4 }}>
           <View style={{ ...rtl.row, alignItems: 'center', gap: 6 }}>
-            <Button title={selected.length ? t('m.work.throughSelected', { n: selected.length }) : t('m.work.through', { count: total, items: what })} icon={<Play size={18} color={c.onPrimary} />} onPress={go} style={{ flex: 1 }} haptic />
+            <Button title={selected.length ? t('m.work.throughSelected', { n: selected.length }) : t('m.work.through', { count: total, items: what })} variant="raised" size="lg" icon={<Play size={18} color={c.isDark ? c.primary : c.primaryPressed} />} onPress={go} style={{ flex: 1 }} haptic />
             {selected.length && onClear ? <IconButton label={t('common.cancel')} icon={<X size={20} color={c.text} />} variant="soft" onPress={onClear} /> : null}
           </View>
           {onClear && !selected.length ? (

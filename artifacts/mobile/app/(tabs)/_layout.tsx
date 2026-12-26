@@ -1,7 +1,7 @@
 import { BlurView } from 'expo-blur';
 import { Tabs } from 'expo-router';
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
-import { CheckSquare, Home, MessageCircle, Sparkles, Users } from 'lucide-react-native';
+import { Briefcase, Home, MessageCircle, Sparkles, Users } from 'lucide-react-native';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, StyleSheet, View } from 'react-native';
@@ -20,7 +20,7 @@ function useTabDefs(): TabDef[] {
   const { isRTL } = useTheme();
   const tabs: TabDef[] = [
     { name: 'index', label: t('m.tabs.today'), sf: { default: 'house', selected: 'house.fill' }, lucide: Home },
-    { name: 'tasks', label: t('m.tabs.tasks'), sf: { default: 'checklist', selected: 'checklist' }, lucide: CheckSquare },
+    { name: 'work', label: t('m.tabs.work'), sf: { default: 'briefcase', selected: 'briefcase.fill' }, lucide: Briefcase },
     { name: 'contacts', label: t('m.tabs.contacts'), sf: { default: 'person.2', selected: 'person.2.fill' }, lucide: Users },
     { name: 'inbox', label: t('m.tabs.inbox'), sf: { default: 'bubble.left', selected: 'bubble.left.fill' }, lucide: MessageCircle },
     { name: 'assistant', label: t('m.tabs.assistant'), sf: { default: 'sparkles', selected: 'sparkles' }, lucide: Sparkles },

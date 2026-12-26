@@ -85,6 +85,7 @@ function Gate() {
       </Stack.Protected>
       <Stack.Protected guard={status === 'signedIn'}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="tasks" />
         <Stack.Screen name="list/[...path]" />
         <Stack.Screen name="row/[type]/[id]" />
         <Stack.Screen name="work/[id]" options={{ animation: 'slide_from_bottom' }} />

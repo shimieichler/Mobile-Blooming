@@ -25,7 +25,7 @@ export default function WorkScreen() {
   useEffect(() => {
     if (!gone) return;
     if (router.canGoBack()) router.back();
-    else router.replace('/list/today' as never);
+    else router.replace('/work');
   }, [gone, router]);
   return <Screen>{run ? <Run run={run} /> : null}</Screen>;
 }

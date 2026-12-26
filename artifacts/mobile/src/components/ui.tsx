@@ -26,7 +26,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { colors, radius, shadow, spacing, type as typeTokens } from '@/src/theme/tokens';
+import { colors, radius, raisedPill, raisedPillDark, shadow, spacing, type as typeTokens } from '@/src/theme/tokens';
 
 // ---------- Text ----------
 type TextVariant = 'display' | 'title' | 'heading' | 'body' | 'bodyStrong' | 'small' | 'caption' | 'label';
@@ -77,7 +77,7 @@ export function T({
 }
 
 // ---------- Button ----------
-type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive' | 'dangerSoft';
+type ButtonVariant = 'primary' | 'raised' | 'secondary' | 'outline' | 'ghost' | 'destructive' | 'dangerSoft';
 type ButtonSize = 'sm' | 'md' | 'lg';
 
 export function Button({
@@ -115,6 +115,9 @@ export function Button({
     switch (variant) {
       case 'primary':
         return { bg: c.primaryFill, fg: c.onPrimary, border: 'transparent', shadow: shadow.button };
+      // The sign-in button's light plum pill.
+      case 'raised':
+        return { bg: c.isDark ? c.primarySoftBorder : colors.plum200, fg: c.isDark ? c.primary : c.primaryPressed, border: 'transparent', shadow: { boxShadow: c.isDark ? raisedPillDark : raisedPill } };
       case 'secondary':
         return { bg: c.primarySoft, fg: c.isDark ? c.primary : c.primaryPressed, border: 'transparent', shadow: null };
       case 'outline':
