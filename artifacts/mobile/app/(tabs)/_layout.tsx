@@ -10,7 +10,7 @@ import { NATIVE_TABS, PILL_HEIGHT, PILL_MARGIN } from '@/src/features/tabBar';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { shadow } from '@/src/theme/tokens';
 
-/** Keep Today as the initial tab regardless of the (direction-dependent) trigger order below. */
+/** Keep Home as the initial tab regardless of the (direction-dependent) trigger order below. */
 export const unstable_settings = { anchor: 'index' };
 
 type TabDef = { name: string; label: string; sf: { default: string; selected: string }; lucide: React.ComponentType<{ size: number; color: string }> };

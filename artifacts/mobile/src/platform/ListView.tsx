@@ -101,9 +101,9 @@ export function ListView({ path, header, bottomInset, onLongPress }: { path: str
       {header(pageTitle(page.data), answer?.total)}
       <View style={{ paddingHorizontal: spacing.lg, gap: 10, paddingBottom: 8 }}>
         <View style={{ ...rtl.row, gap: 8, alignItems: 'center' }}>
-          <Input value={typed} onChangeText={setTyped} onClear={() => setTyped('')} placeholder={t('m.common.search')} leading={<Search size={18} color={c.textMuted} />} containerStyle={{ flex: 1 }} returnKeyType="search" autoCorrect={false} />
+          <Input compact value={typed} onChangeText={setTyped} onClear={() => setTyped('')} placeholder={t('m.common.search')} leading={<Search size={16} color={c.textMuted} />} containerStyle={{ flex: 1 }} returnKeyType="search" autoCorrect={false} />
           {pickable.length ? (
-            <IconButton label={t('m.tasks.filters')} icon={<SlidersHorizontal size={20} color={active ? c.onPrimary : c.text} />} variant={active ? 'primary' : 'soft'} badge={active || undefined} onPress={() => setSheet('filters')} />
+            <IconButton size={36} label={t('m.tasks.filters')} icon={<SlidersHorizontal size={17} color={active ? c.onPrimary : c.text} />} variant={active ? 'primary' : 'soft'} badge={active || undefined} onPress={() => setSheet('filters')} />
           ) : null}
         </View>
         {sections.length > 1 ? (
@@ -121,7 +121,7 @@ export function ListView({ path, header, bottomInset, onLongPress }: { path: str
         ) : null}
       </View>
       {tiles.length ? (
-        <HScroll contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: 8, paddingBottom: 8 }} style={{ flexGrow: 0 }}>
+        <HScroll contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: 8, paddingBottom: 8 }}>
           {tiles.map((n) => {
             const count = counts.find((x) => x.id === n.id);
             // A count either narrows this list or opens a list of its own.

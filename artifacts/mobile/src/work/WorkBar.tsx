@@ -27,7 +27,7 @@ export function WorkBar({ request, answer, name, items, known, selected = [], on
   return (
     <View style={{ paddingTop: 10, paddingBottom: bottomInset + 10, gap: 8, backgroundColor: c.card, borderTopWidth: 1, borderTopColor: c.border }}>
       {runs.length ? (
-        <HScroll contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: 8 }} style={{ flexGrow: 0 }}>
+        <HScroll contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: 8 }}>
           {runs.map((r) => (
             <Pill key={r.id} label={t('m.work.resume', { name: r.name, position: position(r) })} onPress={() => router.push(`/work/${r.id}` as never)} />
           ))}

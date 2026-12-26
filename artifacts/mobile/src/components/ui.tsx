@@ -393,6 +393,7 @@ export function Card({
 
 // ---------- Input ----------
 export function Input({
+  compact,
   leading,
   trailing,
   onClear,
@@ -400,7 +401,7 @@ export function Input({
   containerStyle,
   multiline,
   ...props
-}: TextInputProps & { ref?: React.Ref<TextInput>; leading?: React.ReactNode; trailing?: React.ReactNode; onClear?: () => void; containerStyle?: StyleProp<ViewStyle> }) {
+}: TextInputProps & { ref?: React.Ref<TextInput>; /** The thin one, for searching a list. */ compact?: boolean; leading?: React.ReactNode; trailing?: React.ReactNode; onClear?: () => void; containerStyle?: StyleProp<ViewStyle> }) {
   const { c, font, rtl } = useTheme();
   return (
     <View
@@ -408,8 +409,8 @@ export function Input({
         {
           ...rtl.row,
           alignItems: multiline ? 'flex-start' : 'center',
-          minHeight: 44,
-          paddingHorizontal: 14,
+          minHeight: compact ? 36 : 44,
+          paddingHorizontal: compact ? 12 : 14,
           paddingVertical: multiline ? 10 : 0,
           borderRadius: multiline ? 18 : radius.input,
           backgroundColor: c.card,
@@ -430,7 +431,7 @@ export function Input({
           {
             flex: 1,
             color: c.text,
-            fontSize: 15,
+            fontSize: compact ? 14 : 15,
             paddingVertical: 0,
             ...rtl.text,
             ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : {}),
@@ -796,6 +797,9 @@ export function Row({ children, style, gap = 8 }: { children: React.ReactNode; s
   return <View style={[rtl.row, { alignItems: 'center', gap }, style]}>{children}</View>;
 }
 
+/** As tall as what is in it: a ScrollView otherwise gives up height to a list below it, which cuts its pills off. */
+const HUG: ViewStyle = { flexGrow: 0, flexShrink: 0 };
+
 /**
  * Horizontal scroller that starts at the leading edge in both directions.
  * In RTL the ScrollView is flipped with scaleX(-1) and each child flipped back, which is the
@@ -805,7 +809,7 @@ export function HScroll({ children, contentContainerStyle, style, ...rest }: Scr
   const { isRTL } = useTheme();
   const flip = isRTL ? { transform: [{ scaleX: -1 }] } : null;
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} {...rest} style={[style, flip]} contentContainerStyle={contentContainerStyle}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} {...rest} style={[HUG, style, flip]} contentContainerStyle={contentContainerStyle}>
       {isRTL ? React.Children.map(children, (child, i) => (child ? <View key={i} style={flip}>{child}</View> : null)) : children}
     </ScrollView>
   );

@@ -100,22 +100,24 @@ export default function TasksScreen() {
       <View style={{ paddingHorizontal: spacing.lg, gap: 10, paddingBottom: 8 }}>
         <View style={{ ...rtl.row, gap: 8, alignItems: 'center' }}>
           <Input
+            compact
             value={query}
             onChangeText={setQuery}
             onClear={() => setQuery('')}
             placeholder={t('m.common.search')}
-            leading={<Search size={18} color={c.textMuted} />}
+            leading={<Search size={16} color={c.textMuted} />}
             containerStyle={{ flex: 1 }}
             returnKeyType="search"
           />
           <IconButton
+            size={36}
             label={t('m.tasks.filters')}
-            icon={<SlidersHorizontal size={20} color={activeFilters ? c.onPrimary : c.text} />}
+            icon={<SlidersHorizontal size={17} color={activeFilters ? c.onPrimary : c.text} />}
             variant={activeFilters ? 'primary' : 'soft'}
             onPress={() => setFiltersOpen(true)}
             badge={activeFilters || undefined}
           />
-          <IconButton label={t('m.list.lists')} icon={<ListTree size={20} color={c.text} />} variant="soft" onPress={() => router.push('/list/tasks')} />
+          <IconButton size={36} label={t('m.list.lists')} icon={<ListTree size={17} color={c.text} />} variant="soft" onPress={() => router.push('/list/tasks')} />
         </View>
         <SegmentedControl
           scrollable

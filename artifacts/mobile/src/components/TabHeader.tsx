@@ -24,38 +24,31 @@ export function TabHeader({ title, subtitle, greeting, right }: { title?: string
   const router = useRouter();
   const { user } = useMe();
   const [menuOpen, setMenuOpen] = useState(false);
+  // Both sides take the same room, so the title sits in the middle of the screen.
+  const side = { flexGrow: 1, flexBasis: 0 } as const;
   const firstName = user.name.split(' ')[0] ?? user.name;
 
   return (
-    <View style={{ paddingTop: insets.top + 8, paddingHorizontal: spacing.lg, paddingBottom: 10, backgroundColor: c.bg }}>
+    <View style={{ paddingTop: insets.top + 8, paddingHorizontal: spacing.md, paddingBottom: 10, backgroundColor: c.bg }}>
       <View style={{ ...rtl.row, alignItems: 'center', gap: 4 }}>
-        <View style={{ flex: 1 }}>
-          {greeting ? (
-            <>
-              <T variant="small" muted>
-                {t(greetingKey(), { name: firstName })}
-              </T>
-              <T variant="title">{title}</T>
-            </>
-          ) : (
-            <>
-              <T variant="title">{title}</T>
-              {subtitle ? (
-                <T variant="small" muted>
-                  {subtitle}
-                </T>
-              ) : null}
-            </>
-          )}
+        <View style={{ ...rtl.row, ...side, minWidth: right ? 88 : 44 }}>
+          <IconButton label={t('m.header.alerts')} icon={<Bell size={24} color={c.text} />} onPress={() => router.push('/alerts')} />
+          {right}
         </View>
-        {right}
-        <IconButton
-          label={t('m.header.alerts')}
-          icon={<Bell size={24} color={c.text} />}
-          onPress={() => router.push('/alerts')}
-        />
-        <IconButton label={t('m.header.settings')} icon={<Settings size={24} color={c.text} />} onPress={() => router.push('/settings')} />
-        <IconButton label={t('m.menu.title')} icon={<Menu size={24} color={c.text} />} onPress={() => setMenuOpen(true)} />
+        <View style={{ flexShrink: 1 }}>
+          {greeting || subtitle ? (
+            <T variant="small" muted numberOfLines={1} style={{ textAlign: 'center' }}>
+              {greeting ? t(greetingKey(), { name: firstName }) : subtitle}
+            </T>
+          ) : null}
+          <T variant="title" numberOfLines={1} accessibilityRole="header" style={{ textAlign: 'center' }}>
+            {title}
+          </T>
+        </View>
+        <View style={{ ...rtl.row, ...side, minWidth: 88, justifyContent: 'flex-end' }}>
+          <IconButton label={t('m.header.settings')} icon={<Settings size={24} color={c.text} />} onPress={() => router.push('/settings')} />
+          <IconButton label={t('m.menu.title')} icon={<Menu size={24} color={c.text} />} onPress={() => setMenuOpen(true)} />
+        </View>
       </View>
       <ModuleDrawer visible={menuOpen} onClose={() => setMenuOpen(false)} />
     </View>
