@@ -1,5 +1,5 @@
 import { BlurView } from 'expo-blur';
-import { Tabs } from 'expo-router';
+import { Tabs, useRouter } from 'expo-router';
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
 import { Briefcase, Home, MessageCircle, Sparkles, Users } from 'lucide-react-native';
 import React from 'react';
@@ -13,7 +13,7 @@ import { shadow } from '@/src/theme/tokens';
 /** Keep Home as the initial tab regardless of the (direction-dependent) trigger order below. */
 export const unstable_settings = { anchor: 'index' };
 
-type TabDef = { name: string; label: string; sf: { default: string; selected: string }; lucide: React.ComponentType<{ size: number; color: string }> };
+type TabDef = { name: string; label: string; sf: { default: string; selected: string }; lucide: React.ComponentType<{ size: number; color: string }>; /** Opens a full page over the tabs, with a way back, in place of a tab of its own. */ page?: '/ask' };
 
 function useTabDefs(): TabDef[] {
   const { t } = useTranslation();
@@ -23,7 +23,7 @@ function useTabDefs(): TabDef[] {
     { name: 'work', label: t('m.tabs.work'), sf: { default: 'briefcase', selected: 'briefcase.fill' }, lucide: Briefcase },
     { name: 'contacts', label: t('m.tabs.contacts'), sf: { default: 'person.2', selected: 'person.2.fill' }, lucide: Users },
     { name: 'inbox', label: t('m.tabs.inbox'), sf: { default: 'bubble.left', selected: 'bubble.left.fill' }, lucide: MessageCircle },
-    { name: 'assistant', label: t('m.tabs.assistant'), sf: { default: 'sparkles', selected: 'sparkles' }, lucide: Sparkles },
+    { name: 'assistant', label: t('m.tabs.assistant'), sf: { default: 'sparkles', selected: 'sparkles' }, lucide: Sparkles, page: '/ask' },
   ];
   // Both tab bars lay triggers out physically left→right, so in Yiddish the first tab must be listed last.
   return isRTL ? tabs.reverse() : tabs;
@@ -32,6 +32,7 @@ function useTabDefs(): TabDef[] {
 /** iOS 26+: the system Liquid Glass pill, tinted plum. */
 function NativeTabLayout({ tabs }: { tabs: TabDef[] }) {
   const { c, font } = useTheme();
+  const router = useRouter();
   return (
     <NativeTabs
       tintColor={c.primary}
@@ -42,7 +43,7 @@ function NativeTabLayout({ tabs }: { tabs: TabDef[] }) {
       unstable_nativeProps={{ colorScheme: c.isDark ? 'dark' : 'light' }}
     >
       {tabs.map((tab) => (
-        <NativeTabs.Trigger key={tab.name} name={tab.name}>
+        <NativeTabs.Trigger key={tab.name} name={tab.name} disabled={!!tab.page} listeners={{ tabPress: () => tab.page && router.navigate(tab.page) }}>
           <NativeTabs.Trigger.Icon sf={tab.sf as never} />
           <NativeTabs.Trigger.Label>{tab.label}</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
@@ -54,6 +55,7 @@ function NativeTabLayout({ tabs }: { tabs: TabDef[] }) {
 /** Everywhere else: a floating translucent pill that mirrors the glass look. */
 function PillTabLayout({ tabs }: { tabs: TabDef[] }) {
   const { c, font } = useTheme();
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const bottom = Math.max(insets.bottom, PILL_MARGIN);
   const canBlur = Platform.OS === 'ios' || Platform.OS === 'android';
@@ -96,6 +98,13 @@ function PillTabLayout({ tabs }: { tabs: TabDef[] }) {
           <Tabs.Screen
             key={tab.name}
             name={tab.name}
+            listeners={{
+              tabPress: (e) => {
+                if (!tab.page) return;
+                e.preventDefault();
+                router.navigate(tab.page);
+              },
+            }}
             options={{
               title: tab.label,
               tabBarIcon: ({ color, focused }) => (
