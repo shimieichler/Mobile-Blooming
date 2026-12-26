@@ -124,7 +124,7 @@ export default function SettingsScreen() {
   const bg = c.isDark ? c.bg : colors.blush;
   return (
     <View style={{ flex: 1, backgroundColor: bg }}>
-      <BrandHero dim height={insets.top + 178 + HERO_OVERLAP}>
+      <BrandHero dim height={insets.top + 152 + HERO_OVERLAP}>
         <View style={{ flex: 1, justifyContent: 'space-between', paddingTop: insets.top + 10, paddingLeft: insets.left + spacing.xl, paddingRight: insets.right + spacing.xl, paddingBottom: HERO_OVERLAP + 20 }}>
           <View style={{ ...rtl.row, alignItems: 'center', gap: 12 }}>
             <IconButton
