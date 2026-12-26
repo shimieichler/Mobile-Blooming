@@ -77,6 +77,7 @@ function Gate() {
         <Stack.Screen name="property/[id]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="task/new" options={{ presentation: 'modal' }} />
         <Stack.Screen name="task/[id]" />
+        <Stack.Screen name="task/[id]/edit" options={{ presentation: 'modal' }} />
         <Stack.Screen name="contact/[id]" />
         <Stack.Screen name="contact/[id]/sms" />
         <Stack.Screen name="contact/[id]/edit" options={{ presentation: 'modal' }} />

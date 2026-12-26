@@ -4,7 +4,7 @@
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/src/api';
-import type { CallLogInput, ContactDetail, CreateTaskInput, InboxResult } from '@/src/api/endpoints';
+import type { CallLogInput, ContactDetail, CreateTaskInput, InboxResult, TaskEdit } from '@/src/api/endpoints';
 import type { Communication, Notification, Task } from '@/src/types';
 import type { ContactEdit } from '@/src/utils/contactEdit';
 
@@ -130,6 +130,12 @@ export function useTaskMutations() {
     onSettled: invalidateAfter,
   });
 
+  const update = useMutation({
+    mutationFn: ({ id, edit }: { id: string; edit: TaskEdit }) => api.updateTask(id, edit),
+    onSuccess: (task) => patchTaskInCaches(qc, task.id, task),
+    onSettled: invalidateAfter,
+  });
+
   const create = useMutation({
     mutationFn: (input: CreateTaskInput) => api.createTask(input),
     onSuccess: (task) => {
@@ -138,7 +144,7 @@ export function useTaskMutations() {
     onSettled: invalidateAfter,
   });
 
-  return { complete, snooze, reopen, claim, create };
+  return { complete, snooze, reopen, claim, update, create };
 }
 
 export function useSmsMutations(contactId: string) {

@@ -64,6 +64,7 @@ export const restApi: Api = {
   getTask: (id) => request('GET', `/api/tasks/${id}`),
   patchTask: (id, patch) => request('PATCH', `/api/tasks/${id}`, patch),
   createTask: (input) => request('POST', '/api/tasks', input),
+  updateTask: (id, edit) => request('PATCH', `/api/tasks/${id}`, edit),
   claimTask: (id) => request('POST', `/api/tasks/${id}/claim`),
   listContacts: (p) => request('GET', `/api/contacts${q({ scope: 'mine', q: p?.q, role: p?.role })}`),
   getContact: (id) => request('GET', `/api/contacts/${id}`),

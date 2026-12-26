@@ -46,6 +46,8 @@ export type CreateTaskInput = {
   description?: string | null;
 };
 
+export type TaskEdit = Pick<Task, 'type' | 'title' | 'description' | 'dueAt' | 'priorityBand'>;
+
 export type ContactListParams = { q?: string; role?: string };
 export type ContactDetail = {
   contact: Contact;
@@ -104,6 +106,7 @@ export interface Api {
   getTask(id: string): Promise<TaskDetail>;
   patchTask(id: string, patch: TaskPatch): Promise<TaskPatchResult>;
   createTask(input: CreateTaskInput): Promise<Task>;
+  updateTask(id: string, edit: TaskEdit): Promise<Task>;
   /** Take a task that is waiting for anyone in my role. */
   claimTask(id: string): Promise<Task>;
   // contacts

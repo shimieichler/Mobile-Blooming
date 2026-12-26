@@ -222,6 +222,18 @@ export const mockApi: Api = {
     return task;
   },
 
+  async updateTask(id, edit) {
+    await delay();
+    maybeFail();
+    const { s, me } = await ctx();
+    const task = myTasks(s, me).find((t) => t.id === id);
+    if (!task) throw new MockApiError('not_found', 'Task not found');
+    const updated: Task = { ...task, ...edit };
+    s.tasks[s.tasks.indexOf(task)] = updated;
+    persist();
+    return updated;
+  },
+
   async claimTask(id) {
     await delay();
     maybeFail();

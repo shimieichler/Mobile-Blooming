@@ -1,6 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { AlarmClock, Building2, Check, ExternalLink, FileSignature, Link2, MoreHorizontal, Paperclip, RotateCcw, User } from 'lucide-react-native';
+import { AlarmClock, Building2, Check, ExternalLink, FileSignature, Link2, MoreHorizontal, Paperclip, Pencil, RotateCcw, User } from 'lucide-react-native';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
@@ -207,6 +207,16 @@ export default function TaskDetailScreen() {
       </View>
 
       <Sheet visible={more} onClose={() => setMore(false)}>
+        {status !== 'done' ? (
+          <SheetOption
+            label={t('m.task.edit')}
+            icon={<Pencil size={20} color={c.textMuted} />}
+            onPress={() => {
+              setMore(false);
+              router.push(`/task/${task.id}/edit`);
+            }}
+          />
+        ) : null}
         <SheetOption label={t('m.task.copyLink')} icon={<Link2 size={20} color={c.textMuted} />} onPress={() => void copyLink()} />
         <SheetOption
           label={t('m.task.openWeb')}
