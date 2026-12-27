@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { AudioLines, Check, CheckCircle2, ListChecks, X } from 'lucide-react-native';
+import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
+import { AudioLines, Check, CheckCircle2, ListChecks, Pause, X } from 'lucide-react-native';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, View } from 'react-native';
@@ -9,6 +9,7 @@ import { ScreenHeader } from '@/src/components/ScreenHeader';
 import { Button, EmptyState, IconButton, Screen, Sheet, SheetOption, T } from '@/src/components/ui';
 import { dateTime } from '@/src/i18n/format';
 import type { PlatformRow } from '@/src/platform/api';
+import { afterSheet } from '@/src/platform/FormModal';
 import { cellOf, refsOf, wordsOf } from '@/src/platform/values';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing } from '@/src/theme/tokens';
@@ -20,14 +21,20 @@ import { WorkStep } from '@/src/work/WorkStep';
 export default function WorkScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { runs, ready } = useWork();
+  const { runs, ready, exit } = useWork();
+  const focused = useIsFocused();
   const run = runs.find((r) => r.id === id);
   const gone = ready && !run;
   useEffect(() => {
-    if (!gone) return;
+    // One closed while another page is over it leaves when it is reached, not the page on top.
+    if (!gone || !focused) return;
     if (router.canGoBack()) router.back();
     else router.replace('/work');
-  }, [gone, router]);
+  }, [gone, focused, router]);
+  // Only one Live Agent at a time: the one on screen closes the others.
+  useEffect(() => {
+    if (focused && run?.guided) runs.forEach((r) => r.guided && r.id !== run.id && exit(r.id));
+  }, [focused, run, runs, exit]);
   return <Screen>{run ? <Run run={run} /> : null}</Screen>;
 }
 
@@ -36,6 +43,8 @@ function Run({ run }: { run: WorkRun }) {
   const { c, lang, rtl } = useTheme();
   const insets = useSafeAreaInsets();
   const { patch, exit, next: nextPart } = useWork();
+  const router = useRouter();
+  const [leaving, setLeaving] = useState(false);
   const [queue, setQueue] = useState(false);
   const [reading, setReading] = useState(false);
   const { items, at } = run;
@@ -107,7 +116,7 @@ function Run({ run }: { run: WorkRun }) {
         right={
           <>
             {canGuide(run.entity) ? <IconButton label={t(run.guided ? 'm.work.standard' : 'm.work.agent')} icon={run.guided ? <ListChecks size={21} color={c.text} /> : <AudioLines size={22} color={c.primary} />} onPress={() => patch(run.id, (r) => ({ ...r, guided: !r.guided }))} /> : null}
-            <IconButton label={t('m.work.exit')} icon={<X size={22} color={c.text} />} onPress={() => exit(run.id)} />
+            <IconButton label={t('m.work.exit')} icon={<X size={22} color={c.text} />} onPress={() => (run.guided && item ? setLeaving(true) : exit(run.id))} />
           </>
         }
       />
@@ -150,6 +159,29 @@ function Run({ run }: { run: WorkRun }) {
           />
         )}
       </View>
+
+      <Sheet visible={leaving} onClose={() => setLeaving(false)} title={t('m.live.leaveTitle')}>
+        <SheetOption
+          label={t('m.live.leavePause')}
+          sub={t('m.live.leavePauseHint')}
+          icon={<Pause size={20} color={c.textMuted} />}
+          onPress={() => {
+            setLeaving(false);
+            afterSheet(() => (router.canGoBack() ? router.back() : router.replace('/work')));
+          }}
+        />
+        <SheetOption
+          label={t('m.live.leaveClose')}
+          sub={t('m.live.leaveCloseHint')}
+          tone="danger"
+          icon={<X size={20} color={c.danger} />}
+          onPress={() => {
+            setLeaving(false);
+            afterSheet(() => exit(run.id));
+          }}
+        />
+        <Button title={t('common.cancel')} variant="ghost" fullWidth onPress={() => setLeaving(false)} />
+      </Sheet>
 
       <Sheet visible={queue} onClose={() => setQueue(false)} title={t('m.work.queue')}>
         {items.map((x, n) => {

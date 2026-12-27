@@ -112,8 +112,10 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
 
   const start = useCallback(
     ({ request, answer, name, known, selected, total, guided }: Start) => {
-      if (runs.length >= MAX_RUNS) {
-        toast.show(t('m.work.capReached', { count: MAX_RUNS, name: runs[0]!.name }), 'error');
+      // A Live Agent closes the others as it opens, so they do not count against it.
+      const kept = guided ? runs.filter((r) => !r.guided) : runs;
+      if (kept.length >= MAX_RUNS) {
+        toast.show(t('m.work.capReached', { count: MAX_RUNS, name: kept[0]!.name }), 'error');
         return;
       }
       const all = selected.length === 0 || selected.length >= total;
