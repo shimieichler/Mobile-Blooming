@@ -1034,7 +1034,6 @@
   "m.work.unpick": "Clear selection: {{n}}",
   "m.work.hint": "Opens them one by one. Hold a row to pick only some.",
   "m.work.resume": "Continue: {{name}} · {{position}}",
-  "m.work.capReached": "You have {{count}} work runs open. Exit one first (oldest: {{name}}).",
   "m.work.next": "Next",
   "m.work.skip": "Skip",
   "m.work.done": "Done",

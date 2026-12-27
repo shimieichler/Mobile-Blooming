@@ -14,7 +14,7 @@ import { cellOf, refsOf, wordsOf } from '@/src/platform/values';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing } from '@/src/theme/tokens';
 import { AgentSession } from '@/src/live/AgentSession';
-import { canGuide, onlyIds, readAll, useWork, type WorkRun } from '@/src/work/run';
+import { canGuide, onlyIds, readAll, replacedBy, useWork, type WorkRun } from '@/src/work/run';
 import { WorkStep } from '@/src/work/WorkStep';
 
 /** Work mode: one row of a list at a time. Going back keeps the place; Exit ends it. */
@@ -31,9 +31,8 @@ export default function WorkScreen() {
     if (router.canGoBack()) router.back();
     else router.replace('/work');
   }, [gone, focused, router]);
-  // Only one Live Agent at a time: the one on screen closes the others.
   useEffect(() => {
-    if (focused && run?.guided) runs.forEach((r) => r.guided && r.id !== run.id && exit(r.id));
+    if (focused && run) replacedBy(run, runs).forEach((r) => exit(r.id));
   }, [focused, run, runs, exit]);
   return <Screen>{run ? <Run run={run} /> : null}</Screen>;
 }

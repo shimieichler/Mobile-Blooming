@@ -49,6 +49,15 @@ type Work = {
 // The web's own limits (its views-limits), which the platform does not send.
 const MAX_ITEMS = 500;
 const MAX_RUNS = 5;
+
+/** The runs that opening `run` closes: other Live Agents, an older run of the same whole list, and the oldest ones over the limit. Nobody is ever told to close one first. */
+export function replacedBy(run: WorkRun, runs: WorkRun[]): WorkRun[] {
+  const others = runs.filter((r) => r.id !== run.id);
+  const whole = (r: WorkRun) => (r.total === null ? null : JSON.stringify(r.request));
+  const old = others.filter((r) => (run.guided ? r.guided : !r.guided && whole(r) !== null && whole(r) === whole(run)));
+  const kept = others.filter((r) => !old.includes(r));
+  return [...old, ...kept.slice(0, Math.max(0, kept.length + 1 - MAX_RUNS))];
+}
 const PAGE = 100;
 const STORE = 'br.work-runs';
 
@@ -112,12 +121,6 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
 
   const start = useCallback(
     ({ request, answer, name, known, selected, total, guided }: Start) => {
-      // A Live Agent closes the others as it opens, so they do not count against it.
-      const kept = guided ? runs.filter((r) => !r.guided) : runs;
-      if (kept.length >= MAX_RUNS) {
-        toast.show(t('m.work.capReached', { count: MAX_RUNS, name: kept[0]!.name }), 'error');
-        return;
-      }
       const all = selected.length === 0 || selected.length >= total;
       const id = randomUUID();
       // Opens at once on the rows the list already holds; the whole queue replaces them when it is read.
@@ -139,7 +142,7 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
           toast.show(t('m.work.loadFailed'), 'error');
         });
     },
-    [patch, router, runs, t, toast],
+    [patch, router, t, toast],
   );
 
   const next = useCallback(

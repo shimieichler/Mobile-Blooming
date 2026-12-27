@@ -360,7 +360,6 @@ const m = {
   'm.work.unpick': ['Clear selection: {{n}}', 'נעם אַוועק די אויסקלײַב: {{n}}'],
   "m.work.hint": ["Opens them one by one. Hold a row to pick only some.", "עפֿנט זיי איינס נאָך איינס. האַלט אַ שורה צו קלײַבן נאָר עטלעכע."],
   "m.work.resume": ["Continue: {{name}} · {{position}}", "ווײַטער: {{name}} · {{position}}"],
-  "m.work.capReached": ["You have {{count}} work runs open. Exit one first (oldest: {{name}}).", "איר האָט {{count}} אַרבעט־לויפֿן אָפֿן. מאַכט צו איינעם (דער עלטסטער: {{name}})."],
   "m.work.next": ["Next", "קומענדיגע"],
   "m.work.skip": ["Skip", "איבערהיפּן"],
   "m.work.done": ["Done", "געטאָן"],
