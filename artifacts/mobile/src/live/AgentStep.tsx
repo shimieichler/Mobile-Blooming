@@ -446,10 +446,6 @@ function Step({ id, task, zone, guide, fromSelection, voice, agreed, greeted, ty
               {t(canTalk ? 'm.live.typing' : 'guide.disabled')}
             </T>
             <View style={{ ...rtl.row, alignItems: 'center', gap: 6, paddingHorizontal: spacing.lg }}>
-              <Input value={typed} onChangeText={setTyped} editable={!saving} maxLength={500} placeholder={t('guide.reply')} accessibilityLabel={t('guide.reply')} containerStyle={{ flex: 1 }} returnKeyType="send" autoFocus={typing} onSubmitEditing={send} />
-              <IconButton label={t('guide.send')} icon={<ArrowUp size={20} color={c.primary} />} variant="soft" disabled={!typed.trim() || saving} onPress={send} />
-            </View>
-            <View style={{ ...rtl.row, alignItems: 'center', gap: 6, paddingHorizontal: spacing.lg }}>
               {canTalk ? (
                 <BackToTalking
                   disabled={saving}
@@ -463,6 +459,11 @@ function Step({ id, task, zone, guide, fromSelection, voice, agreed, greeted, ty
                 <View style={{ flex: 1 }} />
               )}
               <IconButton label={t('m.live.next')} icon={<SkipForward size={20} color={c.text} style={mirror} />} disabled={saving} onPress={onSkip} />
+            </View>
+            {/* Always last: the typing bar sits right on the keyboard, with every button above it. */}
+            <View style={{ ...rtl.row, alignItems: 'center', gap: 6, paddingHorizontal: spacing.lg }}>
+              <Input value={typed} onChangeText={setTyped} editable={!saving} maxLength={500} placeholder={t('guide.reply')} accessibilityLabel={t('guide.reply')} containerStyle={{ flex: 1 }} returnKeyType="send" autoFocus={typing} onSubmitEditing={send} />
+              <IconButton label={t('guide.send')} icon={<ArrowUp size={20} color={c.primary} />} variant="soft" disabled={!typed.trim() || saving} onPress={send} />
             </View>
           </>
         ) : (
