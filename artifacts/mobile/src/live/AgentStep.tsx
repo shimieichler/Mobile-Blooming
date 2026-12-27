@@ -5,11 +5,11 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import { randomUUID } from 'expo-crypto';
-import { ArrowRight, ArrowUp, BellOff, CalendarPlus, CheckCircle2, ChevronDown, ChevronUp, Hand, Mail, Phone, RotateCcw, ScrollText, SkipForward, Tag, type LucideIcon } from 'lucide-react-native';
+import { ArrowRight, BellOff, CalendarPlus, CheckCircle2, ChevronDown, ChevronUp, Hand, Mail, Phone, RotateCcw, ScrollText, SkipForward, Tag, type LucideIcon } from 'lucide-react-native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Switch, View, type ScrollViewInstance } from 'react-native';
-import { KeyboardAvoidingView, useKeyboardState } from 'react-native-keyboard-controller';
+import { Keyboard, Pressable, ScrollView, Switch, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import { useKeyboardState } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { action, HttpError } from '@/src/api/live';
 import { Button, Card, ErrorState, IconButton, Input, ListSkeleton, Pill, Sheet, SheetOption, T, useToast } from '@/src/components/ui';
@@ -24,6 +24,7 @@ import { formatPhone, openUrl, telUrl } from '@/src/utils/phone';
 import { WhenPicker } from '@/src/work/WhenPicker';
 import { useNumbers, useTaskRow, WorkStep, type Dialable, type WorkTask } from '@/src/work/WorkStep';
 import { BackToTalking, TalkPanel, type TalkState } from './TalkPanel';
+import { KeyboardRoom, TypingBar } from './TypingBar';
 import { allowed, futureInstant, readback, understand, type Draft, type Guidance, type Outcome } from './replies';
 import type { VoiceConsent } from './AgentSession';
 import type { Voice } from './voice';
@@ -62,6 +63,7 @@ function Step({ id, task, zone, guide, fromSelection, voice, agreed, greeted, ty
   const { c, lang, mirror, rtl } = useTheme();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardState((s) => s.isVisible);
+  const short = useWindowDimensions().height < 740;
   const toast = useToast();
   const qc = useQueryClient();
   const isCall = !!task.logAction;
@@ -71,6 +73,8 @@ function Step({ id, task, zone, guide, fromSelection, voice, agreed, greeted, ty
 
   const [details, setDetails] = useState(false);
   const [more, setMore] = useState(false);
+  // Opened from the keyboard, More also holds the main action, which had no room of its own.
+  const [inMore, setInMore] = useState(false);
   const [entries, setEntries] = useState<Exchange[]>(() => memory.current.get(id) ?? []);
   const [asked, setAsked] = useState<string | null>(null);
   const [typed, setTyped] = useState('');
@@ -350,7 +354,19 @@ function Step({ id, task, zone, guide, fromSelection, voice, agreed, greeted, ty
   });
   useEffect(() => {
     scroller.current?.scrollToEnd({ animated: true });
-  }, [entries.length, asked, voice.caption, draft]);
+  }, [entries.length, asked, voice.caption, draft?.kind]);
+  // The keyboard takes half the page: what was being read stays in sight, a waiting change from its top.
+  const review = useRef(0);
+  const reviewing = !!draft;
+  useEffect(() => {
+    if (!keyboard) return;
+    // Once the page has made room for it.
+    const timer = setTimeout(() => {
+      if (reviewing) scroller.current?.scrollTo({ y: review.current, animated: true });
+      else scroller.current?.scrollToEnd({ animated: true });
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [keyboard, reviewing]);
 
   const state: TalkState = voice.phase === 'off' ? (canTalk && agreed.yes === undefined ? 'connecting' : 'paused') : thinking && voice.phase !== 'hearing' && voice.phase !== 'connecting' ? 'thinking' : voice.phase;
   const step = latest?.step;
@@ -397,14 +413,20 @@ function Step({ id, task, zone, guide, fromSelection, voice, agreed, greeted, ty
       </View>
     );
   }
+  const openMore = () => {
+    setInMore(keyboard);
+    Keyboard.dismiss();
+    setMore(true);
+  };
   const send = () => {
     const words = typed.trim();
     setTyped('');
     if (words) answer(words);
   };
   return (
-    <KeyboardAvoidingView behavior="padding" automaticOffset style={{ flex: 1 }}>
-      {top}
+    // Anything too tall for a small screen gives way at the top, never at the typing bar.
+    <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+      {keyboard && short ? null : top}
       <ScrollView ref={scroller} style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg, gap: 14 }} keyboardShouldPersistTaps="handled">
         {entries.map((e, i) => (
           <View key={i} style={{ gap: 14 }}>
@@ -415,65 +437,73 @@ function Step({ id, task, zone, guide, fromSelection, voice, agreed, greeted, ty
         {asked ? <Bubble mine text={asked} /> : null}
         {thinking ? <Bubble text={t('guide.thinking')} faint /> : null}
         {voice.caption ? <Bubble mine text={voice.caption} faint /> : null}
-        {draft ? <Review task={task} draft={draft} saving={saving} called={!!dialled || !!placed} onChange={setDraft} onDiscard={() => { hush(); discard(); }} onSave={save} /> : null}
-      </ScrollView>
-
-      <View style={{ borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.card, paddingTop: 10, paddingBottom: keyboard ? 10 : Math.max(insets.bottom - 8, 10), gap: 10 }}>
-        {!draft && !saving && !consent ? (
-          <View style={{ ...rtl.row, gap: 8, paddingHorizontal: spacing.lg }}>
-            {main ? <Button title={main.label} size="md" variant="raised" disabled={thinking} icon={<main.Icon size={18} color={c.primary} style={main.key === 'begin' ? mirror : undefined} />} onPress={() => act(main)} style={{ flex: 1 }} /> : null}
-            <Button title={t('m.live.more')} size="md" variant="outline" icon={<ChevronUp size={18} color={c.text} />} onPress={() => setMore(true)} style={main ? undefined : { flex: 1 }} />
+        {draft ? (
+          <View onLayout={(e) => (review.current = e.nativeEvent.layout.y)}>
+            <Review task={task} draft={draft} saving={saving} called={!!dialled || !!placed} onChange={setDraft} onDiscard={() => { hush(); discard(); }} onSave={save} />
           </View>
         ) : null}
-        {consent && !micOn ? (
-          <View style={{ marginHorizontal: spacing.lg, padding: 14, gap: 10, borderRadius: radius.card, backgroundColor: c.primarySoft }}>
-            <T variant="small">{t('guide.disclosure')}</T>
-            <Button
-              title={t('m.live.start')}
-              variant="raised"
-              fullWidth
-              onPress={() => {
-                setConsent(false);
-                agreed.agree();
-                voice.start(last?.spoken ?? '');
-              }}
-            />
-            <Button title={t('m.live.typeInstead')} variant="ghost" size="sm" onPress={type} />
-          </View>
-        ) : types ? (
-          <>
-            <T variant="small" muted style={{ textAlign: 'center', paddingHorizontal: spacing.lg }}>
-              {t(canTalk ? 'm.live.typing' : 'guide.disabled')}
-            </T>
-            <View style={{ ...rtl.row, alignItems: 'center', gap: 6, paddingHorizontal: spacing.lg }}>
-              {canTalk ? (
-                <BackToTalking
-                  disabled={saving}
-                  onPress={() => {
-                    setTyping(false);
-                    setTyped('');
-                    resume();
-                  }}
-                />
-              ) : (
-                <View style={{ flex: 1 }} />
+      </ScrollView>
+
+      <View style={{ borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.card, paddingTop: 10 }}>
+        <View style={{ gap: 10 }}>
+          {!draft && !saving && !consent && !keyboard ? (
+            <View style={{ ...rtl.row, gap: 8, paddingHorizontal: spacing.lg }}>
+              {main ? <Button title={main.label} size="md" variant="raised" disabled={thinking} icon={<main.Icon size={18} color={c.primary} style={main.key === 'begin' ? mirror : undefined} />} onPress={() => act(main)} style={{ flex: 1 }} /> : null}
+              <Button title={t('m.live.more')} size="md" variant="outline" icon={<ChevronUp size={18} color={c.text} />} onPress={openMore} style={main ? undefined : { flex: 1 }} />
+            </View>
+          ) : null}
+          {consent && !micOn ? (
+            <View style={{ marginHorizontal: spacing.lg, padding: 14, gap: 10, borderRadius: radius.card, backgroundColor: c.primarySoft }}>
+              <T variant="small">{t('guide.disclosure')}</T>
+              <Button
+                title={t('m.live.start')}
+                variant="raised"
+                fullWidth
+                onPress={() => {
+                  setConsent(false);
+                  agreed.agree();
+                  voice.start(last?.spoken ?? '');
+                }}
+              />
+              <Button title={t('m.live.typeInstead')} variant="ghost" size="sm" onPress={type} />
+            </View>
+          ) : types ? (
+            <>
+              {keyboard ? null : (
+                <T variant="small" muted style={{ textAlign: 'center', paddingHorizontal: spacing.lg }}>
+                  {t(canTalk ? 'm.live.typing' : 'guide.disabled')}
+                </T>
               )}
-              <IconButton label={t('m.live.next')} icon={<SkipForward size={20} color={c.text} style={mirror} />} disabled={saving} onPress={onSkip} />
-            </View>
-            {/* Always last: the typing bar sits right on the keyboard, with every button above it. */}
-            <View style={{ ...rtl.row, alignItems: 'center', gap: 6, paddingHorizontal: spacing.lg }}>
-              <Input value={typed} onChangeText={setTyped} editable={!saving} maxLength={500} placeholder={t('guide.reply')} accessibilityLabel={t('guide.reply')} containerStyle={{ flex: 1 }} returnKeyType="send" autoFocus={typing} onSubmitEditing={send} />
-              <IconButton label={t('guide.send')} icon={<ArrowUp size={20} color={c.primary} />} variant="soft" disabled={!typed.trim() || saving} onPress={send} />
-            </View>
-          </>
-        ) : (
-          <TalkPanel state={state} why={voice.reason} busy={saving} onStop={() => { hush(); voice.mute(false); }} onMute={voice.mute} onPause={pause} onContinue={resume} onType={type} onNext={onSkip} />
-        )}
+              <View style={{ ...rtl.row, alignItems: 'center', gap: 6, paddingHorizontal: spacing.lg }}>
+                {canTalk ? (
+                  <BackToTalking
+                    disabled={saving}
+                    onPress={() => {
+                      setTyping(false);
+                      setTyped('');
+                      resume();
+                    }}
+                  />
+                ) : (
+                  <View style={{ flex: 1 }} />
+                )}
+                {/* With the keyboard open, every action waits under this one. */}
+                {keyboard && !draft ? <IconButton label={t('m.live.more')} icon={<ChevronUp size={20} color={c.text} />} variant="soft" disabled={saving} onPress={openMore} /> : null}
+                <IconButton label={t('m.live.next')} icon={<SkipForward size={20} color={c.text} style={mirror} />} disabled={saving} onPress={onSkip} />
+              </View>
+              {/* Always last: the typing bar sits right on the keyboard, with every button above it. */}
+              <TypingBar value={typed} onChange={setTyped} onSend={send} disabled={saving} open={typing} />
+            </>
+          ) : (
+            <TalkPanel state={state} why={voice.reason} busy={saving} onStop={() => { hush(); voice.mute(false); }} onMute={voice.mute} onPause={pause} onContinue={resume} onType={type} onNext={onSkip} />
+          )}
+        </View>
+        <KeyboardRoom closed={Math.max(insets.bottom - 8, 10)} />
       </View>
 
       <Sheet visible={more} onClose={() => setMore(false)} title={t('m.live.more')}>
         {[
-          ...(main ? acts.filter((a) => a !== main) : acts).map((a) => ({ ...a, run: () => act(a), off: thinking })),
+          ...acts.filter((a) => a !== main || inMore).map((a) => ({ ...a, run: () => act(a), off: thinking })),
           ...(last && micOn ? [{ key: 'repeat', label: t('guide.repeat'), Icon: RotateCcw, run: repeat, off: thinking }] : []),
           { key: 'details', label: t('m.live.details'), Icon: ScrollText, run: openDetails, off: false },
         ].filter((a) => !a.off).map(({ key, label, Icon, run }) => (
@@ -504,7 +534,7 @@ function Step({ id, task, zone, guide, fromSelection, voice, agreed, greeted, ty
         </View>
       </Sheet>
       {email ? <EmailDraft email={email} people={people.filter((p) => p.canEmail)} onChange={setEmail} onLeave={voice.stop} /> : null}
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
