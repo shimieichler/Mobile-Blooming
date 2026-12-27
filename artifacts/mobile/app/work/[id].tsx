@@ -127,7 +127,8 @@ function Run({ run }: { run: WorkRun }) {
           </T>
         ) : null}
       </View>
-      <View style={{ flex: 1, paddingBottom: insets.bottom + 10 }}>
+      <View style={{ flex: 1, paddingBottom: item && run.guided ? 0 : insets.bottom + 10 }}>
+        {/* The Live Agent's own bar goes down to the edge of the screen. */}
         {item && run.guided ? (
           <AgentSession id={item} fromSelection={run.total === null} onSkip={skip} onHold={hold} />
         ) : item ? (

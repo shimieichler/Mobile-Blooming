@@ -9,7 +9,7 @@ import { ArrowUp, AudioLines, Mic, MicOff, Pause, Phone, Play, RotateCcw, SkipFo
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, Switch, View, type ScrollViewInstance } from 'react-native';
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import { KeyboardAvoidingView, useKeyboardState } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { action, HttpError } from '@/src/api/live';
 import { Button, Card, ErrorState, HScroll, IconButton, Input, ListSkeleton, Pill, SegmentedControl, Sheet, T, useToast } from '@/src/components/ui';
@@ -24,13 +24,14 @@ import { formatPhone, openUrl, telUrl } from '@/src/utils/phone';
 import { WhenPicker } from '@/src/work/WhenPicker';
 import { useNumbers, useTaskRow, WorkStep, type Dialable, type WorkTask } from '@/src/work/WorkStep';
 import { allowed, futureInstant, readback, understand, type Draft, type Guidance, type Outcome } from './replies';
+import type { VoiceConsent } from './AgentSession';
 import type { Voice } from './voice';
 
 type Person = { id: string; name: string; role: string; canCall: boolean; canEmail: boolean };
 type Answer = { taskId: string; version: number; answer: string; contacts: Person[]; step: 'call' | 'email' | 'schedule' | 'complete' | 'outcome' | 'clarify' | 'none'; outcome?: string; email?: { subject: string; body: string } };
 export type Exchange = { question: string; answer: string; spoken: string; details?: Answer };
 type Mode = 'brief' | 'ask' | 'start' | 'email';
-type Props = { id: string; fromSelection: boolean; voice: Voice; memory: React.RefObject<Map<string, Exchange[]>>; onSkip: () => void; onHold: (held: boolean) => void };
+type Props = { id: string; fromSelection: boolean; voice: Voice; agreed: VoiceConsent; greeted: React.RefObject<boolean>; memory: React.RefObject<Map<string, Exchange[]>>; onSkip: () => void; onHold: (held: boolean) => void };
 
 /** Kept with the change, so its history says it was suggested here and confirmed by the person. */
 const CONFIRMED = { source: 'ai', reason: 'Live Agent proposal reviewed and confirmed by the member' } as const;
@@ -55,10 +56,11 @@ export function AgentStep(props: Props) {
   return failed ? <ErrorState title={t('common.error')} body={t('common.errorBody')} retryLabel={t('common.retry')} onRetry={() => void failed.refetch()} /> : <ListSkeleton rows={3} />;
 }
 
-function Step({ id, task, zone, guide, fromSelection, voice, memory, onSkip, onHold }: Props & { task: WorkTask; zone: string; guide: Guidance | null }) {
+function Step({ id, task, zone, guide, fromSelection, voice, agreed, greeted, memory, onSkip, onHold }: Props & { task: WorkTask; zone: string; guide: Guidance | null }) {
   const { t } = useTranslation();
   const { c, lang, mirror, rtl } = useTheme();
   const insets = useSafeAreaInsets();
+  const typing = useKeyboardState((s) => s.isVisible);
   const toast = useToast();
   const qc = useQueryClient();
   const isCall = !!task.logAction;
@@ -309,6 +311,13 @@ function Step({ id, task, zone, guide, fromSelection, voice, memory, onSkip, onH
   useEffect(() => {
     voice.turn.current = { key: speakable ? `${id}:${task.version}:${entries.length}` : '', taskId: id, receive: answer, pause: () => setPaused(true) };
   });
+  // Talking is how the page opens. The first time, it asks before the microphone is used.
+  useEffect(() => {
+    if (greeted.current || agreed.yes === undefined || !guide?.voiceReady) return;
+    greeted.current = true;
+    if (agreed.yes) voice.start(last?.spoken ?? '');
+    else setConsent(true);
+  });
   useEffect(() => {
     scroller.current?.scrollToEnd({ animated: true });
   }, [entries.length, asked, voice.caption, draft]);
@@ -344,14 +353,14 @@ function Step({ id, task, zone, guide, fromSelection, voice, memory, onSkip, onH
   const tabs = <SegmentedControl value={tab} onChange={setTab} options={[{ value: 'conversation', label: t('guide.conversation') }, { value: 'taskTab', label: t('guide.taskTab') }]} />;
   if (tab === 'taskTab') {
     return (
-      <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, paddingBottom: insets.bottom + 10 }}>
         <View style={{ paddingHorizontal: spacing.lg, paddingVertical: 8 }}>{tabs}</View>
         <WorkStep entity="task" id={id} guided onSkip={onSkip} onHold={onHold} />
       </View>
     );
   }
   return (
-    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={insets.top + 60} style={{ flex: 1 }}>
+    <KeyboardAvoidingView behavior="padding" automaticOffset style={{ flex: 1 }}>
       {top}
       <View style={{ paddingHorizontal: spacing.lg, paddingVertical: 8 }}>{tabs}</View>
       <ScrollView ref={scroller} style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg, gap: 14 }} keyboardShouldPersistTaps="handled">
@@ -367,7 +376,7 @@ function Step({ id, task, zone, guide, fromSelection, voice, memory, onSkip, onH
         {draft ? <Review task={task} draft={draft} saving={saving} called={!!dialled || !!placed} onChange={setDraft} onDiscard={() => { hush(); discard(); }} onSave={save} /> : null}
       </ScrollView>
 
-      <View style={{ borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.card, paddingTop: 10, gap: 10 }}>
+      <View style={{ borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.card, paddingTop: 10, paddingBottom: typing ? 10 : Math.max(insets.bottom - 8, 10), gap: 10 }}>
         {!draft && !paused && !thinking && !saving ? (
           <HScroll contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: 8, gap: 8 }} style={{ flexGrow: 0 }} keyboardShouldPersistTaps="handled">
             {chips}
@@ -383,6 +392,7 @@ function Step({ id, task, zone, guide, fromSelection, voice, memory, onSkip, onH
                 variant="raised"
                 onPress={() => {
                   setConsent(false);
+                  agreed.agree();
                   voice.start(last?.spoken ?? '');
                 }}
               />
@@ -398,7 +408,7 @@ function Step({ id, task, zone, guide, fromSelection, voice, memory, onSkip, onH
             disabled={saving || paused || (!micOn && !guide?.voiceReady)}
             icon={voice.phase === 'speaking' ? <AudioLines size={18} color={c.primary} /> : micOn ? <Mic size={18} color={c.primary} /> : <MicOff size={18} color={c.primary} />}
             accessibilityLabel={`${voice.phase === 'speaking' ? t('guide.tapToStop') : t(micOn ? 'guide.turnOff' : 'guide.turnOn')}. ${state}`}
-            onPress={() => (voice.phase === 'speaking' ? voice.interrupt() : micOn ? voice.stop() : setConsent((x) => !x))}
+            onPress={() => (voice.phase === 'speaking' ? voice.interrupt() : micOn ? voice.stop() : agreed.yes ? voice.start(last?.spoken ?? '') : setConsent((x) => !x))}
           />
           <View style={{ flex: 1 }} />
           <IconButton label={t('guide.repeat')} icon={<RotateCcw size={18} color={c.text} />} disabled={!micOn || paused} onPress={repeat} />
