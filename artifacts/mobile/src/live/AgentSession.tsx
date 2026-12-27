@@ -33,6 +33,8 @@ export function AgentSession({ id, ...rest }: { id: string; fromSelection: boole
   const agreed = useVoiceConsent();
   // The voice turns itself on once; turned off by hand, it stays off from task to task.
   const greeted = useRef(false);
+  // Typing instead of talking, also kept from task to task.
+  const typing = useState(false);
   const memory = useRef(new Map<string, Exchange[]>());
-  return <AgentStep key={id} id={id} voice={voice} agreed={agreed} greeted={greeted} memory={memory} {...rest} />;
+  return <AgentStep key={id} id={id} voice={voice} agreed={agreed} greeted={greeted} typing={typing} memory={memory} {...rest} />;
 }

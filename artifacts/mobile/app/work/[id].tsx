@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { AudioLines, Check, CheckCircle2, Play, X } from 'lucide-react-native';
+import { AudioLines, Check, CheckCircle2, ListChecks, X } from 'lucide-react-native';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, View } from 'react-native';
@@ -106,7 +106,7 @@ function Run({ run }: { run: WorkRun }) {
         subtitle={run.filling ? t('m.work.loading') : long ? t(run.offset ? 'm.work.chunkNext' : 'm.work.chunkFirst', { from: run.offset + 1, to: run.offset + items.length, n: items.length, total: run.total ?? '?' }) : undefined}
         right={
           <>
-            {canGuide(run.entity) ? <IconButton label={t(run.guided ? 'm.work.standard' : 'm.work.agent')} icon={run.guided ? <Play size={20} color={c.primary} /> : <AudioLines size={22} color={c.primary} />} onPress={() => patch(run.id, (r) => ({ ...r, guided: !r.guided }))} /> : null}
+            {canGuide(run.entity) ? <IconButton label={t(run.guided ? 'm.work.standard' : 'm.work.agent')} icon={run.guided ? <ListChecks size={21} color={c.text} /> : <AudioLines size={22} color={c.primary} />} onPress={() => patch(run.id, (r) => ({ ...r, guided: !r.guided }))} /> : null}
             <IconButton label={t('m.work.exit')} icon={<X size={22} color={c.text} />} onPress={() => exit(run.id)} />
           </>
         }

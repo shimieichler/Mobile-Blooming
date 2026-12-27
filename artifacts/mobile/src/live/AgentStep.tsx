@@ -5,17 +5,17 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import { randomUUID } from 'expo-crypto';
-import { ArrowUp, AudioLines, Mic, MicOff, Pause, Phone, Play, RotateCcw, SkipForward } from 'lucide-react-native';
+import { ArrowUp, BellOff, CalendarPlus, CheckCircle2, ChevronDown, Hand, Mail, MoreHorizontal, Phone, Play, RotateCcw, ScrollText, SkipForward, Tag, type LucideIcon } from 'lucide-react-native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, Switch, View, type ScrollViewInstance } from 'react-native';
+import { Pressable, ScrollView, Switch, View, type ScrollViewInstance } from 'react-native';
 import { KeyboardAvoidingView, useKeyboardState } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { action, HttpError } from '@/src/api/live';
-import { Button, Card, ErrorState, HScroll, IconButton, Input, ListSkeleton, Pill, SegmentedControl, Sheet, T, useToast } from '@/src/components/ui';
+import { Button, Card, ErrorState, IconButton, Input, ListSkeleton, Pill, Sheet, SheetOption, T, useToast } from '@/src/components/ui';
 import { refreshAfterTask, useContact } from '@/src/features/hooks';
 import { dateTime, relative } from '@/src/i18n/format';
-import { FormModal } from '@/src/platform/FormModal';
+import { afterSheet, FormModal } from '@/src/platform/FormModal';
 import { useOfficeZone, usePage, useRows } from '@/src/platform/hooks';
 import { rowOf } from '@/src/platform/values';
 import { useTheme } from '@/src/theme/ThemeProvider';
@@ -23,6 +23,7 @@ import { radius, spacing } from '@/src/theme/tokens';
 import { formatPhone, openUrl, telUrl } from '@/src/utils/phone';
 import { WhenPicker } from '@/src/work/WhenPicker';
 import { useNumbers, useTaskRow, WorkStep, type Dialable, type WorkTask } from '@/src/work/WorkStep';
+import { BackToTalking, TalkPanel, type TalkState } from './TalkPanel';
 import { allowed, futureInstant, readback, understand, type Draft, type Guidance, type Outcome } from './replies';
 import type { VoiceConsent } from './AgentSession';
 import type { Voice } from './voice';
@@ -31,7 +32,7 @@ type Person = { id: string; name: string; role: string; canCall: boolean; canEma
 type Answer = { taskId: string; version: number; answer: string; contacts: Person[]; step: 'call' | 'email' | 'schedule' | 'complete' | 'outcome' | 'clarify' | 'none'; outcome?: string; email?: { subject: string; body: string } };
 export type Exchange = { question: string; answer: string; spoken: string; details?: Answer };
 type Mode = 'brief' | 'ask' | 'start' | 'email';
-type Props = { id: string; fromSelection: boolean; voice: Voice; agreed: VoiceConsent; greeted: React.RefObject<boolean>; memory: React.RefObject<Map<string, Exchange[]>>; onSkip: () => void; onHold: (held: boolean) => void };
+type Props = { id: string; fromSelection: boolean; voice: Voice; agreed: VoiceConsent; greeted: React.RefObject<boolean>; typing: [boolean, (on: boolean) => void]; memory: React.RefObject<Map<string, Exchange[]>>; onSkip: () => void; onHold: (held: boolean) => void };
 
 /** Kept with the change, so its history says it was suggested here and confirmed by the person. */
 const CONFIRMED = { source: 'ai', reason: 'Live Agent proposal reviewed and confirmed by the member' } as const;
@@ -56,11 +57,11 @@ export function AgentStep(props: Props) {
   return failed ? <ErrorState title={t('common.error')} body={t('common.errorBody')} retryLabel={t('common.retry')} onRetry={() => void failed.refetch()} /> : <ListSkeleton rows={3} />;
 }
 
-function Step({ id, task, zone, guide, fromSelection, voice, agreed, greeted, memory, onSkip, onHold }: Props & { task: WorkTask; zone: string; guide: Guidance | null }) {
+function Step({ id, task, zone, guide, fromSelection, voice, agreed, greeted, typing: [typing, setTyping], memory, onSkip, onHold }: Props & { task: WorkTask; zone: string; guide: Guidance | null }) {
   const { t } = useTranslation();
   const { c, lang, mirror, rtl } = useTheme();
   const insets = useSafeAreaInsets();
-  const typing = useKeyboardState((s) => s.isVisible);
+  const keyboard = useKeyboardState((s) => s.isVisible);
   const toast = useToast();
   const qc = useQueryClient();
   const isCall = !!task.logAction;
@@ -68,12 +69,12 @@ function Step({ id, task, zone, guide, fromSelection, voice, agreed, greeted, me
   const talks = !!guide?.conversationReady;
   const outcomes = guide && allowed(task, 'call') ? guide.outcomes : [];
 
-  const [tab, setTab] = useState<'conversation' | 'taskTab'>('conversation');
+  const [details, setDetails] = useState(false);
+  const [more, setMore] = useState(false);
   const [entries, setEntries] = useState<Exchange[]>(() => memory.current.get(id) ?? []);
   const [asked, setAsked] = useState<string | null>(null);
   const [typed, setTyped] = useState('');
   const [started, setStarted] = useState(entries.length > 1);
-  const [paused, setPaused] = useState(false);
   const [consent, setConsent] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
@@ -88,6 +89,9 @@ function Step({ id, task, zone, guide, fromSelection, voice, agreed, greeted, me
   const latest = last?.details;
   const people = entries.reduceRight<Person[]>((found, e) => (found.length ? found : (e.details?.contacts ?? NO_PEOPLE)), NO_PEOPLE);
   const micOn = voice.phase !== 'off';
+  // Without the voice there is only typing.
+  const canTalk = !!guide?.voiceReady;
+  const types = typing || !canTalk;
 
   /** Adds a turn and speaks its answer. */
   const post = useCallback(
@@ -180,7 +184,7 @@ function Step({ id, task, zone, guide, fromSelection, voice, agreed, greeted, me
     if (!allowed(task, kind) || (kind === 'call' && !more.result)) return post(t(shared ? 'guide.acceptFirst' : isCall ? 'guide.clarifyCall' : 'guide.clarifyTask'), question);
     const { result, followUp } = more;
     const at = result?.ends ? null : (more.at ?? null);
-    setTab('conversation');
+    setDetails(false);
     setStarted(true);
     setDraft({ kind, result, followUp, taskId: id, version: task.version, at, note: result?.label ?? '', ownPhone: false });
     const dated = kind === 'snooze' || followUp || (!!result && !result.ends && (result.nextRequired || !!result.nextDue));
@@ -202,18 +206,44 @@ function Step({ id, task, zone, guide, fromSelection, voice, agreed, greeted, me
     setDraft(null);
     post(t('guide.discarded'), question);
   };
+  /** What was cut off by Pause is said again on Continue; a pause while listening just listens again. */
+  const cut = useRef(false);
   const pause = () => {
+    cut.current = voice.phase === 'speaking' || thinking;
     serial.current++;
     setAsked(null);
     voice.stop();
-    setPaused(true);
+  };
+  const resume = () => {
+    if (!agreed.yes) return setConsent(true);
+    voice.start(cut.current || voice.reason !== 'off' ? (last?.spoken ?? '') : '');
+    cut.current = false;
+    // Paused before its first words came.
+    if (!last && talks) void ask('brief', '');
+  };
+  // The task's own page has no room to show that the microphone is on, so it is off there and comes back after.
+  const talked = useRef(false);
+  const openDetails = () => {
+    talked.current = micOn;
+    if (micOn) pause();
+    setDetails(true);
+  };
+  const closeDetails = () => {
+    setDetails(false);
+    if (talked.current) resume();
+    talked.current = false;
+  };
+  const type = () => {
+    if (micOn) pause();
+    setConsent(false);
+    setTyping(true);
   };
   const repeat = () => {
     if (last) voice.say(last.spoken);
   };
 
   const answer = (words: string) => {
-    if (paused || saving) return;
+    if (saving) return;
     hush();
     const data: Guidance = guide ?? { today: '', tomorrow: '', outcomes: [], taskId: id, version: task.version, voiceReady: false, line: null };
     const reply = understand(words, task, data, zone, draft);
@@ -306,14 +336,14 @@ function Step({ id, task, zone, guide, fromSelection, voice, agreed, greeted, me
   };
 
   const reason = task.dueAt ? relative(task.dueAt, lang) : t(fromSelection ? 'guide.selected' : 'guide.listOrder');
-  const speakable = !paused && !saving && !typed.trim() && !thinking;
+  const speakable = !saving && !typed.trim() && !thinking;
   // What was said is answered by the task on screen, as it stands now.
   useEffect(() => {
-    voice.turn.current = { key: speakable ? `${id}:${task.version}:${entries.length}` : '', taskId: id, receive: answer, pause: () => setPaused(true) };
+    voice.turn.current = { key: speakable ? `${id}:${task.version}:${entries.length}` : '', taskId: id, receive: answer, pause: () => undefined };
   });
   // Talking is how the page opens. The first time, it asks before the microphone is used.
   useEffect(() => {
-    if (greeted.current || agreed.yes === undefined || !guide?.voiceReady) return;
+    if (greeted.current || agreed.yes === undefined || !guide?.voiceReady || typing) return;
     greeted.current = true;
     if (agreed.yes) voice.start(last?.spoken ?? '');
     else setConsent(true);
@@ -322,47 +352,59 @@ function Step({ id, task, zone, guide, fromSelection, voice, agreed, greeted, me
     scroller.current?.scrollToEnd({ animated: true });
   }, [entries.length, asked, voice.caption, draft]);
 
-  const state = paused ? t('guide.paused') : thinking ? t('guide.thinkingShort') : t(`guide.${voice.phase}`);
+  const state: TalkState = voice.phase === 'off' ? (canTalk && agreed.yes === undefined ? 'connecting' : 'paused') : thinking && voice.phase !== 'hearing' && voice.phase !== 'connecting' ? 'thinking' : voice.phase;
   const step = latest?.step;
   const proposed = step === 'outcome' ? outcomes.find((o) => o.key === latest?.outcome) : undefined;
-  const chip = (key: string, label: string, onPress: () => void, best = false) => <Button key={key} title={label} size="sm" variant={best ? 'raised' : 'outline'} onPress={onPress} />;
-  const tap = (run: () => void) => () => {
-    hush();
-    run();
-  };
-  const chips = [
-    ...(shared ? (allowed(task, 'claim') ? [chip('claim', t('guide.claim'), claim, true)] : []) : !started ? [chip('begin', t('guide.begin'), tap(() => begin()), true)] : []),
-    ...(proposed ? [chip('proposed', proposed.label, tap(() => propose('call', '', { result: proposed, at: proposed.nextDue })), true)] : []),
-    ...(!shared && callable.length ? [chip('call', t('guide.callNow'), tap(() => setCalling(true)), step === 'call')] : []),
-    ...(talks ? [chip('email', t('guide.draftEmail'), tap(() => (email ? setEmail({ ...email }) : void ask('email', t('guide.draftEmail')))), step === 'email')] : []),
-    ...(allowed(task, 'complete') ? [chip('complete', t('guide.finishTask'), tap(() => propose('complete', '')), step === 'complete'), chip('follow', t('guide.follow'), tap(() => propose('complete', '', { followUp: true })), step === 'schedule')] : []),
-    ...(allowed(task, 'snooze') ? [chip('snooze', t('guide.snooze'), tap(() => propose('snooze', '')))] : []),
-    ...(started || dialled ? outcomes.filter((o) => o !== proposed).map((o) => chip(o.key, o.label, tap(() => propose('call', '', { result: o, at: o.nextDue })))) : []),
+  type Act = { key: string; label: string; Icon: LucideIcon; run: () => void; best?: boolean };
+  const acts: Act[] = [
+    ...(shared ? (allowed(task, 'claim') ? [{ key: 'claim', label: t('guide.claim'), Icon: Hand, run: claim, best: true }] : []) : []),
+    ...(proposed ? [{ key: 'proposed', label: proposed.label, Icon: Tag, run: () => propose('call', '', { result: proposed, at: proposed.nextDue }), best: true }] : []),
+    ...(!shared && callable.length ? [{ key: 'call', label: t('guide.callNow'), Icon: Phone, run: () => setCalling(true), best: step === 'call' || (isCall && !dialled && !placed) }] : []),
+    ...(talks ? [{ key: 'email', label: t('guide.draftEmail'), Icon: Mail, run: () => (email ? setEmail({ ...email }) : void ask('email', t('guide.draftEmail'))), best: step === 'email' }] : []),
+    ...(!shared && !started ? [{ key: 'begin', label: t('guide.begin'), Icon: Play, run: () => begin() }] : []),
+    ...(allowed(task, 'complete') ? [{ key: 'complete', label: t('guide.finishTask'), Icon: CheckCircle2, run: () => propose('complete', ''), best: step === 'complete' }, { key: 'follow', label: t('guide.follow'), Icon: CalendarPlus, run: () => propose('complete', '', { followUp: true }), best: step === 'schedule' }] : []),
+    ...(allowed(task, 'snooze') ? [{ key: 'snooze', label: t('guide.snooze'), Icon: BellOff, run: () => propose('snooze', '') }] : []),
+    ...(started || dialled ? outcomes.filter((o) => o !== proposed).map((o) => ({ key: o.key, label: o.label, Icon: Tag, run: () => propose('call', '', { result: o, at: o.nextDue }) })) : []),
   ];
+  // One thing to press; the rest waits under More.
+  const main = acts.find((a) => a.best) ?? acts.find((a) => a.key === 'begin') ?? acts[0];
+  const act = (a: Act) => {
+    hush();
+    a.run();
+  };
 
   const top = (
-    <View style={{ paddingHorizontal: spacing.lg, paddingTop: 10, gap: 6 }}>
-      <T variant="bodyStrong" numberOfLines={2}>
-        {task.title}
-      </T>
-      <T variant="small" color={task.overdue ? c.danger : c.textMuted} numberOfLines={1}>
-        {[task.parent?.title, reason, task.priority?.label].filter(Boolean).join(' · ')}
-      </T>
-    </View>
+    <Pressable onPress={details ? closeDetails : openDetails} accessibilityRole="button" accessibilityHint={t(details ? 'm.live.backToAgent' : 'm.live.details')} style={({ pressed }) => ({ ...rtl.row, alignItems: 'center', gap: 8, paddingHorizontal: spacing.lg, paddingVertical: 8, opacity: pressed ? 0.7 : 1 })}>
+      <View style={{ flex: 1, gap: 4 }}>
+        <T variant="bodyStrong" numberOfLines={2}>
+          {task.title}
+        </T>
+        <T variant="small" color={task.overdue ? c.danger : c.textMuted} numberOfLines={1}>
+          {[task.parent?.title, reason, task.priority?.label].filter(Boolean).join(' · ')}
+        </T>
+      </View>
+      <ChevronDown size={20} color={c.textMuted} style={details ? { transform: [{ rotate: '180deg' }] } : undefined} />
+    </Pressable>
   );
-  const tabs = <SegmentedControl value={tab} onChange={setTab} options={[{ value: 'conversation', label: t('guide.conversation') }, { value: 'taskTab', label: t('guide.taskTab') }]} />;
-  if (tab === 'taskTab') {
+  if (details) {
     return (
       <View style={{ flex: 1, paddingBottom: insets.bottom + 10 }}>
-        <View style={{ paddingHorizontal: spacing.lg, paddingVertical: 8 }}>{tabs}</View>
+        {top}
         <WorkStep entity="task" id={id} guided onSkip={onSkip} onHold={onHold} />
+        <View style={{ paddingHorizontal: spacing.lg, paddingTop: 10 }}>
+          <Button title={t('m.live.backToAgent')} variant="raised" fullWidth onPress={closeDetails} />
+        </View>
       </View>
     );
   }
+  const send = () => {
+    const words = typed.trim();
+    setTyped('');
+    if (words) answer(words);
+  };
   return (
     <KeyboardAvoidingView behavior="padding" automaticOffset style={{ flex: 1 }}>
       {top}
-      <View style={{ paddingHorizontal: spacing.lg, paddingVertical: 8 }}>{tabs}</View>
       <ScrollView ref={scroller} style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg, gap: 14 }} keyboardShouldPersistTaps="handled">
         {entries.map((e, i) => (
           <View key={i} style={{ gap: 14 }}>
@@ -376,83 +418,75 @@ function Step({ id, task, zone, guide, fromSelection, voice, agreed, greeted, me
         {draft ? <Review task={task} draft={draft} saving={saving} called={!!dialled || !!placed} onChange={setDraft} onDiscard={() => { hush(); discard(); }} onSave={save} /> : null}
       </ScrollView>
 
-      <View style={{ borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.card, paddingTop: 10, paddingBottom: typing ? 10 : Math.max(insets.bottom - 8, 10), gap: 10 }}>
-        {!draft && !paused && !thinking && !saving ? (
-          <HScroll contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: 8, gap: 8 }} style={{ flexGrow: 0 }} keyboardShouldPersistTaps="handled">
-            {chips}
-          </HScroll>
-        ) : null}
-        {consent && !micOn && !paused ? (
-          <View style={{ marginHorizontal: spacing.lg, padding: 14, gap: 10, borderRadius: radius.card, backgroundColor: c.primarySoft }}>
-            <T variant="small">{t('guide.disclosure')}</T>
-            <View style={{ ...rtl.row, flexWrap: 'wrap', gap: 8 }}>
-              <Button
-                title={t('guide.turnOn')}
-                size="sm"
-                variant="raised"
-                onPress={() => {
-                  setConsent(false);
-                  agreed.agree();
-                  voice.start(last?.spoken ?? '');
-                }}
-              />
-              <Button title={t('guide.textOnly')} size="sm" variant="ghost" onPress={() => setConsent(false)} />
-            </View>
+      <View style={{ borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.card, paddingTop: 10, paddingBottom: keyboard ? 10 : Math.max(insets.bottom - 8, 10), gap: 10 }}>
+        {!draft && !saving && !consent ? (
+          <View style={{ ...rtl.row, gap: 8, paddingHorizontal: spacing.lg }}>
+            {main ? <Button title={main.label} size="md" variant="raised" disabled={thinking} icon={<main.Icon size={18} color={c.primary} />} onPress={() => act(main)} style={{ flex: 1 }} /> : null}
+            <Button title={t('m.live.more')} size="md" variant="outline" icon={<MoreHorizontal size={18} color={c.text} />} onPress={() => setMore(true)} style={main ? undefined : { flex: 1 }} />
           </View>
         ) : null}
-        <View style={{ ...rtl.row, alignItems: 'center', paddingHorizontal: spacing.lg, gap: 6 }}>
-          <Button
-            title={state}
-            size="md"
-            variant={micOn ? 'raised' : 'raisedLight'}
-            disabled={saving || paused || (!micOn && !guide?.voiceReady)}
-            icon={voice.phase === 'speaking' ? <AudioLines size={18} color={c.primary} /> : micOn ? <Mic size={18} color={c.primary} /> : <MicOff size={18} color={c.primary} />}
-            accessibilityLabel={`${voice.phase === 'speaking' ? t('guide.tapToStop') : t(micOn ? 'guide.turnOff' : 'guide.turnOn')}. ${state}`}
-            onPress={() => (voice.phase === 'speaking' ? voice.interrupt() : micOn ? voice.stop() : agreed.yes ? voice.start(last?.spoken ?? '') : setConsent((x) => !x))}
-          />
-          <View style={{ flex: 1 }} />
-          <IconButton label={t('guide.repeat')} icon={<RotateCcw size={18} color={c.text} />} disabled={!micOn || paused} onPress={repeat} />
-          <IconButton label={t(paused ? 'guide.resume' : 'guide.pause')} icon={paused ? <Play size={20} color={c.primary} /> : <Pause size={20} color={c.text} />} onPress={() => (paused ? setPaused(false) : pause())} />
-          <IconButton label={t('m.work.skip')} icon={<SkipForward size={20} color={c.text} style={mirror} />} disabled={saving} onPress={onSkip} />
-        </View>
-        {voice.phase === 'speaking' || paused || !guide?.voiceReady || (!micOn && voice.reason !== 'off') ? (
-          <T variant="small" muted style={{ paddingHorizontal: spacing.lg }}>
-            {t(voice.phase === 'speaking' ? 'guide.tapToStop' : paused ? 'guide.pausedPrompt' : !guide?.voiceReady ? 'guide.disabled' : `guide.${voice.reason}`)}
-          </T>
-        ) : null}
-        <View style={{ ...rtl.row, alignItems: 'center', gap: 6, paddingHorizontal: spacing.lg }}>
-          <Input
-            value={typed}
-            onChangeText={(s) => {
-              if (!typed && s) voice.interrupt();
-              setTyped(s);
-            }}
-            editable={!paused && !saving}
-            maxLength={500}
-            placeholder={t('guide.reply')}
-            accessibilityLabel={t('guide.reply')}
-            containerStyle={{ flex: 1 }}
-            returnKeyType="send"
-            onSubmitEditing={() => {
-              const words = typed.trim();
-              setTyped('');
-              if (words) answer(words);
-            }}
-          />
-          <IconButton
-            label={t('guide.send')}
-            icon={<ArrowUp size={20} color={c.onPrimary} />}
-            variant="primary"
-            disabled={!typed.trim() || paused || saving}
-            onPress={() => {
-              const words = typed.trim();
-              setTyped('');
-              if (words) answer(words);
-            }}
-          />
-        </View>
+        {consent && !micOn ? (
+          <View style={{ marginHorizontal: spacing.lg, padding: 14, gap: 10, borderRadius: radius.card, backgroundColor: c.primarySoft }}>
+            <T variant="small">{t('guide.disclosure')}</T>
+            <Button
+              title={t('m.live.start')}
+              variant="raised"
+              fullWidth
+              onPress={() => {
+                setConsent(false);
+                agreed.agree();
+                voice.start(last?.spoken ?? '');
+              }}
+            />
+            <Button title={t('m.live.typeInstead')} variant="ghost" size="sm" onPress={type} />
+          </View>
+        ) : types ? (
+          <>
+            <T variant="small" muted style={{ textAlign: 'center', paddingHorizontal: spacing.lg }}>
+              {t(canTalk ? 'm.live.typing' : 'guide.disabled')}
+            </T>
+            <View style={{ ...rtl.row, alignItems: 'center', gap: 6, paddingHorizontal: spacing.lg }}>
+              <Input value={typed} onChangeText={setTyped} editable={!saving} maxLength={500} placeholder={t('guide.reply')} accessibilityLabel={t('guide.reply')} containerStyle={{ flex: 1 }} returnKeyType="send" autoFocus={typing} onSubmitEditing={send} />
+              <IconButton label={t('guide.send')} icon={<ArrowUp size={20} color={c.primary} />} variant="soft" disabled={!typed.trim() || saving} onPress={send} />
+            </View>
+            <View style={{ ...rtl.row, alignItems: 'center', gap: 6, paddingHorizontal: spacing.lg }}>
+              {canTalk ? (
+                <BackToTalking
+                  disabled={saving}
+                  onPress={() => {
+                    setTyping(false);
+                    setTyped('');
+                    resume();
+                  }}
+                />
+              ) : (
+                <View style={{ flex: 1 }} />
+              )}
+              <IconButton label={t('m.live.next')} icon={<SkipForward size={20} color={c.text} style={mirror} />} disabled={saving} onPress={onSkip} />
+            </View>
+          </>
+        ) : (
+          <TalkPanel state={state} why={voice.reason} busy={saving} onStop={hush} onPause={pause} onContinue={resume} onType={type} onNext={onSkip} />
+        )}
       </View>
 
+      <Sheet visible={more} onClose={() => setMore(false)} title={t('m.live.more')}>
+        {[
+          ...(main ? acts.filter((a) => a !== main) : acts).map((a) => ({ ...a, run: () => act(a), off: thinking })),
+          ...(last && micOn ? [{ key: 'repeat', label: t('guide.repeat'), Icon: RotateCcw, run: repeat, off: thinking }] : []),
+          { key: 'details', label: t('m.live.details'), Icon: ScrollText, run: openDetails, off: false },
+        ].filter((a) => !a.off).map(({ key, label, Icon, run }) => (
+          <SheetOption
+            key={key}
+            label={label}
+            icon={<Icon size={20} color={c.textMuted} />}
+            onPress={() => {
+              setMore(false);
+              afterSheet(run);
+            }}
+          />
+        ))}
+      </Sheet>
       <Sheet visible={calling} onClose={() => setCalling(false)} title={t('guide.callNow')}>
         <View style={{ gap: 12, paddingBottom: 8 }}>
           {callable.length > 1 ? (
