@@ -1,0 +1,16 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "nGQx1FszYwz29BMycfsPJ"
+uri = "file://attached_assets/generated_images/live-agent-new-design.png"
+type = "image"
+title = "Live Agent: new page"
+description = "Five phones showing the new Live Agent page: Listening, Talking, Paused, Typing, and the check before saving."
+logical_id = "a90ed9d6-9324-4d62-a353-d42e7d5b2e85"
+content_hash = "sha256:b41700eb9f693674b0963d679251f31d13dc9fda3de8654e0cc5ab2833e61c4e"
+size = 140375
+mtime_ms = 1798330968164
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:1bff8266-327f-497d-a23d-8ebd0779ab21/a90ed9d6-9324-4d62-a353-d42e7d5b2e85/3342a165-4680-4e14-99aa-bcc5d49ef962"
+storage_version_token = "1798330973328523"
+content_type = "image/png"
