@@ -5,7 +5,7 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import { randomUUID } from 'expo-crypto';
-import { ArrowUp, BellOff, CalendarPlus, CheckCircle2, ChevronDown, Hand, Mail, MoreHorizontal, Phone, Play, RotateCcw, ScrollText, SkipForward, Tag, type LucideIcon } from 'lucide-react-native';
+import { ArrowRight, ArrowUp, BellOff, CalendarPlus, CheckCircle2, ChevronDown, ChevronUp, Hand, Mail, Phone, RotateCcw, ScrollText, SkipForward, Tag, type LucideIcon } from 'lucide-react-native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Switch, View, type ScrollViewInstance } from 'react-native';
@@ -361,7 +361,7 @@ function Step({ id, task, zone, guide, fromSelection, voice, agreed, greeted, ty
     ...(proposed ? [{ key: 'proposed', label: proposed.label, Icon: Tag, run: () => propose('call', '', { result: proposed, at: proposed.nextDue }), best: true }] : []),
     ...(!shared && callable.length ? [{ key: 'call', label: t('guide.callNow'), Icon: Phone, run: () => setCalling(true), best: step === 'call' || (isCall && !dialled && !placed) }] : []),
     ...(talks ? [{ key: 'email', label: t('guide.draftEmail'), Icon: Mail, run: () => (email ? setEmail({ ...email }) : void ask('email', t('guide.draftEmail'))), best: step === 'email' }] : []),
-    ...(!shared && !started ? [{ key: 'begin', label: t('guide.begin'), Icon: Play, run: () => begin() }] : []),
+    ...(!shared && !started ? [{ key: 'begin', label: t('m.live.begin'), Icon: ArrowRight, run: () => begin() }] : []),
     ...(allowed(task, 'complete') ? [{ key: 'complete', label: t('guide.finishTask'), Icon: CheckCircle2, run: () => propose('complete', ''), best: step === 'complete' }, { key: 'follow', label: t('guide.follow'), Icon: CalendarPlus, run: () => propose('complete', '', { followUp: true }), best: step === 'schedule' }] : []),
     ...(allowed(task, 'snooze') ? [{ key: 'snooze', label: t('guide.snooze'), Icon: BellOff, run: () => propose('snooze', '') }] : []),
     ...(started || dialled ? outcomes.filter((o) => o !== proposed).map((o) => ({ key: o.key, label: o.label, Icon: Tag, run: () => propose('call', '', { result: o, at: o.nextDue }) })) : []),
@@ -421,8 +421,8 @@ function Step({ id, task, zone, guide, fromSelection, voice, agreed, greeted, ty
       <View style={{ borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.card, paddingTop: 10, paddingBottom: keyboard ? 10 : Math.max(insets.bottom - 8, 10), gap: 10 }}>
         {!draft && !saving && !consent ? (
           <View style={{ ...rtl.row, gap: 8, paddingHorizontal: spacing.lg }}>
-            {main ? <Button title={main.label} size="md" variant="raised" disabled={thinking} icon={<main.Icon size={18} color={c.primary} />} onPress={() => act(main)} style={{ flex: 1 }} /> : null}
-            <Button title={t('m.live.more')} size="md" variant="outline" icon={<MoreHorizontal size={18} color={c.text} />} onPress={() => setMore(true)} style={main ? undefined : { flex: 1 }} />
+            {main ? <Button title={main.label} size="md" variant="raised" disabled={thinking} icon={<main.Icon size={18} color={c.primary} style={main.key === 'begin' ? mirror : undefined} />} onPress={() => act(main)} style={{ flex: 1 }} /> : null}
+            <Button title={t('m.live.more')} size="md" variant="outline" icon={<ChevronUp size={18} color={c.text} />} onPress={() => setMore(true)} style={main ? undefined : { flex: 1 }} />
           </View>
         ) : null}
         {consent && !micOn ? (
@@ -466,7 +466,7 @@ function Step({ id, task, zone, guide, fromSelection, voice, agreed, greeted, ty
             </View>
           </>
         ) : (
-          <TalkPanel state={state} why={voice.reason} busy={saving} onStop={hush} onPause={pause} onContinue={resume} onType={type} onNext={onSkip} />
+          <TalkPanel state={state} why={voice.reason} busy={saving} onStop={() => { hush(); voice.mute(false); }} onMute={voice.mute} onPause={pause} onContinue={resume} onType={type} onNext={onSkip} />
         )}
       </View>
 

@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { action } from '@/src/api/live';
 
-export type Phase = 'off' | 'connecting' | 'listening' | 'speaking' | 'hearing';
+export type Phase = 'off' | 'connecting' | 'listening' | 'speaking' | 'hearing' | 'muted';
 export type StopReason = 'off' | 'unavailable' | 'denied' | 'idle' | 'limit' | 'hidden';
 /** The task on screen. `key` is empty while nothing may be answered; `receive` gets what was said. */
 export type Turn = { key: string; taskId: string; receive: (words: string) => void; pause: () => void };
@@ -73,6 +73,7 @@ class Session {
   private disposed = false;
   private wantMic = false;
   private micOn = false;
+  private muted = false;
   private micWork: Promise<void> = Promise.resolve();
   /** The turn that was on screen when the person began to talk. */
   private heard: string | null = null;
@@ -176,8 +177,16 @@ class Session {
   }
   private listen() {
     if (this.disposed || !this.connected) return;
-    this.on.phase('listening');
-    void this.setMic(true);
+    this.on.phase(this.muted ? 'muted' : 'listening');
+    void this.setMic(!this.muted);
+  }
+  /** The microphone off, with the line kept open: it can still speak, and hears again at once. */
+  mute(on: boolean) {
+    this.muted = on;
+    this.heard = null;
+    this.on.caption('');
+    this.touch();
+    if (!this.output && !this.player) this.listen();
   }
 
   touch() {
@@ -300,6 +309,7 @@ export function useVoice(offer?: (stream: 'listen' | 'speak') => Promise<string>
     link.current?.touch();
     link.current?.interrupt();
   }, []);
+  const mute = useCallback((on: boolean) => link.current?.mute(on), []);
   const say = useCallback((text: string) => link.current?.say(text), []);
   const start = useCallback(
     (first: string) => {
@@ -342,6 +352,6 @@ export function useVoice(offer?: (stream: 'listen' | 'speak') => Promise<string>
       link.current = null;
     };
   }, []);
-  return { turn, phase, caption, reason, start, stop, interrupt, say };
+  return { turn, phase, caption, reason, start, stop, interrupt, mute, say };
 }
 export type Voice = ReturnType<typeof useVoice>;
