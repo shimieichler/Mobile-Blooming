@@ -7,7 +7,7 @@ import { Button, HScroll, IconButton, Pill } from '@/src/components/ui';
 import type { RowsAnswer, RowsRequest } from '@/src/platform/api';
 import { useCanWork, usePage } from '@/src/platform/hooks';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { colors, radius, raisedPill, raisedPillDark, spacing } from '@/src/theme/tokens';
+import { radius, spacing } from '@/src/theme/tokens';
 import { canGuide, useWork, type WorkRun } from './run';
 
 type Props = { request: RowsRequest; answer: RowsAnswer; name: string; items?: string; known: string[]; selected?: string[]; onClear?: () => void };
@@ -82,7 +82,7 @@ export function RoundButton({ label, color, onPress, children }: { label: string
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => ({ width: ROUND, height: ROUND, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: color ?? (c.isDark ? c.primarySoftBorder : colors.plum200), boxShadow: c.isDark ? raisedPillDark : raisedPill, transform: [{ scale: pressed ? 0.95 : 1 }] })}
+      style={({ pressed }) => ({ width: ROUND, height: ROUND, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', ...(color ? c.depth.pill : c.depth.main), transform: pressed ? [{ translateY: 2 }, { scale: 0.96 }] : [] })}
     >
       {children}
     </Pressable>
@@ -111,7 +111,7 @@ export function WorkPageButtons({ label, bottomInset }: { label: string; bottomI
         </RoundButton>
       ) : null}
       <RoundButton label={label} onPress={() => router.navigate('/work')}>
-        <Play size={24} color={ink} />
+        <Play size={24} color="#FFFFFF" />
       </RoundButton>
     </View>
   );
@@ -138,7 +138,7 @@ export function WorkButtons({ bottomInset, ...props }: Props & { bottomInset: nu
         </RoundButton>
       ) : null}
       <RoundButton label={label} onPress={() => go(false)}>
-        <Play size={24} color={ink} />
+        <Play size={24} color="#FFFFFF" />
       </RoundButton>
     </View>
   );

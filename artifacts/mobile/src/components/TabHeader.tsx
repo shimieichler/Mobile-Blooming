@@ -23,7 +23,7 @@ export function TabHeader({ title, subtitle, right }: { title?: string; subtitle
     <View style={{ paddingTop: insets.top + 8, paddingHorizontal: spacing.md, paddingBottom: 10, backgroundColor: c.bg }}>
       <View style={{ ...rtl.row, alignItems: 'center', gap: 4 }}>
         <View style={{ ...rtl.row, width: SIDE }}>
-          <IconButton label={t('m.header.alerts')} icon={<Bell size={24} color={c.text} />} onPress={() => router.push('/alerts')} />
+          <IconButton size={38} variant="soft" label={t('m.header.alerts')} icon={<Bell size={20} color={c.text} />} onPress={() => router.push('/alerts')} />
           {right}
         </View>
         <View style={{ flex: 1 }}>
@@ -37,8 +37,8 @@ export function TabHeader({ title, subtitle, right }: { title?: string; subtitle
           </T>
         </View>
         <View style={{ ...rtl.row, width: SIDE, justifyContent: 'flex-end' }}>
-          <IconButton label={t('m.header.settings')} icon={<Settings size={24} color={c.text} />} onPress={() => router.push('/settings')} />
-          <IconButton label={t('m.menu.title')} icon={<Menu size={24} color={c.text} />} onPress={() => setMenuOpen(true)} />
+          <IconButton size={38} variant="soft" label={t('m.header.settings')} icon={<Settings size={20} color={c.text} />} onPress={() => router.push('/settings')} />
+          <IconButton size={38} variant="soft" label={t('m.menu.title')} icon={<Menu size={20} color={c.text} />} onPress={() => setMenuOpen(true)} />
         </View>
       </View>
       <ModuleDrawer visible={menuOpen} onClose={() => setMenuOpen(false)} />

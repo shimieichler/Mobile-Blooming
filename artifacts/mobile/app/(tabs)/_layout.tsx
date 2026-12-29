@@ -43,7 +43,7 @@ function PillTabLayout({ tabs }: { tabs: TabDef[] }) {
   const insets = useSafeAreaInsets();
   const bottom = Math.max(insets.bottom, PILL_MARGIN);
   const canBlur = Platform.OS === 'ios' || Platform.OS === 'android';
-  const glassBg = c.isDark ? 'rgba(26,22,28,0.78)' : 'rgba(255,255,255,0.72)';
+  const glassBg = c.isDark ? 'rgba(52,28,48,0.8)' : 'rgba(253,253,253,0.76)';
 
   return (
     <Tabs
@@ -72,7 +72,7 @@ function PillTabLayout({ tabs }: { tabs: TabDef[] }) {
           ...shadow.floating,
         },
         tabBarBackground: () => (
-          <View style={[StyleSheet.absoluteFill, { borderRadius: PILL_HEIGHT / 2, overflow: 'hidden', borderWidth: 1, borderColor: c.isDark ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.9)' }]}>
+          <View style={[StyleSheet.absoluteFill, { borderRadius: PILL_HEIGHT / 2, overflow: 'hidden', borderWidth: 1, borderColor: c.isDark ? 'rgba(255,255,255,0.17)' : 'rgba(255,255,255,0.9)' }]}>
             {canBlur ? <BlurView intensity={c.isDark ? 60 : 80} tint={c.isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} /> : null}
             <View style={[StyleSheet.absoluteFill, { backgroundColor: glassBg, ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(18px) saturate(160%)', WebkitBackdropFilter: 'blur(18px) saturate(160%)' } as object) : {}) }]} />
           </View>
@@ -95,8 +95,8 @@ function PillTabLayout({ tabs }: { tabs: TabDef[] }) {
             options={{
               title: tab.label,
               tabBarIcon: ({ color, focused }) => (
-                <View style={{ width: 44, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: focused ? c.primarySoft : 'transparent' }}>
-                  <LucideIcon size={21} color={String(color)} />
+                <View style={{ width: 44, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', ...(focused ? c.depth.main : {}) }}>
+                  <LucideIcon size={21} color={focused ? '#FFFFFF' : String(color)} />
                 </View>
               ),
             }}

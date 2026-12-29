@@ -72,7 +72,7 @@ export default function NewTaskScreen() {
   };
 
   const Picker = ({ label, value, onPress }: { label: string; value?: string | null; onPress: () => void }) => (
-    <Pressable onPress={onPress} style={{ ...rtl.row, alignItems: 'center', minHeight: 48, paddingHorizontal: 14, borderRadius: radius.card, backgroundColor: c.card, borderWidth: 1, borderColor: c.border }}>
+    <Pressable onPress={onPress} style={{ ...rtl.row, alignItems: 'center', minHeight: 48, paddingHorizontal: 14, borderRadius: radius.card, ...c.depth.pill }}>
       <View style={{ flex: 1 }}>
         <T variant="caption" muted>
           {label}

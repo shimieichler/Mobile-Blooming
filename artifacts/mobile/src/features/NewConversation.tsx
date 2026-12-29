@@ -14,7 +14,7 @@ import { keys, useContactPages } from '@/src/features/hooks';
 import { useDebounced } from '@/src/features/useDebounced';
 import { afterSheet } from '@/src/platform/FormModal';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { radius, shadow, spacing } from '@/src/theme/tokens';
+import { radius, spacing } from '@/src/theme/tokens';
 import { errorKey } from '@/src/utils/errorKey';
 import { formatPhone, mailtoUrl, openUrl, smsUrl } from '@/src/utils/phone';
 import { GAP, ROUND, RoundButton } from '@/src/work/WorkBar';
@@ -162,7 +162,7 @@ export function NewConversation({ bottomInset }: { bottomInset: number }) {
             };
             return (
               <Animated.View key={w} style={{ ...rtl.row, alignItems: 'center', gap: 10, opacity: anim.interpolate({ ...range, outputRange: [0, 1] }), transform: [{ translateY: anim.interpolate({ ...range, outputRange: [28, 0] }) }, { scale: anim.interpolate({ ...range, outputRange: [0.8, 1] }) }] }}>
-                <Pressable onPress={go} accessible={false} style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.card, backgroundColor: c.card, ...shadow.raised }}>
+                <Pressable onPress={go} accessible={false} style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.card, ...c.depth.pill }}>
                   <T variant="bodyStrong">{label}</T>
                   {w === 'call' ? null : (
                     <T variant="caption" muted>

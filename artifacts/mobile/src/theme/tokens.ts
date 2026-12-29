@@ -10,8 +10,8 @@ export const colors = {
   text: '#222222',
   textMuted: '#6B6B6B',
   border: '#D7D7D7',
-  bg: '#F7F7F8',
-  card: '#FFFFFF',
+  bg: '#F5F5F7',
+  card: '#FDFDFD',
   success: '#1B7F4D',
   warning: '#B7791F',
   danger: '#B23A48',
@@ -22,10 +22,10 @@ export const colors = {
 
 export const dark = {
   text: '#F3EEF2',
-  textMuted: '#A39AA3',
-  border: '#2D272F',
-  bg: '#0F0C11',
-  card: '#1A161C',
+  textMuted: '#A399A3',
+  border: '#3A2F39',
+  bg: '#150F14',
+  card: '#1E151C',
 };
 
 export const radius = { pill: 999, card: 20, sheet: 28, input: 999, chip: 999, image: 14 };
@@ -54,6 +54,32 @@ export const shadow = {
   },
 } as const;
 
+/** The web's depth (index.css): sections stand off the page, fields are pressed in, pills and rows are raised. */
+export type Surface = { backgroundColor: string; backgroundImage?: string; boxShadow: string; borderWidth: number; borderColor: string };
+export type Depth = { card: Surface; row: Surface; pill: Surface; main: Surface; danger: Surface; field: Surface; well: Surface; bar: Surface; pillText: string };
+export const lightDepth: Depth = {
+  card: { backgroundColor: '#FDFDFD', backgroundImage: 'linear-gradient(160deg, #ffffff, #f9f9fa)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.9)', boxShadow: 'inset 0px -2px 4px -2px rgba(44,40,54,0.12), 0px 0px 1px rgba(44,40,54,0.3), 0px 2px 4px rgba(26,23,33,0.07), 0px 14px 24px -14px rgba(26,23,33,0.32)' },
+  row: { backgroundColor: '#FBFBFC', backgroundImage: 'linear-gradient(180deg, #ffffff, #f6f6f8)', borderWidth: 0, borderColor: 'transparent', boxShadow: 'inset 0px 1px 0px #ffffff, inset 0px -2px 4px -2px rgba(44,40,54,0.22), 0px 0px 1px rgba(44,40,54,0.3), 0px 1px 2px rgba(26,23,33,0.16), 0px 4px 6px -2px rgba(26,23,33,0.26)' },
+  pill: { backgroundColor: '#F2F2F4', backgroundImage: 'linear-gradient(180deg, #ffffff, #f1f1f4 55%, #e4e4e8)', borderWidth: 1, borderColor: '#B0A7AF', boxShadow: 'inset 0px 1px 0px #ffffff, inset 0px -3px 5px -2px rgba(44,40,54,0.28), 0px 2px 3px rgba(26,23,33,0.18), 0px 7px 11px -5px rgba(26,23,33,0.42)' },
+  main: { backgroundColor: '#5A2654', backgroundImage: 'linear-gradient(180deg, #9b5093, #5a2654)', borderWidth: 1, borderColor: '#4A1F46', boxShadow: 'inset 0px 1px 0px rgba(255,255,255,0.4), inset 0px -3px 5px -2px rgba(0,0,0,0.4), 0px 2px 3px rgba(26,23,33,0.25), 0px 8px 13px -6px rgba(26,23,33,0.55)' },
+  danger: { backgroundColor: '#FBECEE', backgroundImage: 'linear-gradient(180deg, #ffffff, #fdeef0 55%, #f9dade)', borderWidth: 1, borderColor: '#D0606D', boxShadow: 'inset 0px 1px 0px #ffffff, inset 0px -3px 5px -2px rgba(44,40,54,0.2), 0px 2px 3px rgba(26,23,33,0.18), 0px 7px 11px -5px rgba(26,23,33,0.4)' },
+  field: { backgroundColor: 'rgba(255,255,255,0.6)', borderWidth: 1, borderColor: 'rgba(44,40,54,0.42)', boxShadow: 'inset 0px 2px 4px rgba(26,23,33,0.26), 0px 1px 0px #ffffff' },
+  well: { backgroundColor: 'rgba(44,40,54,0.07)', borderWidth: 0, borderColor: 'transparent', boxShadow: 'inset 0px 2px 4px rgba(26,23,33,0.26), 0px 1px 0px #ffffff' },
+  bar: { backgroundColor: 'rgba(253,253,253,0.94)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.9)', boxShadow: '0px 2px 6px rgba(26,23,33,0.16), 0px 14px 28px -12px rgba(26,23,33,0.45)' },
+  pillText: '#5A2254',
+};
+export const darkDepth: Depth = {
+  card: { backgroundColor: '#1E151C', backgroundImage: 'linear-gradient(160deg, #33292f, #241a22)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.13)', boxShadow: 'inset 0px -2px 4px -2px rgba(0,0,0,0.4), 0px 2px 4px rgba(0,0,0,0.3), 0px 16px 28px -14px rgba(0,0,0,0.8)' },
+  row: { backgroundColor: '#352B34', backgroundImage: 'linear-gradient(180deg, #402b3d, #32202f)', borderWidth: 0, borderColor: 'transparent', boxShadow: 'inset 0px 1px 0px rgba(255,255,255,0.17), inset 0px -2px 4px -2px rgba(0,0,0,0.5), 0px 1px 2px rgba(0,0,0,0.5), 0px 3px 6px -2px rgba(0,0,0,0.8)' },
+  pill: { backgroundColor: '#4A2A46', backgroundImage: 'linear-gradient(180deg, #6b3f66, #45253f)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', boxShadow: 'inset 0px 1px 0px rgba(255,255,255,0.28), inset 0px -3px 5px -2px rgba(0,0,0,0.45), 0px 2px 4px rgba(0,0,0,0.35), 0px 9px 14px -6px rgba(0,0,0,0.7)' },
+  main: { backgroundColor: '#7A3F73', backgroundImage: 'linear-gradient(180deg, #ad68a5, #6b3264)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)', boxShadow: 'inset 0px 1px 0px rgba(255,255,255,0.4), inset 0px -3px 5px -2px rgba(0,0,0,0.4), 0px 2px 4px rgba(0,0,0,0.4), 0px 9px 14px -6px rgba(0,0,0,0.8)' },
+  danger: { backgroundColor: '#3C1F24', backgroundImage: 'linear-gradient(180deg, #57303a, #351a20)', borderWidth: 1, borderColor: '#D96B78', boxShadow: 'inset 0px 1px 0px rgba(255,255,255,0.2), inset 0px -3px 5px -2px rgba(0,0,0,0.45), 0px 2px 4px rgba(0,0,0,0.4)' },
+  field: { backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderColor: 'rgba(235,217,232,0.4)', boxShadow: 'inset 0px 2px 5px rgba(0,0,0,0.6), 0px 1px 0px rgba(255,255,255,0.14)' },
+  well: { backgroundColor: 'rgba(0,0,0,0.28)', borderWidth: 0, borderColor: 'transparent', boxShadow: 'inset 0px 2px 5px rgba(0,0,0,0.6), 0px 1px 0px rgba(255,255,255,0.12)' },
+  bar: { backgroundColor: 'rgba(44,24,41,0.95)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.17)', boxShadow: '0px 2px 6px rgba(0,0,0,0.4), 0px 14px 28px -12px rgba(0,0,0,0.8)' },
+  pillText: '#F3E4F1',
+};
+
 /** A softly raised pill: light along the top edge, shade along the bottom, and a shadow under it. */
 export const raisedPill = 'inset 0px 2px 2px rgba(255,255,255,0.55), inset 0px -3px 5px rgba(74,31,70,0.22), 0px 4px 8px rgba(66,23,51,0.28)';
 export const raisedPillDark = 'inset 0px 1px 1px rgba(255,255,255,0.18), inset 0px -3px 5px rgba(0,0,0,0.3), 0px 4px 8px rgba(0,0,0,0.4)';
@@ -67,6 +93,7 @@ export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28 };
 
 export type Palette = {
   isDark: boolean;
+  depth: Depth;
   /** Text, icons and marks. */
   primary: string;
   /** Filled buttons and chosen pills; `onPrimary` goes on it. */
@@ -95,12 +122,13 @@ export type Palette = {
 
 export const lightPalette: Palette = {
   isDark: false,
+  depth: lightDepth,
   primary: colors.plum700,
   primaryFill: colors.plum700,
   primaryPressed: colors.plum600,
   primaryDeep: colors.plum900,
-  primarySoft: colors.plum50,
-  primarySoftBorder: colors.plum100,
+  primarySoft: '#EDEBF0',
+  primarySoftBorder: '#DAD5DD',
   text: colors.text,
   textMuted: colors.textMuted,
   border: colors.border,
@@ -122,9 +150,10 @@ export const lightPalette: Palette = {
 export const darkPalette: Palette = {
   ...lightPalette,
   isDark: true,
-  primary: '#BA8DB5',
+  depth: darkDepth,
+  primary: '#D49CCE',
   primaryFill: '#5E2B59',
-  primaryPressed: '#C9A0C4',
+  primaryPressed: '#DDB0D8',
   primaryDeep: colors.plum900,
   primarySoft: '#271A28',
   primarySoftBorder: '#432040',

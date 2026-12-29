@@ -11,7 +11,7 @@ import { Button, IconButton, Input, T } from '@/src/components/ui';
 import { useVoice } from '@/src/live/voice';
 import { useOpenRow } from '@/src/platform/open';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { colors, radius, raisedPill, raisedPillDark, shadow, spacing } from '@/src/theme/tokens';
+import { radius, spacing } from '@/src/theme/tokens';
 import { useAssistant, type AskFile, type Exchange } from './AssistantProvider';
 
 const EXAMPLES = ['m.ask.ex1', 'm.ask.ex2', 'm.ask.ex3', 'm.ask.ex4'];
@@ -25,14 +25,13 @@ const voiceToken = async (stream: 'listen' | 'speak') => (await action<{ token: 
 
 function RoundButton({ label, solid, onPress, children }: { label: string; solid?: boolean; onPress: () => void; children: React.ReactNode }) {
   const { c } = useTheme();
-  const fill = solid ? (c.isDark ? c.primarySoftBorder : colors.plum200) : c.card;
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={4}
-      style={({ pressed }) => ({ width: ROUND, height: ROUND, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: fill, boxShadow: c.isDark ? raisedPillDark : raisedPill, transform: [{ scale: pressed ? 0.95 : 1 }] })}
+      style={({ pressed }) => ({ width: ROUND, height: ROUND, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', ...(solid ? c.depth.main : c.depth.pill), transform: pressed ? [{ translateY: 1 }, { scale: 0.97 }] : [] })}
     >
       {children}
     </Pressable>
@@ -68,7 +67,7 @@ function Entry({ entry, onRetry }: { entry: Exchange; onRetry: () => void }) {
       {entry.links?.map((link) => {
         const open = openRow(link);
         return open ? (
-          <Pressable key={link.id} onPress={open} accessibilityRole="link" accessibilityLabel={link.label} style={({ pressed }) => ({ ...rtl.row, alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 16, borderRadius: radius.pill, borderWidth: 1, borderColor: c.border, backgroundColor: pressed ? c.primarySoft : c.card })}>
+          <Pressable key={link.id} onPress={open} accessibilityRole="link" accessibilityLabel={link.label} style={({ pressed }) => ({ ...rtl.row, alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 16, borderRadius: radius.pill, ...c.depth.row, opacity: pressed ? 0.7 : 1 })}>
             <T variant="bodyStrong" numberOfLines={1} style={{ flex: 1 }}>
               {link.label}
             </T>
@@ -150,7 +149,7 @@ export function AssistantChat({ header, bottomInset }: { header: (right: React.R
 
   const notice = fileError ? t('m.ask.fileError') : !talking && !consent && reason !== 'off' ? t(`m.ask.${reason}`) : '';
   const state = thinking && phase !== 'hearing' ? t('m.ask.thinking') : t(`m.ask.${phase}`);
-  const card = { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: c.card, borderWidth: 1, borderColor: c.border, ...shadow.raised };
+  const card = { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 10, ...c.depth.card };
   const voiceLabel = t(talking ? 'm.ask.endTalk' : 'm.ask.talk');
 
   return (
@@ -178,7 +177,7 @@ export function AssistantChat({ header, bottomInset }: { header: (right: React.R
               </View>
               <View style={{ gap: 8 }}>
                 {EXAMPLES.map((key) => (
-                  <Pressable key={key} onPress={() => void send(t(key), talking)} accessibilityRole="button" style={({ pressed }) => ({ alignSelf: rtl.alignStart, minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 22, borderWidth: 1, borderColor: c.border, backgroundColor: pressed ? c.primarySoft : c.card })}>
+                  <Pressable key={key} onPress={() => void send(t(key), talking)} accessibilityRole="button" style={({ pressed }) => ({ alignSelf: rtl.alignStart, minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 22, ...c.depth.row, opacity: pressed ? 0.7 : 1 })}>
                     <T>{t(key)}</T>
                   </Pressable>
                 ))}
@@ -250,15 +249,15 @@ export function AssistantChat({ header, bottomInset }: { header: (right: React.R
               returnKeyType="send"
               submitBehavior="submit"
               onSubmitEditing={() => void send(text, talking)}
-              containerStyle={{ flex: 1, minHeight: ROUND, ...shadow.raised }}
+              containerStyle={{ flex: 1, minHeight: ROUND, ...(c.isDark ? { backgroundColor: '#1A1118' } : { backgroundColor: '#F6F6F8' }) }}
             />
             {text.trim() ? (
               <RoundButton solid label={t('m.ask.send')} onPress={() => void send(text, talking)}>
-                <ArrowUp size={21} color={c.primary} />
+                <ArrowUp size={21} color="#FFFFFF" />
               </RoundButton>
             ) : (
               <RoundButton solid label={voiceLabel} onPress={() => (talking ? stop() : setConsent((x) => !x))}>
-                {talking ? <Square size={17} color={c.primary} fill={c.primary} /> : <AudioLines size={21} color={c.primary} />}
+                {talking ? <Square size={17} color="#FFFFFF" fill="#FFFFFF" /> : <AudioLines size={21} color="#FFFFFF" />}
               </RoundButton>
             )}
           </View>

@@ -17,7 +17,7 @@ import { RecordMenu } from '@/src/platform/RecordMenu';
 import { rowOf } from '@/src/platform/values';
 import { RecordCards, RecordList, recordTabs } from '@/src/platform/RecordParts';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { radius, shadow, spacing } from '@/src/theme/tokens';
+import { radius, spacing } from '@/src/theme/tokens';
 import type { Communication, Contact } from '@/src/types';
 import { formatPhone, mailtoUrl, openUrl } from '@/src/utils/phone';
 import { effectiveStatus, sortTasks } from '@/src/utils/priority';
@@ -31,7 +31,7 @@ function ActionButton({ icon, label, onPress, disabled }: { icon: React.ReactNod
   const { c } = useTheme();
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 6, opacity: disabled ? 0.4 : pressed ? 0.7 : 1 })}>
-      <View style={[{ width: 52, height: 52, borderRadius: 26, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center' }, shadow.raised]}>{icon}</View>
+      <View style={[{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' }, c.depth.pill]}>{icon}</View>
       <T variant="caption" muted>
         {label}
       </T>

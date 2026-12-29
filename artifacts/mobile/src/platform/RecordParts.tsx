@@ -219,7 +219,7 @@ export function RecordList({ node, ctx, titled }: { node: ViewNode; ctx: RowCtx;
             items.map((r, i) => (
               <View key={r.id}>
                 {i ? <Divider /> : null}
-                <RowItem row={r} answer={answer} onPress={openRow({ type: answer.view.entity, id: r.id })} />
+                <RowItem flat row={r} answer={answer} onPress={openRow({ type: answer.view.entity, id: r.id })} />
               </View>
             ))
           )}

@@ -42,7 +42,7 @@ export type CalendarSettings = {
 };
 type Parts = { leading?: string; primary?: string; secondary?: string };
 export type Suggested = { id: string; start: string; end: string; version?: number; parts: Parts };
-export type RowsRequest = { list?: string; view?: { entity: string; filters: FilterRow[]; sort: { field: string; dir: 'asc' | 'desc' }[]; columns: string[] }; path?: string; display?: string; range?: { date: string; mode: CalendarMode }; optionsFor?: { field: string }; ctx?: RowCtx; search?: string; filters?: FilterRow[]; limit?: number };
+export type RowsRequest = { list?: string; view?: { entity: string; filters: FilterRow[]; sort: { field: string; dir: 'asc' | 'desc' }[]; columns: string[] }; path?: string; display?: string; range?: { date: string; mode: CalendarMode }; optionsFor?: { field: string }; ctx?: RowCtx; search?: string; filters?: FilterRow[]; sort?: { field: string; dir: 'asc' | 'desc' }[]; limit?: number };
 export type Column = {
   field: string;
   label: string;
@@ -118,7 +118,7 @@ export type ViewNode = {
 export type Page = {
   view: ViewNode;
   rows: { request: RowsRequest; answer: RowsAnswer } | null;
-  counts: { answer: { nodes: { id: string; value?: number | null; tone?: string }[] } };
+  counts: { answer: { nodes: { id: string; value?: number | null; tone?: string; /** A part counted by person. */ groups?: { key: string; label: string; count: number; flagged: number }[] }[] } };
 };
 
 export const fetchShell = () => request<Shell>('GET', '/shell');

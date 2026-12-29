@@ -28,7 +28,7 @@ export function ScreenHeader({ title, subtitle, right, close, onBack, transparen
   return (
     <View style={{ paddingTop: (close ? 8 : insets.top) + 4, paddingHorizontal: spacing.md, paddingBottom: 8, ...rtl.row, alignItems: 'center', gap: 6, backgroundColor: transparent ? 'transparent' : c.bg }}>
       <View style={{ width: side, ...rtl.row }}>
-        <IconButton label={t('m.common.back')} icon={close ? <X size={22} color={c.text} /> : <ChevronLeft size={26} color={c.text} style={mirror} />} onPress={back} variant={transparent ? 'soft' : 'ghost'} />
+        <IconButton label={t('m.common.back')} icon={close ? <X size={22} color={c.text} /> : <ChevronLeft size={22} color={c.text} style={mirror} />} onPress={back} size={38} variant="soft" />
       </View>
       <View style={{ flex: 1 }}>
         {title ? (

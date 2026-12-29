@@ -4,7 +4,7 @@ import { ChevronDown, Inbox, ListTree, Plus, Search, SlidersHorizontal } from 'l
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, View } from 'react-native';
-import { Button, Divider, EmptyState, ErrorState, HScroll, IconButton, Input, ListSkeleton, Pill, Sheet, SheetOption, T } from '@/src/components/ui';
+import { Button, EmptyState, ErrorState, HScroll, IconButton, Input, ListSkeleton, Pill, Sheet, SheetOption, T } from '@/src/components/ui';
 import { useDebounced } from '@/src/features/useDebounced';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing } from '@/src/theme/tokens';
@@ -142,9 +142,9 @@ export function ListView({ path, open, within, emptyText, renderRow, header, bot
         {make ? <IconButton size={36} label={t('m.form.new')} icon={<Plus size={18} color={c.text} />} variant="soft" onPress={() => (make.entity === 'task' ? router.push('/task/new') : setMaking(true))} /> : null}
       </View>
       {chooser || tiles.length ? (
-        <HScroll contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: 6 }}>
+        <HScroll contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingTop: 2, paddingBottom: 8, gap: 6 }}>
           {chooser ? (
-            <Pressable onPress={() => setSheet(chooser)} accessibilityRole="button" accessibilityLabel={`${t('m.list.lists')}: ${chooserLabel}`} style={({ pressed }) => ({ ...rtl.row, alignItems: 'center', gap: 4, height: 32, paddingHorizontal: 12, borderRadius: radius.pill, backgroundColor: c.primarySoft, opacity: pressed ? 0.7 : 1 })}>
+            <Pressable onPress={() => setSheet(chooser)} accessibilityRole="button" accessibilityLabel={`${t('m.list.lists')}: ${chooserLabel}`} style={({ pressed }) => ({ ...rtl.row, alignItems: 'center', gap: 4, paddingVertical: 5, paddingHorizontal: 12, borderRadius: radius.pill, ...c.depth.pill, opacity: pressed ? 0.7 : 1 })}>
               <T variant="small" color={c.primary} numberOfLines={1}>
                 {chooserLabel}
               </T>
@@ -156,7 +156,7 @@ export function ListView({ path, open, within, emptyText, renderRow, header, bot
             const narrows = n.settings.tap === 'filter';
             const on = narrows ? tile === n.id : list === n.viewId;
             const count = countOf(n.id);
-            return <Pill key={n.id} size="sm" label={numbered(n)} selected={on} tone={count?.tone === 'danger' && !!count.value ? 'danger' : 'neutral'} onPress={() => (narrows ? setTile(on ? null : n.id) : go(on ? undefined : n.viewId))} style={{ height: 32, paddingHorizontal: 12 }} />;
+            return <Pill key={n.id} size="sm" label={numbered(n)} selected={on} tone={count?.tone === 'danger' && !!count.value ? 'danger' : 'neutral'} onPress={() => (narrows ? setTile(on ? null : n.id) : go(on ? undefined : n.viewId))} />;
           })}
         </HScroll>
       ) : null}
@@ -190,7 +190,6 @@ export function ListView({ path, open, within, emptyText, renderRow, header, bot
           data={shown ? items : []}
           keyExtractor={(r) => r.id}
           renderItem={({ item }) => renderRow ? renderRow(item, shown!, onRow(item)) : <RowItem row={item} answer={shown!} onPress={selected.length ? () => pick(item.id) : onRow(item)} onLongPress={onLongPress ? () => onLongPress(item) : work ? () => pick(item.id) : undefined} picked={selected.length ? selected.includes(item.id) : undefined} />}
-          ItemSeparatorComponent={() => <Divider style={{ marginHorizontal: spacing.lg }} />}
           ListHeaderComponent={top}
           contentContainerStyle={{ paddingBottom: bottomInset + 24 + (working ? WORK_BUTTONS_HEIGHT : 0) }}
           keyboardShouldPersistTaps="handled"

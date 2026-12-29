@@ -29,7 +29,7 @@ function Level({ value }: { value: unknown }) {
 }
 
 /** One row of any list, from the list's own columns: importance, icon, title, the next two columns, and its status. */
-export function RowItem({ row, answer, onPress, onLongPress, picked }: { row: PlatformRow; answer: RowsAnswer; onPress?: (() => void) | null; onLongPress?: () => void; /** While rows are being picked: whether this one is. */ picked?: boolean }) {
+export function RowItem({ row, answer, onPress, onLongPress, picked, flat }: { row: PlatformRow; answer: RowsAnswer; onPress?: (() => void) | null; onLongPress?: () => void; /** While rows are being picked: whether this one is. */ picked?: boolean; /** Inside a card: a line of it, not a slab of its own. */ flat?: boolean }) {
   const { t } = useTranslation();
   const { c, lang, rtl } = useTheme();
   const shown = shownColumns(answer);
@@ -48,7 +48,7 @@ export function RowItem({ row, answer, onPress, onLongPress, picked }: { row: Pl
       disabled={!onPress && !onLongPress}
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityState={{ selected: picked === true }}
-      style={({ pressed }) => ({ ...rtl.row, alignItems: 'center', gap: 12, minHeight: 60, paddingHorizontal: spacing.lg, paddingVertical: 11, backgroundColor: pressed ? c.primarySoft : 'transparent' })}
+      style={({ pressed }) => ({ ...rtl.row, alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: flat ? spacing.lg : 14, paddingVertical: 10, ...(flat ? { backgroundColor: pressed ? c.primarySoft : 'transparent' } : { ...c.depth.row, borderRadius: 16, marginHorizontal: spacing.md, marginBottom: 8, transform: pressed ? [{ translateY: 1 }] : [] }), ...(picked ? { backgroundImage: undefined, backgroundColor: c.primarySoftBorder } : {}) })}
     >
       {picked === undefined ? null : picked ? <CheckCircle2 size={22} color={c.primary} /> : <Circle size={22} color={c.border} />}
       {chips ? <Level value={cellOf(row, chips.field)} /> : null}

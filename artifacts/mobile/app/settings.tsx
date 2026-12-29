@@ -11,7 +11,7 @@ import { Avatar, Button, Card, Divider, IconButton, T, useToast } from '@/src/co
 import type { Lang } from '@/src/i18n';
 import { useAuth, useMe } from '@/src/store/auth';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { colors, radius, raisedPill, raisedPillDark, spacing } from '@/src/theme/tokens';
+import { colors, radius, spacing } from '@/src/theme/tokens';
 import { openUrl } from '@/src/utils/phone';
 
 /** Whether this person wants push notifications on this phone. Nothing sends them yet; the sender must check this. */
@@ -57,7 +57,7 @@ function LinkRow({ icon, label, url }: { icon: Icon; label: string; url: string 
 /** A small two-way toggle that sits at the end of a row; the chosen side is raised. */
 function Toggle<V extends string>({ label, options, value, onChange }: { label: string; options: { value: V; label: string }[]; value: V; onChange: (v: V) => void }) {
   const { c, font, rtl } = useTheme();
-  const raised = { backgroundColor: c.isDark ? c.primarySoftBorder : colors.plum200, boxShadow: c.isDark ? raisedPillDark : raisedPill };
+  const raised = c.depth.pill;
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ ...rtl.row, padding: 3, borderRadius: radius.pill, backgroundColor: c.primarySoft }}>
       {options.map((o) => {

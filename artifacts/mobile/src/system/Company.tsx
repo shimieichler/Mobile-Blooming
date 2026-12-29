@@ -24,7 +24,7 @@ export function Company() {
         </View>
         <View style={{ ...rtl.row, flexWrap: 'wrap', gap: 8 }}>
           {BRAND.map((x) => (
-            <View key={x} style={{ ...rtl.row, alignItems: 'center', gap: 6, paddingHorizontal: 10, height: 30, borderRadius: radius.pill, borderWidth: 1, borderColor: c.border }}>
+            <View key={x} style={{ ...rtl.row, alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill, ...c.depth.pill }}>
               <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: x, borderWidth: 1, borderColor: c.border }} />
               <T variant="caption">{x}</T>
             </View>

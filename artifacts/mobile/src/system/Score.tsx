@@ -53,7 +53,7 @@ function NumberBox({ value, label, onChange }: { value: number; label: string; o
       keyboardType="numbers-and-punctuation"
       selectTextOnFocus
       accessibilityLabel={label}
-      style={{ ...font('600'), minWidth: 64, height: 40, paddingVertical: 0, paddingHorizontal: 12, borderRadius: 20, borderWidth: 1, borderColor: bad ? c.danger : c.border, backgroundColor: c.card, color: c.text, fontSize: 16, textAlign: 'center' }}
+      style={{ ...font('600'), minWidth: 64, height: 40, paddingVertical: 0, paddingHorizontal: 12, borderRadius: 20, ...c.depth.field, ...(bad ? { borderColor: c.danger } : {}), color: c.text, fontSize: 16, textAlign: 'center' }}
     />
   );
 }

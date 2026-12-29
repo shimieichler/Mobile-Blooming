@@ -6,7 +6,7 @@ import { ActivityIndicator, Animated, Easing, Pressable, View } from 'react-nati
 import { useReducedMotion } from 'react-native-reanimated';
 import { T } from '@/src/components/ui';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { colors, radius, raisedPill, raisedPillDark, spacing } from '@/src/theme/tokens';
+import { radius, spacing } from '@/src/theme/tokens';
 import type { StopReason } from './voice';
 
 export type TalkState = 'connecting' | 'listening' | 'hearing' | 'thinking' | 'speaking' | 'muted' | 'paused';
@@ -61,7 +61,7 @@ function Control({ label, main, disabled, onPress, children }: { label: string; 
   const size = main ? 56 : 46;
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} style={({ pressed }) => ({ flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 5, opacity: disabled ? 0.45 : pressed ? 0.75 : 1 })}>
-      <View style={{ width: size, height: size, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', ...(main ? { backgroundColor: c.isDark ? c.primarySoftBorder : colors.plum200, boxShadow: c.isDark ? raisedPillDark : raisedPill } : { backgroundColor: c.neutralSoft }) }}>{children}</View>
+      <View style={{ width: size, height: size, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', ...(main ? c.depth.main : c.depth.pill) }}>{children}</View>
       <T variant="caption" color={main ? c.text : c.textMuted} numberOfLines={1}>
         {label}
       </T>
@@ -130,9 +130,9 @@ export function BackToTalking({ onPress, disabled }: { onPress: () => void; disa
   const { t } = useTranslation();
   const { c, rtl } = useTheme();
   return (
-    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" style={({ pressed }) => ({ ...rtl.row, flex: 1, height: 48, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: c.isDark ? c.primarySoftBorder : colors.plum200, boxShadow: c.isDark ? raisedPillDark : raisedPill, opacity: disabled ? 0.45 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
-      <AudioLines size={20} color={c.primary} />
-      <T variant="bodyStrong" color={c.primary}>
+    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" style={({ pressed }) => ({ ...rtl.row, flex: 1, paddingVertical: 12, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', gap: 8, ...c.depth.pill, opacity: disabled ? 0.45 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+      <AudioLines size={20} color={c.depth.pillText} />
+      <T variant="bodyStrong" color={c.depth.pillText}>
         {t('m.live.back')}
       </T>
     </Pressable>

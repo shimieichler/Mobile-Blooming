@@ -11,7 +11,7 @@ import { useTaskActions } from '@/src/features/useTaskActions';
 import { useShell } from '@/src/platform/hooks';
 import { useMe } from '@/src/store/auth';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { radius, shadow, spacing } from '@/src/theme/tokens';
+import { radius, spacing } from '@/src/theme/tokens';
 import { effectiveStatus, isDueToday, isOverdue, sortTasks } from '@/src/utils/priority';
 import { useTabContentInset } from '@/src/features/tabBar';
 import { HOME_BUTTONS_HEIGHT, WorkPageButtons } from '@/src/work/WorkBar';
@@ -32,10 +32,9 @@ function Kpi({ label, value, tone, onPress, icon }: { label: string; value: numb
           paddingVertical: 8,
           ...rtl.padding({ start: 8, end: 14 }),
           borderRadius: radius.pill,
-          backgroundColor: c.card,
-          transform: [{ scale: pressed ? 0.97 : 1 }],
+          transform: pressed ? [{ translateY: 1 }] : [],
         },
-        shadow.raised,
+        c.depth.row,
       ]}
     >
       <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: tone === 'danger' ? c.dangerSoft : c.primarySoft, alignItems: 'center', justifyContent: 'center' }}>

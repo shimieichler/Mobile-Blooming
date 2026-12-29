@@ -27,7 +27,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { colors, radius, shadow, spacing, type as typeTokens, raisedPill, raisedPillDark } from '@/src/theme/tokens';
+import { colors, radius, shadow, spacing, type as typeTokens } from '@/src/theme/tokens';
 
 // ---------- Text ----------
 type TextVariant = 'display' | 'title' | 'heading' | 'body' | 'bodyStrong' | 'small' | 'caption' | 'label';
@@ -107,31 +107,28 @@ export function Button({
   accessibilityLabel?: string;
 }) {
   const { c, font, rtl } = useTheme();
-  const h = size === 'sm' ? 36 : size === 'lg' ? 52 : 44;
+  // As tall as its words: padding, never a height.
+  const py = size === 'sm' ? 7 : size === 'lg' ? 13 : 10;
   const px = size === 'sm' ? 14 : size === 'lg' ? 24 : 18;
   const fs = size === 'sm' ? 13 : size === 'lg' ? 16 : 15;
   const isDisabled = disabled || loading;
 
-  const raised: ViewStyle = { boxShadow: c.isDark ? raisedPillDark : raisedPill };
-  const palette = (() => {
+  // The web's 3D pills: plum for the main one, light for the others.
+  const palette: { fg: string; face: ViewStyle | null } = (() => {
     switch (variant) {
       case 'primary':
-        return { bg: c.primaryFill, fg: c.onPrimary, border: 'transparent', shadow: shadow.button };
-      // The sign-in button: a softly raised pill, and a paler one to stand beside it.
       case 'raised':
-        return { bg: c.isDark ? c.primarySoftBorder : colors.plum200, fg: c.isDark ? c.primary : c.primaryPressed, border: 'transparent', shadow: raised };
+        return { fg: '#FFFFFF', face: c.depth.main };
       case 'raisedLight':
-        return { bg: c.primarySoft, fg: c.isDark ? c.primary : c.primaryPressed, border: 'transparent', shadow: raised };
       case 'secondary':
-        return { bg: c.primarySoft, fg: c.isDark ? c.primary : c.primaryPressed, border: 'transparent', shadow: null };
       case 'outline':
-        return { bg: 'transparent', fg: c.text, border: c.border, shadow: null };
+        return { fg: c.depth.pillText, face: c.depth.pill };
       case 'destructive':
-        return { bg: c.danger, fg: '#FFFFFF', border: 'transparent', shadow: shadow.button };
+        return { fg: '#FFFFFF', face: { ...c.depth.main, backgroundColor: c.danger, backgroundImage: 'linear-gradient(180deg, #d0606d, #a32a39)', borderColor: '#A32A39' } };
       case 'dangerSoft':
-        return { bg: c.dangerSoft, fg: c.isDark ? c.danger : colors.red, border: c.isDark ? c.danger : colors.red, shadow: null };
+        return { fg: c.isDark ? c.danger : colors.red, face: c.depth.danger };
       default:
-        return { bg: 'transparent', fg: c.isDark ? c.primary : c.primaryPressed, border: 'transparent', shadow: null };
+        return { fg: c.isDark ? c.primary : c.primaryPressed, face: null };
     }
   })();
 
@@ -147,28 +144,22 @@ export function Button({
       }}
       style={({ pressed }) => [
         {
-          height: h,
+          paddingVertical: py,
           paddingHorizontal: px,
           borderRadius: radius.pill,
-          backgroundColor: palette.bg,
-          borderWidth: variant === 'outline' || variant === 'dangerSoft' ? 1 : 0,
-          borderColor: palette.border,
+          ...palette.face,
           ...rtl.row,
           alignItems: 'center',
           justifyContent: 'center',
           gap: 8,
           opacity: isDisabled ? 0.5 : 1,
-          transform: [{ scale: pressed ? 0.98 : 1 }],
+          transform: pressed ? [{ translateY: 1 }, { scale: 0.98 }] : [],
           alignSelf: fullWidth ? 'stretch' : rtl.alignStart,
         },
-        palette.shadow && !pressed ? palette.shadow : null,
-        variant === 'primary' || variant === 'destructive'
-          ? { borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.18)' }
-          : null,
         style,
       ]}
     >
-      {loading ? <ActivityIndicator color={palette.fg} size="small" /> : icon}
+      {loading ? <ActivityIndicator color={palette.fg} size="small" /> : React.isValidElement<{ color?: string }>(icon) && icon.props.color !== undefined ? React.cloneElement(icon, { color: palette.fg }) : icon}
       <RNText style={[font('600'), { color: palette.fg, fontSize: fs }]} numberOfLines={1}>
         {title}
       </RNText>
@@ -198,7 +189,7 @@ export function IconButton({
 }) {
   const { c, rtl } = useTheme();
   const toast = useToast();
-  const bg = variant === 'soft' ? c.primarySoft : variant === 'primary' ? c.primaryFill : 'transparent';
+  const face = variant === 'soft' ? c.depth.pill : variant === 'primary' ? c.depth.main : null;
   return (
     <Pressable
       accessibilityRole="button"
@@ -214,11 +205,10 @@ export function IconButton({
           borderRadius: radius.pill,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: bg,
+          ...face,
           opacity: disabled ? 0.4 : pressed ? 0.7 : 1,
           transform: [{ scale: pressed ? 0.96 : 1 }],
         },
-        variant === 'primary' ? shadow.button : null,
         style,
       ]}
     >
@@ -270,9 +260,8 @@ export function Pill({
   style?: StyleProp<ViewStyle>;
 }) {
   const { c, font, rtl } = useTheme();
-  const h = size === 'sm' ? 28 : 36;
-  const bg = selected ? (tone === 'danger' ? c.danger : c.primaryFill) : c.card;
-  const fg = selected ? (tone === 'danger' ? '#fff' : c.onPrimary) : c.text;
+  const face: ViewStyle = !selected ? c.depth.pill : tone === 'danger' ? { ...c.depth.main, backgroundColor: c.danger, backgroundImage: 'linear-gradient(180deg, #d0606d, #a32a39)', borderColor: '#A32A39' } : c.depth.main;
+  const fg = selected ? '#FFFFFF' : c.depth.pillText;
   return (
     <Pressable
       accessibilityRole="button"
@@ -282,12 +271,10 @@ export function Pill({
       disabled={!onPress}
       style={({ pressed }) => [
         {
-          height: h,
-          paddingHorizontal: size === 'sm' ? 10 : 14,
+          paddingVertical: size === 'sm' ? 5 : 8,
+          paddingHorizontal: size === 'sm' ? 12 : 15,
           borderRadius: radius.pill,
-          backgroundColor: bg,
-          borderWidth: 1,
-          borderColor: selected ? 'transparent' : c.border,
+          ...face,
           ...rtl.row,
           alignItems: 'center',
           gap: 6,
@@ -351,7 +338,7 @@ export function Badge({
           alignItems: 'center',
           gap: 5,
           paddingHorizontal: 9,
-          height: 22,
+          paddingVertical: 3,
           borderRadius: radius.pill,
           backgroundColor: bg,
           alignSelf: rtl.alignStart,
@@ -384,10 +371,11 @@ export function Card({
 }) {
   const { c } = useTheme();
   const base: ViewStyle = {
-    backgroundColor: c.card,
+    ...c.depth.card,
+    // a card given its own colour keeps it
+    ...(StyleSheet.flatten(style)?.backgroundColor ? { backgroundImage: undefined } : {}),
     borderRadius: radius.card,
     padding: padded ? spacing.lg : 0,
-    ...shadow.raised,
   };
   if (!onPress && !onLongPress) return <View style={[base, style]}>{children}</View>;
   return (
@@ -423,9 +411,7 @@ export function Input({
           paddingHorizontal: compact ? 12 : 14,
           paddingVertical: multiline ? 10 : 0,
           borderRadius: multiline ? 18 : radius.input,
-          backgroundColor: c.card,
-          borderWidth: 1,
-          borderColor: c.border,
+          ...c.depth.field,
           gap: 8,
         },
         containerStyle,
@@ -477,9 +463,9 @@ export function SegmentedControl<TValue extends string>({
     <View
       style={{
         ...rtl.row,
-        backgroundColor: c.neutralSoft,
+        ...c.depth.well,
         borderRadius: radius.pill,
-        padding: 3,
+        padding: 4,
         gap: 2,
         alignSelf: scrollable ? rtl.alignStart : 'stretch',
       }}
@@ -495,16 +481,15 @@ export function SegmentedControl<TValue extends string>({
             style={[
               {
                 flex: scrollable ? undefined : 1,
-                height: 34,
+                paddingVertical: 7,
                 paddingHorizontal: scrollable ? 14 : 6,
                 borderRadius: radius.pill,
                 alignItems: 'center',
                 justifyContent: 'center',
                 ...rtl.row,
                 gap: 5,
-                backgroundColor: active ? c.card : 'transparent',
               },
-              active ? shadow.raised : null,
+              active ? c.depth.pill : null,
             ]}
           >
             <RNText
@@ -584,6 +569,8 @@ export function Sheet({
             right: 0,
             bottom: 0,
             backgroundColor: c.card,
+            borderTopWidth: 1,
+            borderColor: c.depth.card.borderColor,
             borderTopLeftRadius: radius.sheet,
             borderTopRightRadius: radius.sheet,
             paddingLeft: insets.left,
@@ -643,7 +630,8 @@ export function SheetOption({
         minHeight: 52,
         paddingHorizontal: 14,
         borderRadius: 16,
-        backgroundColor: pressed || selected ? c.primarySoft : 'transparent',
+        ...(pressed || selected ? c.depth.well : c.depth.row),
+        marginBottom: 7,
       })}
     >
       {icon}
@@ -682,7 +670,7 @@ export function EmptyState({
             width: 56,
             height: 56,
             borderRadius: 28,
-            backgroundColor: c.primarySoft,
+            ...c.depth.row,
             alignItems: 'center',
             justifyContent: 'center',
             marginBottom: 4,
@@ -749,11 +737,9 @@ export function Avatar({ name, size = 40 }: { name: string; size?: number }) {
         width: size,
         height: size,
         borderRadius: size / 2,
-        backgroundColor: c.primarySoft,
+        ...c.depth.pill,
         alignItems: 'center',
         justifyContent: 'center',
-        borderWidth: 1,
-        borderColor: c.primarySoftBorder,
       }}
     >
       <RNText style={[font('600'), { color: c.isDark ? c.primary : c.primaryPressed, fontSize: size * 0.38 }]}>

@@ -72,7 +72,8 @@ export function ModuleDrawer({ visible, onClose }: { visible: boolean; onClose: 
           minHeight: 46,
           paddingHorizontal: 12,
           borderRadius: 14,
-          backgroundColor: active || pressed ? c.primarySoft : 'transparent',
+          ...(active ? c.depth.row : pressed ? c.depth.well : {}),
+          marginBottom: 2,
           opacity: enabled ? 1 : 0.45,
         })}
       >

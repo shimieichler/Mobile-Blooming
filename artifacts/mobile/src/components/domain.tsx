@@ -95,7 +95,7 @@ export function TaskCard({
             width: 36,
             height: 36,
             borderRadius: 18,
-            backgroundColor: done ? c.successSoft : c.primarySoft,
+            ...(done ? { backgroundColor: c.successSoft } : c.depth.pill),
             alignItems: 'center',
             justifyContent: 'center',
             marginTop: 2,
@@ -237,11 +237,10 @@ export function SnoozeSheet({
               onPress={() => pick(d)}
               style={({ pressed }) => ({
                 paddingHorizontal: 14,
-                height: 38,
+                paddingVertical: 8,
                 borderRadius: radius.pill,
-                borderWidth: 1,
-                borderColor: c.border,
-                backgroundColor: pressed ? c.primarySoft : c.card,
+                ...c.depth.pill,
+                opacity: pressed ? 0.7 : 1,
                 justifyContent: 'center',
               })}
             >

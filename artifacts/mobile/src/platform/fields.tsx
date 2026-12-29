@@ -111,7 +111,7 @@ function Opener({ label, words, empty, icon, onPress, onClear }: { label: string
   const { t } = useTranslation();
   const { c, rtl } = useTheme();
   return (
-    <View style={{ ...rtl.row, alignItems: 'center', minHeight: 46, borderRadius: 23, paddingHorizontal: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.border, gap: 8 }}>
+    <View style={{ ...rtl.row, alignItems: 'center', minHeight: 46, borderRadius: 23, paddingHorizontal: 16, ...c.depth.pill, gap: 8 }}>
       <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}: ${words}`} style={{ ...rtl.row, flex: 1, alignItems: 'center', gap: 8, minHeight: 44 }}>
         <T muted={empty} numberOfLines={1} style={{ flex: 1 }}>
           {words}
@@ -243,7 +243,7 @@ export function DaySheet({ visible, title, value, onPick, onClose, from }: { vis
                 }}
                 style={{ flex: 1, height: 44, alignItems: 'center', justifyContent: 'center' }}
               >
-                <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.primaryFill : 'transparent', borderWidth: day === today ? 1 : 0, borderColor: c.primary, opacity: off ? 0.35 : 1 }}>
+                <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', ...(on ? c.depth.main : { borderWidth: day === today ? 1 : 0, borderColor: c.primary }), opacity: off ? 0.35 : 1 }}>
                   <T tabular color={on ? c.onPrimary : undefined}>
                     {d || ''}
                   </T>
