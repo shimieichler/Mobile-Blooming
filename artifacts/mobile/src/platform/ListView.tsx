@@ -8,7 +8,7 @@ import { Button, EmptyState, ErrorState, HScroll, IconButton, Input, ListSkeleto
 import { useDebounced } from '@/src/features/useDebounced';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing } from '@/src/theme/tokens';
-import { OpenRuns, WORK_BUTTONS_HEIGHT, WorkButtons } from '@/src/work/WorkBar';
+import { OpenRuns, useWorkButtonsHeight, WorkButtons } from '@/src/work/WorkBar';
 import type { Column, FilterRow, Page, PlatformRow, RowsAnswer, RowsRequest } from './api';
 import { CalendarView } from './CalendarView';
 import { CreateModal } from './CreateModal';
@@ -69,6 +69,7 @@ export function ListView({ path, open, within, emptyText, renderRow, header, bot
   // A kind with no page of its own is changed right in its list: one field at a time.
   const [changing, setChanging] = useState<{ row: PlatformRow; column?: Column } | null>(null);
   const canWork = useCanWork();
+  const buttonsHeight = useWorkButtonsHeight();
 
   const page = usePage(path === undefined ? { list: list ?? open! } : list ? { path, list } : { path });
   const served = page.data?.rows;
@@ -183,7 +184,7 @@ export function ListView({ path, open, within, emptyText, renderRow, header, bot
         // A calendar scrolls its own hours, so the search and filters stay above it.
         <>
           {top}
-          <CalendarView key={JSON.stringify(ask)} request={ask} node={section ?? page.data?.view} canCreate={make?.entity === 'task'} bottomInset={bottomInset + (working ? WORK_BUTTONS_HEIGHT : 0)} />
+          <CalendarView key={JSON.stringify(ask)} request={ask} node={section ?? page.data?.view} canCreate={make?.entity === 'task'} bottomInset={bottomInset + (working ? buttonsHeight : 0)} />
         </>
       ) : (
         <FlatList
@@ -191,7 +192,7 @@ export function ListView({ path, open, within, emptyText, renderRow, header, bot
           keyExtractor={(r) => r.id}
           renderItem={({ item }) => renderRow ? renderRow(item, shown!, onRow(item)) : <RowItem row={item} answer={shown!} onPress={selected.length ? () => pick(item.id) : onRow(item)} onLongPress={onLongPress ? () => onLongPress(item) : work ? () => pick(item.id) : undefined} picked={selected.length ? selected.includes(item.id) : undefined} />}
           ListHeaderComponent={top}
-          contentContainerStyle={{ paddingBottom: bottomInset + 24 + (working ? WORK_BUTTONS_HEIGHT : 0) }}
+          contentContainerStyle={{ paddingBottom: bottomInset + 24 + (working ? buttonsHeight : 0) }}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           onEndReached={() => {

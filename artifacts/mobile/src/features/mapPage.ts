@@ -11,16 +11,16 @@ html.in-app .float-3d:has(> [data-testid='button-floating-agent']) { display: no
 
 /* The map itself fills the page; only what is on it keeps clear of the clock and the edges. */
 html.in-app [data-fill] { margin-top: -4px; padding-inline: calc(8px + var(--nav-room, 0px)) calc(8px + var(--assistant-room, 0px)); padding-top: calc(var(--app-top, 0px) + 6px); }
-html.in-app [data-fill] > .relative { position: static; }
+html.in-app [data-fill] > :has([data-testid='view-body']) { position: static; }
 html.in-app [data-fill] [data-testid='overlay-view-lists'] { top: calc(var(--app-top, 0px) + 60px); inset-inline-start: calc(8px + var(--nav-room, 0px)); }
 
 /* One bar at the top, and the counts right under it. */
-html.in-app [data-fill] > .relative > .flex-col > * { order: 2; }
-html.in-app [data-fill] > .relative > .flex-col > :nth-child(2) { order: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px; border-radius: 26px; }
-html.in-app [data-fill] > .relative > .flex-col > :first-child { order: 1; margin: 8px 0 0 !important; }
-html.in-app [data-fill] > .relative > .flex-col > :nth-child(2) > :first-child { flex: 1 0 100%; min-width: 0; padding: 0; }
-html.in-app [data-fill] > .relative > .flex-col > :nth-child(2) > :first-child:has(> div:empty) { flex: 0 0 auto; }
-html.in-app [data-fill] > .relative > .flex-col > :nth-child(2) > :last-child { flex: 1 1 0; min-width: 0; gap: 6px; }
+html.in-app [data-fill] :has(> [data-testid='view-body']) > * { order: 2; }
+html.in-app [data-fill] :has(> [data-testid='view-body']) > :nth-child(2) { order: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px; border-radius: 26px; }
+html.in-app [data-fill] :has(> [data-testid='view-body']) > :first-child { order: 1; margin: 8px 0 0 !important; }
+html.in-app [data-fill] :has(> [data-testid='view-body']) > :nth-child(2) > :first-child { flex: 1 0 100%; min-width: 0; padding: 0; }
+html.in-app [data-fill] :has(> [data-testid='view-body']) > :nth-child(2) > :first-child:has(> div:empty) { flex: 0 0 auto; }
+html.in-app [data-fill] :has(> [data-testid='view-body']) > :nth-child(2) > :last-child { flex: 1 1 0; min-width: 0; gap: 6px; }
 html.in-app .one-row-title { display: none; }
 html.in-app [data-fill] [data-testid='button-view-lists-dropdown'] { margin: 0; min-height: 40px; font-size: 17px; }
 html.in-app [data-fill] [data-testid='view-tabs'] { margin: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
@@ -151,13 +151,14 @@ const PAGE = `(function () {
   // ---------- what the web places by the edges of the window ----------
   var room = function (side) { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--app-' + side)) || 0; };
   var barEnd = function () {
-    var strip = document.querySelector('[data-fill] > .relative > .flex-col > :first-child');
-    var bar = document.querySelector('[data-fill] > .relative > .flex-col > :nth-child(2)');
+    var strip = document.querySelector('[data-fill] :has(> [data-testid="view-body"]) > :first-child');
+    var bar = document.querySelector('[data-fill] :has(> [data-testid="view-body"]) > :nth-child(2)');
     return Math.max(strip ? strip.getBoundingClientRect().bottom : 0, bar ? bar.getBoundingClientRect().bottom : 0);
   };
   /** A menu or a list of choices, moved in from the phone's own parts. */
   var fitMenu = function (el) {
-    if (el.style.transform.indexOf('-200%') >= 0) return;
+    // A closed one has no place, and moving it again would never end.
+    if (!el.isConnected || el.style.transform.indexOf('-200%') >= 0) return;
     var was = el.__moved || [0, 0];
     var r = el.getBoundingClientRect();
     var into = function (from, to, low, high) { return from < low || to - from > high - low ? low - from : to > high ? high - to : 0; };
@@ -169,6 +170,7 @@ const PAGE = `(function () {
   };
   /** A home's card beside its pin, on a wide screen, stays under the bar. */
   var fitCard = function (el) {
+    if (!el.isConnected) return;
     var gap = window.innerWidth < 640 ? 0 : Math.max(0, Math.round(barEnd() + 8 - (parseFloat(el.style.top) || 0)));
     if (el.style.marginTop !== gap + 'px') el.style.marginTop = gap + 'px';
   };

@@ -16,6 +16,13 @@ const EDGE = 22;
 /** What it takes from the side of the screen it is on. */
 export const SIDE_TABS = WIDTH + EDGE;
 
+/** Whether the tabs, with the Assistant among them, are on the screen: on the tab pages, and on every page where iPhone Duo has them down its side. */
+export function useTabsShown(): boolean {
+  const edge = useVerticalBarEdgeIOS();
+  const segments = useSegments() as string[];
+  return !!edge || segments[0] === '(tabs)';
+}
+
 /**
  * iPhone Duo, closed or sideways: the system puts the tabs bar down the side, where it takes no room from the page.
  * It belongs to the tab pages only, so the full pages over them (Settings, a list, a contact) get the same bar from here.

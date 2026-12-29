@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { Button, HScroll, Pill } from '@/src/components/ui';
 import type { RowsAnswer, RowsRequest } from '@/src/platform/api';
+import { useTabsShown } from '@/src/features/SideTabs';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing } from '@/src/theme/tokens';
 import { canGuide, useWork, type WorkRun } from './run';
@@ -68,8 +69,8 @@ export function WorkBar(props: Props) {
 /** The round floating buttons' size, and the space around them. */
 export const ROUND = 54;
 export const GAP = 12;
-/** The room the two floating buttons take over the end of a page. */
-export const WORK_BUTTONS_HEIGHT = 2 * ROUND + 2 * GAP;
+/** The room the floating buttons take over the end of a page. */
+export const useWorkButtonsHeight = () => (useTabsShown() ? 1 : 2) * (ROUND + GAP);
 
 /** One raised round button, for floating over a page; `color` sets one apart from the main one. */
 export function RoundButton({ label, color, onPress, children }: { label: string; color?: string; onPress: () => void; children: React.ReactNode }) {
@@ -86,17 +87,20 @@ export function RoundButton({ label, color, onPress, children }: { label: string
   );
 }
 
-/** The two buttons floating over a page: the Assistant above Work Mode. */
+/** The buttons floating over a page: Work Mode, under the Assistant where the tabs, which have it, are not on the screen. */
 function FloatingPair({ label, onWork, bottomInset, children }: { label: string; onWork?: () => void; bottomInset: number; children?: React.ReactNode }) {
   const { t } = useTranslation();
   const { c, rtl } = useTheme();
   const router = useRouter();
+  const tabs = useTabsShown();
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', bottom: bottomInset + GAP, ...rtl.position({ end: spacing.lg }), alignItems: 'center', gap: GAP }}>
       {children}
-      <RoundButton label={t('m.tabs.assistant')} color={c.card} onPress={() => router.push('/ask' as never)}>
-        <Sparkles size={23} color={c.isDark ? c.primary : c.primaryPressed} />
-      </RoundButton>
+      {tabs ? null : (
+        <RoundButton label={t('m.tabs.assistant')} color={c.card} onPress={() => router.push('/ask' as never)}>
+          <Sparkles size={23} color={c.isDark ? c.primary : c.primaryPressed} />
+        </RoundButton>
+      )}
       {onWork ? (
         <RoundButton label={label} onPress={onWork}>
           <Play size={24} color="#FFFFFF" />

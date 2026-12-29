@@ -14,7 +14,7 @@ import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing } from '@/src/theme/tokens';
 import { effectiveStatus, isDueToday, isOverdue, sortTasks } from '@/src/utils/priority';
 import { useTabContentInset } from '@/src/features/tabBar';
-import { HomeButtons, WORK_BUTTONS_HEIGHT } from '@/src/work/WorkBar';
+import { HomeButtons, useWorkButtonsHeight } from '@/src/work/WorkBar';
 
 function Kpi({ label, value, tone, onPress, icon }: { label: string; value: number; tone?: 'danger'; onPress: () => void; icon: React.ReactNode }) {
   const { c, rtl } = useTheme();
@@ -60,6 +60,7 @@ function greetingKey(d = new Date()) {
 export default function TodayScreen() {
   const { t } = useTranslation();
   const tabInset = useTabContentInset();
+  const buttonsHeight = useWorkButtonsHeight();
   const { c, rtl } = useTheme();
   const router = useRouter();
   const tasks = useTasks();
@@ -96,7 +97,7 @@ export default function TodayScreen() {
         <ErrorState title={t('common.error')} body={t('common.errorBody')} retryLabel={t('common.retry')} onRetry={() => void tasks.refetch()} />
       ) : (
         <ScrollView
-          contentContainerStyle={{ paddingBottom: tabInset + 24 + WORK_BUTTONS_HEIGHT }}
+          contentContainerStyle={{ paddingBottom: tabInset + 24 + (canWork ? buttonsHeight : 0) }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.primary} />}
         >
           <T variant="heading" style={{ paddingHorizontal: spacing.lg, paddingTop: 4, paddingBottom: 6 }}>
