@@ -451,7 +451,11 @@ function Step({ id, task, zone, guide, fromSelection, voice, agreed, greeted, ty
           {!draft && !saving && !consent && !keyboard ? (
             <View style={{ ...rtl.row, gap: 8, paddingHorizontal: spacing.lg }}>
               {main ? <Button title={main.label} size="md" variant="raised" disabled={thinking} icon={<main.Icon size={18} color={c.primary} style={main.key === 'begin' ? mirror : undefined} />} onPress={() => act(main)} style={{ flex: 1 }} /> : null}
-              <Button title={t('m.live.more')} size="md" variant="outline" icon={<ChevronUp size={18} color={c.text} />} onPress={openMore} style={main ? undefined : { flex: 1 }} />
+              {/* The next steps as round buttons, as on the web; a long press names one, and the rest wait under More. */}
+              {acts.filter((a) => a !== main).slice(0, 3).map((a) => (
+                <IconButton key={a.key} label={a.label} size={42} variant="soft" disabled={thinking} icon={<a.Icon size={19} color={c.depth.pillText} />} onPress={() => act(a)} />
+              ))}
+              <IconButton label={t('m.live.more')} size={42} variant="soft" icon={<ChevronUp size={20} color={c.text} />} onPress={openMore} />
             </View>
           ) : null}
           {consent && !micOn ? (
