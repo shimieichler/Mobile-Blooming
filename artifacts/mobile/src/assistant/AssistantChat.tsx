@@ -1,4 +1,4 @@
-/** The Assistant: questions about the office by typing or talking, always with the words on screen. It can only read. */
+/** The Assistant: questions about the office by typing or talking, always with the words on screen. An administrator can also have it prepare changes, saved only after Approve. */
 import { File } from 'expo-file-system';
 import { useFocusEffect } from 'expo-router';
 import { ArrowUp, AudioLines, ChevronRight, FileText, Plus, RotateCcw, Square, SquarePen, X } from 'lucide-react-native';
@@ -9,9 +9,10 @@ import { KeyboardAvoidingView, useKeyboardState } from 'react-native-keyboard-co
 import { action } from '@/src/api/live';
 import { Button, IconButton, Input, T } from '@/src/components/ui';
 import { useVoice } from '@/src/live/voice';
-import { useOpenRow } from '@/src/platform/open';
+import { useGoTo, useOpenRow } from '@/src/platform/open';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing } from '@/src/theme/tokens';
+import { Changes } from './Changes';
 import { useAssistant, type AskFile, type Exchange } from './AssistantProvider';
 
 const EXAMPLES = ['m.ask.ex1', 'm.ask.ex2', 'm.ask.ex3', 'm.ask.ex4'];
@@ -42,7 +43,7 @@ function Mine({ text, faint }: { text: string; faint?: boolean }) {
   const { t } = useTranslation();
   const { c, rtl } = useTheme();
   return (
-    <View accessible accessibilityLabel={`${t('m.ask.you')}: ${text}`} style={{ alignSelf: rtl.alignEnd, maxWidth: '88%', opacity: faint ? 0.6 : 1, backgroundColor: c.primarySoft, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 10 }}>
+    <View accessible accessibilityLabel={`${t('m.ask.you')}: ${text}`} style={{ alignSelf: rtl.alignEnd, maxWidth: '88%', opacity: faint ? 0.6 : 1, ...c.depth.row, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 10 }}>
       <T>{text}</T>
     </View>
   );
@@ -52,6 +53,7 @@ function Entry({ entry, onRetry }: { entry: Exchange; onRetry: () => void }) {
   const { t } = useTranslation();
   const { c, mirror, rtl } = useTheme();
   const openRow = useOpenRow();
+  const { mark } = useAssistant();
   return (
     <View style={{ gap: 12 }}>
       <Mine text={entry.question} />
@@ -63,7 +65,8 @@ function Entry({ entry, onRetry }: { entry: Exchange; onRetry: () => void }) {
           </T>
         </View>
       ) : null}
-      {entry.answer !== undefined ? <T selectable>{entry.answer}</T> : entry.error ? null : <T muted>{t('m.ask.thinking')}</T>}
+      {entry.answer !== undefined ? (entry.answer ? <T selectable>{entry.answer}</T> : null) : entry.error ? null : <T muted>{t('m.ask.thinking')}</T>}
+      {entry.proposals?.length ? <Changes proposals={entry.proposals} state={entry.state ?? 'open'} onState={(state) => mark(entry.id, state)} /> : null}
       {entry.links?.map((link) => {
         const open = openRow(link);
         return open ? (
@@ -91,6 +94,7 @@ export function AssistantChat({ header, bottomInset }: { header: (right: React.R
   const { t } = useTranslation();
   const { c, rtl } = useTheme();
   const { entries, ask, clear } = useAssistant();
+  const goTo = useGoTo();
   const voice = useVoice(voiceToken);
   const { phase, reason, caption, say, stop, interrupt, start, turn } = voice;
   const typing = useKeyboardState((s) => s.isVisible);
@@ -111,9 +115,10 @@ export function AssistantChat({ header, bottomInset }: { header: (right: React.R
     setText('');
     setFile(undefined);
     setFileError(false);
-    const answer = await ask(words, spoken ? 'voice' : 'text', with_);
+    const reply = await ask(words, spoken ? 'voice' : 'text', with_);
     // Said aloud only while the conversation is still on.
-    if (answer && spoken) say(answer);
+    if (reply?.words && spoken) say(reply.words);
+    if (reply?.go) goTo(reply.go);
   };
   // Spoken words become a question exactly as typed ones do.
   useEffect(() => {

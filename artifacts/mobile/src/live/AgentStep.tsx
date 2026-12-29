@@ -30,7 +30,7 @@ import type { VoiceConsent } from './AgentSession';
 import type { Voice } from './voice';
 
 type Person = { id: string; name: string; role: string; canCall: boolean; canEmail: boolean };
-type Answer = { taskId: string; version: number; answer: string; contacts: Person[]; step: 'call' | 'email' | 'schedule' | 'complete' | 'outcome' | 'clarify' | 'none'; outcome?: string; email?: { subject: string; body: string } };
+type Answer = { taskId: string; version: number; answer: string; contacts: Person[]; step: 'call' | 'email' | 'schedule' | 'complete' | 'outcome' | 'clarify' | 'none'; outcome?: string; email?: { subject: string; body: string }; /** The person named for the e-mail. */ recipient?: string };
 export type Exchange = { question: string; answer: string; spoken: string; details?: Answer };
 type Mode = 'brief' | 'ask' | 'start' | 'email';
 type Props = { id: string; fromSelection: boolean; voice: Voice; agreed: VoiceConsent; greeted: React.RefObject<boolean>; typing: [boolean, (on: boolean) => void]; memory: React.RefObject<Map<string, Exchange[]>>; onSkip: () => void; onHold: (held: boolean) => void };
@@ -85,6 +85,7 @@ function Step({ id, task, zone, guide, fromSelection, voice, agreed, greeted, ty
   const [dialled, setDialled] = useState<string | null>(null);
   const [calling, setCalling] = useState(false);
   const [email, setEmail] = useState<Answer['email'] | null>(null);
+  const [mailTo, setMailTo] = useState<string | null>(null);
   const serial = useRef(0);
   const scroller = useRef<ScrollViewInstance>(null);
 
@@ -117,6 +118,7 @@ function Step({ id, task, zone, guide, fromSelection, voice, agreed, greeted, ty
       const answer = await action<Answer>('work_conversation', { taskId: id, version: task.version, question: question.slice(0, 600), mode, history });
       if (mine !== serial.current) return;
       setAsked(null);
+      if (answer.recipient) setMailTo(answer.recipient);
       if (answer.email) setEmail(answer.email);
       post(answer.answer, question, answer);
     } catch (e) {
@@ -533,7 +535,7 @@ function Step({ id, task, zone, guide, fromSelection, voice, agreed, greeted, ty
           ))}
         </View>
       </Sheet>
-      {email ? <EmailDraft email={email} people={people.filter((p) => p.canEmail)} onChange={setEmail} onLeave={voice.stop} /> : null}
+      {email ? <EmailDraft key={mailTo ?? ''} to={mailTo} onTo={setMailTo} email={email} people={people.filter((p) => p.canEmail)} onChange={setEmail} onLeave={voice.stop} /> : null}
     </View>
   );
 }
@@ -547,7 +549,7 @@ function Bubble({ text, mine = false, faint = false }: { text: string; mine?: bo
       <T variant="caption" muted>
         {t(mine ? 'guide.you' : 'guide.agent')}
       </T>
-      <View style={mine ? { backgroundColor: c.primarySoft, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10 } : undefined}>
+      <View style={mine ? { ...c.depth.row, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10 } : undefined}>
         <T>{text}</T>
       </View>
     </View>
@@ -597,11 +599,11 @@ function Review({ task, draft, saving, called, onChange, onDiscard, onSave }: { 
 }
 
 /** A draft to correct, copy or open in the phone's own e-mail app. Nothing is sent from here. */
-function EmailDraft({ email, people, onChange, onLeave }: { email: NonNullable<Answer['email']>; people: Person[]; onChange: (e: Answer['email'] | null) => void; onLeave: () => void }) {
+function EmailDraft({ email, people, to: named, onTo, onChange, onLeave }: { to: string | null; onTo: (id: string) => void; email: NonNullable<Answer['email']>; people: Person[]; onChange: (e: Answer['email'] | null) => void; onLeave: () => void }) {
   const { t } = useTranslation();
   const { rtl } = useTheme();
   const [copied, setCopied] = useState(false);
-  const [to, setTo] = useState<string | null>(people.length === 1 ? people[0]!.id : null);
+  const to = named && people.some((p) => p.id === named) ? named : people.length === 1 ? people[0]!.id : null;
   const contact = useContact(to ?? '').data?.contact;
   const address = contact && contact.id === to && !contact.preferences.doNotContact ? contact.emails[0] : undefined;
   const set = (part: Partial<typeof email>) => {
@@ -618,7 +620,7 @@ function EmailDraft({ email, people, onChange, onLeave }: { email: NonNullable<A
       {people.length ? (
         <View style={{ ...rtl.row, flexWrap: 'wrap', gap: 8 }}>
           {people.map((p) => (
-            <Pill key={p.id} label={[p.name, p.role].filter(Boolean).join(' · ')} selected={p.id === to} onPress={() => setTo(p.id)} />
+            <Pill key={p.id} label={[p.name, p.role].filter(Boolean).join(' · ')} selected={p.id === to} onPress={() => onTo(p.id)} />
           ))}
         </View>
       ) : null}

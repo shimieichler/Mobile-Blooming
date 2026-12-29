@@ -114,7 +114,6 @@ const SIZE = 104;
 const THICK = 7;
 /** Shares of one whole: a thin ring with its total in the middle, and each share by name. */
 function RingChart({ title, onOpen, source, slices, centre, caption, empty, shown }: { title: string; onOpen: () => void; source: Source[]; slices: Slice[]; centre: string | number; caption: string; empty: string; shown?: (n: number) => string }) {
-  const { t } = useTranslation();
   const { c, rtl } = useTheme();
   const failed = source.find((s) => s.isError && !s.data);
   const whole = slices.reduce((sum, s) => sum + s.value, 0);

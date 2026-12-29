@@ -944,7 +944,7 @@
   "guide.repeat": "Repeat",
   "guide.turnOn": "Turn on microphone",
   "guide.turnOff": "Turn off microphone",
-  "guide.disclosure": "This paid pilot sends microphone audio and spoken replies to ElevenLabs. Claude receives your questions and relevant task context. The conversation is kept in memory for this session only. Avoid sensitive details. Stop before outside calls. Voice stops after 90 seconds idle or 10 minutes total.",
+  "guide.disclosure": "Your voice is sent to ElevenLabs, an outside service, so the assistant can hear you and answer. Turn the microphone off before calling a client.",
   "guide.textOnly": "Keep typing",
   "guide.reply": "Type your reply…",
   "guide.send": "Send reply",
@@ -1479,5 +1479,11 @@
   "assistant.changeRow": "{{kind}}: {{title}}",
   "assistant.tiedTo": "Linked to {{names}}",
   "team.openN": "{{n}} open",
+  "m.calendar.addOn": "New task on this day",
+  "m.task.activity": "Activity",
+  "m.task.link": "Link",
+  "m.task.linkTo": "Link to",
+  "m.task.unlink": "Unlink",
+  "m.task.addNotes": "Add notes",
   "m.ask.saveFailed": "It could not be saved. Try again."
 }

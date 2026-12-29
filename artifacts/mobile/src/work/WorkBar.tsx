@@ -3,7 +3,7 @@ import { AudioLines, Play, Sparkles, X } from 'lucide-react-native';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
-import { Button, HScroll, IconButton, Pill } from '@/src/components/ui';
+import { Button, HScroll, Pill } from '@/src/components/ui';
 import type { RowsAnswer, RowsRequest } from '@/src/platform/api';
 import { useCanWork, usePage } from '@/src/platform/hooks';
 import { useTheme } from '@/src/theme/ThemeProvider';

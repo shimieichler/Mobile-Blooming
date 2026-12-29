@@ -63,7 +63,7 @@ export async function request<T>(method: 'GET' | 'POST', path: string, body?: un
   }
 }
 /** `proposed`: the change was suggested by the agent and confirmed by the person, which the platform keeps on record. */
-export const action = <T>(name: string, inputs: unknown, proposed?: { source: 'ai'; reason: string }, waitMs?: number) => request<T>('POST', `/actions/${name}`, { inputs, ...(proposed ? { proposed } : {}) }, { 'Idempotency-Key': randomUUID() }, waitMs);
+export const action = <T>(name: string, inputs: unknown, proposed?: { source: 'ai'; reason: string }, waitMs?: number, key: string = randomUUID()) => request<T>('POST', `/actions/${name}`, { inputs, ...(proposed ? { proposed } : {}) }, { 'Idempotency-Key': key }, waitMs);
 
 // ---------- what the platform sends ----------
 type Ref = { type: string; id: string; title: string };

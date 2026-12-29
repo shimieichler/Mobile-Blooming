@@ -4,6 +4,7 @@ import { Pencil, Plus } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import { Badge, Button, Card, Divider, KV, ListSkeleton, SectionHeader, T } from '@/src/components/ui';
 import { useTheme } from '@/src/theme/ThemeProvider';
+import { dateTime } from '@/src/i18n/format';
 import { openUrl, telUrl } from '@/src/utils/phone';
 import type { Column, Page, PlatformRow, RowCtx, ViewNode } from './api';
 import { WorkBar } from '@/src/work/WorkBar';
@@ -12,11 +13,47 @@ import { canEdit } from './EditField';
 import { useCanWork, useMaking, useRows } from './hooks';
 import { useOpenRow } from './open';
 import { RowItem, toneOf } from './RowItem';
-import { cellOf, isBlank, levelOf, reasonsOf, refsOf, rowOf, shownColumns, tonedOf, wordsOf } from './values';
+import { cellOf, isBlank, levelOf, readable, reasonsOf, refsOf, rowOf, shownColumns, tonedOf, wordsOf } from './values';
 
 const fieldsOf = (n: ViewNode): string[] => (Array.isArray(n.settings.fields) ? (n.settings.fields as string[]) : n.settings.panel === 'links' ? ['links'] : []);
 const REFS_SHOWN = 5;
 const e164 = (number: string) => telUrl(number.startsWith('+') ? number : '+' + number.replace(/\D/g, ''));
+
+/** Two short facts stand side by side; a longer one keeps the whole line (as on the web). */
+const SHORT = 18;
+const isShort = (column: Column, value: unknown, words: string) => {
+  if (refsOf(value).length) return false;
+  if (['date', 'money'].includes(column.type)) return true;
+  return column.type !== 'datetime' && column.type !== 'phone' && !Array.isArray(value) && words.length <= SHORT;
+};
+/** The fields of a card, each its name over its value. */
+function Facts({ columns, row, onEdit }: { columns: Column[]; row: PlatformRow; onEdit?: (column: Column) => void }) {
+  const { t } = useTranslation();
+  const { c, lang, rtl } = useTheme();
+  return (
+    <View style={{ ...rtl.row, flexWrap: 'wrap', rowGap: 12 }}>
+      {columns.map((x) => {
+        const value = cellOf(row, x.field);
+        const words = wordsOf(x, value, { t, lang });
+        if (refsOf(value).length) return <View key={x.field} style={{ width: '100%' }}><Field column={x} row={row} /></View>;
+        const edit = onEdit && canEdit(x, row) ? () => onEdit(x) : undefined;
+        const dial = !edit && x.type === 'phone' && typeof value === 'string' && value ? () => void openUrl(e164(value)) : undefined;
+        const press = edit ?? dial;
+        return (
+          <Pressable key={x.field} onPress={press} disabled={!press} accessibilityRole={press ? 'button' : undefined} accessibilityLabel={edit ? `${t('m.form.edit')}: ${x.label}` : undefined} style={({ pressed }) => ({ width: isShort(x, value, words) ? '50%' : '100%', ...rtl.padding({ end: 10 }), opacity: pressed ? 0.6 : 1 })}>
+            <View style={{ ...rtl.row, alignItems: 'center', gap: 5 }}>
+              <T variant="caption" muted numberOfLines={1} style={{ flexShrink: 1 }}>
+                {x.label}
+              </T>
+              {edit ? <Pencil size={11} color={c.textMuted} /> : null}
+            </View>
+            <T color={dial ? (c.isDark ? c.primary : c.primaryPressed) : undefined}>{words}</T>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
 
 /** One field: its name, and its value; a linked record opens, a phone number dials. */
 function Field({ column, row, onEdit }: { column: Column; row: PlatformRow; onEdit?: (column: Column) => void }) {
@@ -75,16 +112,14 @@ export function RecordCards({ page, id, omit = [], onEdit }: { page: Page; id: s
     <>
       {stats.length ? (
         <Card>
-          {stats.flatMap((g) => g.columns.map((x) => <Field key={x.field} column={x} row={row} onEdit={onEdit} />))}
+          <Facts columns={stats.flatMap((g) => g.columns)} row={row} onEdit={onEdit} />
         </Card>
       ) : null}
       {groups.filter((g) => g.n.slot !== 'stats').map(({ n, columns }) => (
         <View key={n.id}>
           <SectionHeader title={n.label} style={{ paddingHorizontal: 0, marginTop: 6 }} />
           <Card>
-            {columns.map((x) => (
-              <Field key={x.field} column={x} row={row} onEdit={onEdit} />
-            ))}
+            <Facts columns={columns} row={row} onEdit={onEdit} />
           </Card>
         </View>
       ))}
@@ -168,11 +203,15 @@ export function RecordHeading({ page, id, edit, children }: { page: Page; id: st
 }
 
 export type RecordTab = { key: string; label: string; lists: ViewNode[]; count?: number };
+const TIMELINE = 'events.timeline';
+/** What the record has one of (a deal's buyer, seller, house): cards beside the page on the web, over the tabs here. */
+const isLinked = (n: ViewNode) => n.slot === 'cards' && typeof n.settings.list === 'string' && n.settings.list !== TIMELINE;
+export const LinkedLists = ({ page, ctx }: { page: Page; ctx: RowCtx }) => page.view.children.filter(isLinked).map((n) => <RecordList key={n.id} node={n} ctx={ctx} titled />);
 /** The record's tabs that hold lists. One the platform hides when empty is left out while it is. */
 export function recordTabs(page: Page): RecordTab[] {
   const tabs: RecordTab[] = [];
   for (const n of page.view.children) {
-    if (typeof n.settings.list !== 'string') continue;
+    if (typeof n.settings.list !== 'string' || isLinked(n)) continue;
     const count = page.counts.answer.nodes.find((x) => x.id === n.id)?.value;
     if (n.settings.hide_empty === true && count === 0) continue;
     const key = typeof n.settings.tab === 'string' ? n.settings.tab : n.id;
@@ -181,6 +220,52 @@ export function recordTabs(page: Page): RecordTab[] {
     else tabs.push({ key, label: n.label, lists: [n], ...(typeof count === 'number' ? { count } : {}) });
   }
   return tabs;
+}
+
+type Said = { value: unknown; words?: string[]; hidden?: number };
+type EventParts = { type: { label: string }; at: string; actor: { label: string } | null; source: { label: string }; rule: { label: string } | null; changes: { field: { key: string; label: string; type: string }; old: Said; new: Said }[] };
+/** What happened to a record, newest first: one small raised card each, in the platform's own words. */
+export function Activity({ rows, more, loading }: { rows: PlatformRow[]; more?: () => void; loading?: boolean }) {
+  const { t } = useTranslation();
+  const { c, lang, rtl } = useTheme();
+  const said = (v: Said, type: string) => (v.words?.length ? v.words.join(', ') : isBlank(v.value) ? '' : wordsOf({ type }, v.value, { t, lang }));
+  return (
+    <View style={{ gap: 8 }}>
+      {rows.map((r) => {
+        const p = r.extras?.parts as EventParts | undefined;
+        if (!p?.type) return null;
+        return (
+          <View key={r.id} style={{ ...c.depth.row, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, gap: 4 }}>
+            <T variant="small" style={{ fontWeight: '600' }}>
+              {p.type.label}
+            </T>
+            {p.changes.map((x) => {
+              const was = said(x.old, x.field.type);
+              return (
+                <T key={x.field.key} variant="small">
+                  <T variant="small" muted>
+                    {x.field.label}:{' '}
+                  </T>
+                  {was ? <T variant="small" muted style={{ textDecorationLine: 'line-through' }}>{was}</T> : null}
+                  {was ? (rtl.isRTL ? ' ← ' : ' → ') : null}
+                  {said(x.new, x.field.type) || '—'}
+                </T>
+              );
+            })}
+            <View style={{ ...rtl.row, justifyContent: 'space-between', gap: 8 }}>
+              <T variant="caption" muted>
+                {p.actor?.label ?? p.rule?.label ?? p.source.label}
+              </T>
+              <T variant="caption" muted tabular>
+                {dateTime(readable(p.at), lang)}
+              </T>
+            </View>
+          </View>
+        );
+      })}
+      {more ? <Button title={t('m.list.more')} variant="ghost" loading={loading} onPress={more} /> : null}
+    </View>
+  );
 }
 
 /** A list inside a record (its tasks, its deals), with the list's own name. */
@@ -210,7 +295,9 @@ export function RecordList({ node, ctx, titled }: { node: ViewNode; ctx: RowCtx;
       ) : !answer ? (
         <Button title={t('common.retry')} variant="secondary" onPress={() => void rows.refetch()} />
       ) : (
-        <Card padded={false} style={{ overflow: 'hidden' }}>
+        ask.list === TIMELINE && items.length ? (
+          <Activity rows={items} more={rows.hasNextPage ? () => void rows.fetchNextPage() : undefined} loading={rows.isFetchingNextPage} />
+        ) : <Card padded={false}>
           {items.length === 0 ? (
             <T muted variant="small" style={{ padding: 16 }}>
               {(typeof node.settings.empty === 'string' && node.settings.empty) || answer.emptyText || t('m.list.empty')}

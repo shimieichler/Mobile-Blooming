@@ -1,19 +1,21 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { AlarmClock, Building2, Check, FileSignature, Handshake, Pencil, RotateCcw, User } from 'lucide-react-native';
+import { AlarmClock, Check, FileSignature, Pencil, Phone, RotateCcw } from 'lucide-react-native';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PriorityBadge, taskTypeIcon } from '@/src/components/domain';
 import { ScreenHeader } from '@/src/components/ScreenHeader';
-import { Badge, Button, Card, EmptyState, ErrorState, IconButton, KV, ListSkeleton, Screen, SectionHeader, T, useToast } from '@/src/components/ui';
+import { Badge, Button, Card, EmptyState, ErrorState, IconButton, KV, ListSkeleton, Screen, T, useToast } from '@/src/components/ui';
 import { useCalls } from '@/src/features/calls';
 import { useTask } from '@/src/features/hooks';
 import { useTaskActions } from '@/src/features/useTaskActions';
-import { dateTime, dueLabel, money, relative } from '@/src/i18n/format';
-import { useWord } from '@/src/platform/hooks';
+import { dateTime, dueLabel, relative } from '@/src/i18n/format';
+import { usePage, useWord } from '@/src/platform/hooks';
+import { TaskActivity, TaskNotes, TaskRelated } from '@/src/platform/TaskParts';
+import { rowOf } from '@/src/platform/values';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { radius, spacing } from '@/src/theme/tokens';
+import { spacing } from '@/src/theme/tokens';
 import { errorKey } from '@/src/utils/errorKey';
 import { effectiveStatus, isOverdue } from '@/src/utils/priority';
 
@@ -28,6 +30,9 @@ export default function TaskDetailScreen() {
   const q = useTask(id);
   const actions = useTaskActions();
   const word = useWord();
+  const ctx = { type: 'task', id };
+  const page = usePage({ ctx });
+  const row = rowOf(page.data, id);
 
   if (q.isLoading) {
     return (
@@ -48,7 +53,7 @@ export default function TaskDetailScreen() {
     );
   }
 
-  const { task, contact, property, deal } = q.data;
+  const { task, contact } = q.data;
   const status = effectiveStatus(task);
   const overdue = isOverdue(task);
   const due = task.dueAt && dueLabel(task.dueAt, lang, { today: t('common.today'), tomorrow: t('m.newTask.tomorrow'), yesterday: t('m.timeline.yesterday') });
@@ -89,79 +94,29 @@ export default function TaskDetailScreen() {
           </View>
         </Card>
 
-        {task.description ? (
-          <View>
-            <T variant="label" muted style={{ marginBottom: 6 }}>
-              {t('m.task.description')}
-            </T>
-            <T>{task.description}</T>
-          </View>
-        ) : null}
         {task.summary ? (
           <Card style={{ backgroundColor: c.primarySoft }}>
             <T variant="small">{task.summary}</T>
           </Card>
         ) : null}
 
-        {task.relatedTitle && !task.relatedContactId ? (
-          <Card>
-            <KV label={t('m.tasks.related')} value={task.relatedTitle} />
-          </Card>
+        {contact && !contact.preferences.doNotContact && contact.phones.length ? (
+          <Button title={`${t('contact.call')} · ${contact.firstName} ${contact.lastName}`} variant="secondary" fullWidth icon={<Phone size={17} color={c.primary} />} onPress={() => startCall(contact, { task })} />
         ) : null}
-        {(contact || property || deal) && (
-          <View style={{ gap: 8 }}>
-            <SectionHeader title={t('m.tasks.related')} style={{ paddingHorizontal: 0 }} />
-            {contact ? (
-              <Card onPress={() => router.push(`/contact/${contact.id}`)}>
-                <View style={{ ...rtl.row, alignItems: 'center', gap: 12 }}>
-                  <User size={20} color={c.primary} />
-                  <View style={{ flex: 1 }}>
-                    <T variant="bodyStrong">
-                      {contact.firstName} {contact.lastName}
-                    </T>
-                    <T variant="small" muted>
-                      {contact.roles.map((r) => word('contactTypes', r)).join(' · ')}
-                    </T>
-                  </View>
-                  <Pressable onPress={() => startCall(contact, { task })} style={{ paddingHorizontal: 14, height: 34, borderRadius: radius.pill, backgroundColor: c.primaryFill, justifyContent: 'center' }}>
-                    <T variant="small" color={c.onPrimary}>
-                      {t('contact.call')}
-                    </T>
-                  </Pressable>
-                </View>
-              </Card>
-            ) : null}
-            {property ? (
-              <Card onPress={() => router.push(`/row/property/${property.id}`)}>
-                <View style={{ ...rtl.row, alignItems: 'center', gap: 12 }}>
-                  <Building2 size={20} color={c.primary} />
-                  <View style={{ flex: 1 }}>
-                    <T variant="bodyStrong">{property.address.street}</T>
-                    <T variant="small" muted>
-                      {property.address.city}
-                      {property.status ? ` · ${t(`enum.propertyStatus.${property.status}`)}` : ''}
-                    </T>
-                  </View>
-                </View>
-              </Card>
-            ) : null}
-            {deal ? (
-              <Card>
-                <View style={{ ...rtl.row, alignItems: 'center', gap: 12 }}>
-                  <Handshake size={20} color={c.primary} />
-                  <View style={{ flex: 1 }}>
-                    <T variant="bodyStrong">
-                      {t('m.task.deal')} · {t(`stages.${deal.stage}`)} · {money(deal.price)}
-                    </T>
-                  </View>
-                </View>
-              </Card>
-            ) : null}
-          </View>
+        {page.data && row ? (
+          <>
+            <TaskRelated page={page.data} row={row} ctx={ctx} />
+            <TaskNotes page={page.data} row={row} ctx={ctx} />
+            <TaskActivity page={page.data} ctx={ctx} />
+          </>
+        ) : page.isError ? (
+          <Button title={t('common.retry')} variant="secondary" fullWidth onPress={() => void page.refetch()} />
+        ) : (
+          <ListSkeleton rows={2} />
         )}
       </ScrollView>
 
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: spacing.lg, paddingBottom: insets.bottom + 12, backgroundColor: c.bg, borderTopWidth: 1, borderTopColor: c.border, ...rtl.row, gap: 10 }}>
+      <View style={{ position: 'absolute', left: spacing.md, right: spacing.md, bottom: insets.bottom + 10, padding: 9, borderRadius: 30, ...c.depth.bar, ...rtl.row, gap: 10 }}>
         {status === 'done' && task.can?.reopen === false ? null : status === 'done' ? (
           <Button title={t('tasks.reopen')} variant="secondary" fullWidth icon={<RotateCcw size={18} color={c.primary} />} onPress={() => actions.reopen.mutate(task.id, { onSuccess: () => toast.show(t('m.task.reopened'), 'success'), onError: (e) => toast.show(t(errorKey(e)), 'error') })} />
         ) : (

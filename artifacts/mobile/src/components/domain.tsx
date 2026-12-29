@@ -160,9 +160,11 @@ export function TaskCard({
   // end-to-start = complete, start-to-end = snooze (physical left/right flip in RTL)
   const leftIsSnooze = !isRTL;
   return (
-    <View style={{ paddingHorizontal: spacing.lg }}>
+    <View style={{ paddingHorizontal: spacing.lg - 6 }}>
+      {/* The swipe cuts off what stands past it, so the card's shadow gets its room inside. */}
       <ReanimatedSwipeable
         ref={ref}
+        childrenContainerStyle={{ paddingHorizontal: 6, paddingTop: 2, paddingBottom: 12 }}
         friction={2}
         leftThreshold={70}
         rightThreshold={70}

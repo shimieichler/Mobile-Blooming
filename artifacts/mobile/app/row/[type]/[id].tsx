@@ -11,7 +11,7 @@ import { EditField, HeadingEdit } from '@/src/platform/EditField';
 import { RecordMenu } from '@/src/platform/RecordMenu';
 import { StageMove } from '@/src/platform/StageMove';
 import type { Column } from '@/src/platform/api';
-import { RecordCards, RecordHeading, RecordInsets, RecordList, recordTabs } from '@/src/platform/RecordParts';
+import { LinkedLists, RecordCards, RecordHeading, RecordInsets, RecordList, recordTabs } from '@/src/platform/RecordParts';
 import { rowOf } from '@/src/platform/values';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing } from '@/src/theme/tokens';
@@ -57,6 +57,7 @@ export default function RecordScreen() {
         </RecordHeading>
         <RecordCards page={page.data} id={id} onEdit={setEditing} />
         <RecordInsets page={page.data} ctx={ctx} />
+        <LinkedLists page={page.data} ctx={ctx} />
         {tabs.length > 1 ? (
           <View style={{ marginHorizontal: -spacing.lg, marginTop: 6 }}>
             <SegmentedControl scrollable value={tab!.key} onChange={setPicked} options={tabs.map((x) => ({ value: x.key, label: x.label, count: x.count }))} />

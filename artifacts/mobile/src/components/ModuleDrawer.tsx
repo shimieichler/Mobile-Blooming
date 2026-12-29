@@ -7,13 +7,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NavItem } from '@/src/platform/api';
 import { DataIcon } from '@/src/platform/DataIcon';
 import { useShell } from '@/src/platform/hooks';
+import { PAGES } from '@/src/platform/open';
 import { useMe } from '@/src/store/auth';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, shadow, spacing } from '@/src/theme/tokens';
 import { Avatar, Button, Divider, IconButton, T } from './ui';
 
-/** Where a menu page opens in this app when it has a screen of its own; any other page opens the general list screen. */
-const OWN: Record<string, string> = { '/today': '/work', '/tasks': '/tasks', '/contacts': '/contacts', '/dashboard': '/dashboard', '/calendar': '/calendar', '/team': '/team', '/inbox': '/inbox' };
 /** Pages this app has a first part of while the platform still calls them planned: the Inbox shows the calls. */
 const STARTED = new Set(['/inbox']);
 /** Pages of the platform that are not lists and have no screen here yet. */
@@ -48,7 +47,7 @@ export function ModuleDrawer({ visible, onClose }: { visible: boolean; onClose: 
   if (!mounted) return null;
 
   const sections = shell.data?.nav.sidebar.sections ?? [];
-  const entry = (i: NavItem): Entry => ({ key: i.key, label: i.label, icon: i.icon, route: (i.soon && !STARTED.has(i.path)) || NOT_HERE.has(i.path) ? undefined : (OWN[i.path] ?? '/list' + i.path) });
+  const entry = (i: NavItem): Entry => ({ key: i.key, label: i.label, icon: i.icon, route: (i.soon && !STARTED.has(i.path)) || NOT_HERE.has(i.path) ? undefined : (PAGES[i.path] ?? '/list' + i.path) });
   const open = (m: Entry) => {
     onClose();
     if (m.route && m.route !== pathname) router.navigate(m.route as never);

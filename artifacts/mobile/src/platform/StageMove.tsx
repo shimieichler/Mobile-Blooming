@@ -113,7 +113,7 @@ export function StageMove({ page, row, ctx, column }: { page: Page; row: Platfor
         disabled={locked}
         accessibilityRole="button"
         accessibilityLabel={`${column.label}: ${cell?.label ?? ''}`}
-        style={({ pressed }) => ({ ...rtl.row, alignItems: 'center', gap: 8, alignSelf: rtl.alignStart, minHeight: 40, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: c.primarySoft, opacity: pressed ? 0.7 : 1 })}
+        style={({ pressed }) => ({ ...rtl.row, alignItems: 'center', gap: 8, alignSelf: rtl.alignStart, paddingVertical: 7, paddingHorizontal: 16, borderRadius: radius.pill, ...c.depth.pill, opacity: pressed ? 0.7 : 1 })}
       >
         <T variant="bodyStrong" color={c.primary}>
           {cell?.label ?? '—'}

@@ -901,6 +901,13 @@ addWeb('team', {
   "overdueN": ["{{count}} overdue", "{{count}} פאַרשפּעטיקט"],
 });
 Object.assign(m, {
+  "guide.disclosure": ["Your voice is sent to ElevenLabs, an outside service, so the assistant can hear you and answer. Turn the microphone off before calling a client.", "אייער קול ווערט געשיקט צו ElevenLabs, א דרויסנדיגע סערוויס, כדי דער אסיסטענט זאל אייך הערן און ענטפערן. לעשט אויס דעם מיקראפאן איידער איר רופט א קליענט."],
+  'm.calendar.addOn': ['New task on this day', 'נײַע אויפגאַבע אויף דעם טאָג'],
+  'm.task.activity': ['Activity', 'טעטיקייט'],
+  'm.task.link': ['Link', 'פֿאַרבינדן'],
+  'm.task.linkTo': ['Link to', 'פֿאַרבינדן צו'],
+  'm.task.unlink': ['Unlink', 'אָפּבינדן'],
+  'm.task.addNotes': ['Add notes', 'לייגט צו הערות'],
   'm.ask.saveFailed': ['It could not be saved. Try again.', 'עס האָט זיך נישט געקענט אויפהיטן. פּרוּווט נאָכאַמאָל.'],
 });
 // Align mobile-only Yiddish with the web glossary (no rafe dot, אויפגאַבע for task, etc.).

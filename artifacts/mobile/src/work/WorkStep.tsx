@@ -13,7 +13,7 @@ import { refreshAfterTask, useContact } from '@/src/features/hooks';
 import { dateTime } from '@/src/i18n/format';
 import type { Column, PlatformRow, ViewNode } from '@/src/platform/api';
 import { usePage, useRows, useShell } from '@/src/platform/hooks';
-import { RecordCards, RecordHeading, RecordInsets, RecordList, recordTabs } from '@/src/platform/RecordParts';
+import { LinkedLists, RecordCards, RecordHeading, RecordInsets, RecordList, recordTabs } from '@/src/platform/RecordParts';
 import { isBlank, refsOf, rowOf, wordsOf } from '@/src/platform/values';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing } from '@/src/theme/tokens';
@@ -74,6 +74,7 @@ export function WorkStep({ entity, id, guided = false, onSkip, onHold }: { entit
         {top}
         <RecordInsets page={page.data} ctx={ctx} />
         <RecordCards page={page.data} id={id} />
+        <LinkedLists page={page.data} ctx={ctx} />
         {recordTabs(page.data).flatMap((tab) => tab.lists.map((n) => <RecordList key={n.id} node={n} ctx={ctx} titled />))}
       </KeyboardAwareScrollViewCompat>
     ) : page.isLoading ? (
