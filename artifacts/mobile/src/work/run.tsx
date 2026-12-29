@@ -33,7 +33,9 @@ export type WorkRun = {
   offset: number;
   more: string | null;
 };
-type Start = { request: RowsRequest; answer: RowsAnswer; name: string; known: string[]; selected: string[]; total: number; guided?: boolean };
+type Shape = { entity: string; columns: string[]; primary: string | null };
+/** The list as it was answered, or only its shape when it was started from the map. */
+type Start = { request: RowsRequest; answer: RowsAnswer | Shape; name: string; known: string[]; selected: string[]; total: number; guided?: boolean };
 /** The Live Agent guides tasks only, as on the web. */
 export const canGuide = (entity: string) => entity === 'task';
 type Work = {
@@ -76,7 +78,7 @@ export async function readAll(request: RowsRequest, from?: string) {
   } while (cursor && rows.length < MAX_ITEMS);
   return { rows, first: first!, more: cursor ?? null };
 }
-const shapeOf = (answer: RowsAnswer) => ({ entity: answer.view.entity, columns: answer.columns.filter((c) => c.inView).map((c) => c.field), primary: answer.display.settings.primary?.field ?? null });
+const shapeOf = (answer: RowsAnswer | Shape): Shape => (!('view' in answer) ? answer : { entity: answer.view.entity, columns: answer.columns.filter((c) => c.inView).map((c) => c.field), primary: answer.display.settings.primary?.field ?? null });
 
 const WorkContext = createContext<Work | null>(null);
 

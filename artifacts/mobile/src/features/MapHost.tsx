@@ -14,27 +14,26 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { ScreenHeader } from '@/src/components/ScreenHeader';
 import { EmptyState, ErrorState, T } from '@/src/components/ui';
+import type { RowsRequest } from '@/src/platform/api';
 import { useOpenRow } from '@/src/platform/open';
 import { useRefreshRecords } from '@/src/platform/writes';
 import { useAuth } from '@/src/store/auth';
 import { PLATFORM_URL } from '@/src/store/authConfig';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { openUrl } from '@/src/utils/phone';
+import { useWork } from '@/src/work/run';
+import { mapPageScript, mapRoom } from './mapPage';
 
-/** What the map page tells this app (the web's lib/in-app.ts). */
-type Said = { type: 'ready' | 'back' | 'signedOut' | 'failed' } | { type: 'open'; row: { type: string; id: string } } | { type: 'watch'; on: boolean };
+/** Work mode started on the map: the list as the map shows it, or the homes picked from it. */
+type MapRun = { request: RowsRequest; name: string; entity: string; items: string[]; columns: string[]; primary: string | null; total: number | null; picked: boolean };
+/** What the map page tells this app (the web's lib/in-app.ts, and mapPage.ts for work mode). */
+type Said = { type: 'ready' | 'back' | 'signedOut' | 'failed' } | { type: 'open'; row: { type: string; id: string } } | { type: 'watch'; on: boolean } | { type: 'work'; run: MapRun };
 /** A page that has not shown its map by now is taken as failed. */
 const SLOW_MS = 45_000;
 /** A page signed out again this soon will not stay signed in, so it is not tried again by itself. */
 const AGAIN_MS = 20_000;
 /** The page's own messages. Android gives the sender without a path, so without the slash an iPhone has after it. */
 const ours = (url: string) => url === PLATFORM_URL || url.startsWith(PLATFORM_URL + '/');
-/** On a wide screen, such as an open iPhone Duo, the page keeps room for the web's side menu, which is not there in this app. */
-const NO_MENU = `(function () {
-  var s = document.createElement('style');
-  s.textContent = 'html.in-app .on-map { --nav-room: 0px; }';
-  (document.head || document.documentElement).appendChild(s);
-})(); true;`;
 
 export function MapHost() {
   const shown = usePathname() === '/map';
@@ -52,6 +51,7 @@ function MapView({ shown }: { shown: boolean }) {
   const router = useRouter();
   const openRow = useOpenRow();
   const refresh = useRefreshRecords();
+  const work = useWork();
   const { getMapCode } = useAuth();
   const web = useRef<WebView<object>>(null);
   const [page, setPage] = useState<{ uri: string; n: number } | null>(null);
@@ -85,11 +85,11 @@ function MapView({ shown }: { shown: boolean }) {
     return () => clearTimeout(timer);
   }, [state, page]);
 
-  // The room at the top and bottom changes when an iPhone Duo is opened, closed or turned.
+  const room = mapRoom(insets);
   useEffect(() => {
     if (state !== 'ready') return;
-    web.current?.injectJavaScript(`(function (s) { s.setProperty('--app-top', '${Math.round(insets.top)}px'); s.setProperty('--app-bottom', '${Math.round(insets.bottom)}px'); })(document.documentElement.style); true;`);
-  }, [state, insets.top, insets.bottom]);
+    web.current?.injectJavaScript(room);
+  }, [state, room]);
 
   // The phone's place and compass, only while the map asks for them and is on the screen.
   const [watch, setWatch] = useState(false);
@@ -136,6 +136,10 @@ function MapView({ shown }: { shown: boolean }) {
     else if (said.type === 'back') back();
     else if (said.type === 'open') openRow(said.row)?.();
     else if (said.type === 'watch') setWatch(said.on);
+    else if (said.type === 'work') {
+      const { request, name, entity, columns, primary, items, total, picked } = said.run;
+      work.start({ request, name, answer: { entity, columns, primary }, known: items, selected: picked ? items : [], total: picked ? Infinity : (total ?? items.length) });
+    }
     else if (said.type === 'signedOut' && Date.now() - started.current > AGAIN_MS) void start();
     else setState('failed');
   };
@@ -149,7 +153,9 @@ function MapView({ shown }: { shown: boolean }) {
           ref={web}
           source={{ uri: page.uri }}
           onMessage={hear}
-          injectedJavaScript={NO_MENU}
+          injectedJavaScriptBeforeContentLoaded={mapPageScript}
+          // Again for a phone that skipped the first; it runs once.
+          injectedJavaScript={mapPageScript}
           onError={() => setState('failed')}
           onHttpError={(e) => (e.nativeEvent.url.startsWith(PLATFORM_URL) && e.nativeEvent.statusCode >= 500 ? setState('failed') : undefined)}
           onContentProcessDidTerminate={() => void start()}
@@ -168,8 +174,6 @@ function MapView({ shown }: { shown: boolean }) {
           contentInsetAdjustmentBehavior="never"
           automaticallyAdjustContentInsets={false}
           allowsBackForwardNavigationGestures={false}
-          // Beside iPhone Duo's clock and tabs bar, not under them.
-          containerStyle={{ marginLeft: insets.left, marginRight: insets.right }}
           style={{ flex: 1, backgroundColor: c.bg }}
         />
       ) : null}

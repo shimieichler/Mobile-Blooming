@@ -111,7 +111,7 @@ export default function TodayScreen() {
           {top.length === 0 ? (
             <EmptyState title={t('tasks.empty')} body={t('m.today.emptyPriorities')} />
           ) : (
-            <View style={{ gap: 10 }}>
+            <View style={{ gap: 8 }}>
               {top.map((task) => (
                 <TaskCard
                   key={task.id}
@@ -128,7 +128,7 @@ export default function TodayScreen() {
           {todayRest.length > 0 ? (
             <>
               <SectionHeader title={t('dashboard.todayFollowups')} />
-              <View style={{ gap: 10 }}>
+              <View style={{ gap: 8 }}>
                 {todayRest.map((task) => (
                   <TaskCard
                     key={task.id}

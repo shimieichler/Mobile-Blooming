@@ -4,3 +4,4 @@
 - [Hermes Intl limits](hermes-intl.md) — Expo Go has no Intl.RelativeTimeFormat; web-only Intl APIs crash on device, so hand-roll relative times.
 - [Native tab bar insets](native-tabs-insets.md) — iPhone glass bar covers bottom bars/lists under a header; browser preview never shows it.
 - [Android windows and WebView](android-windows-webview.md) — Modal under the clock, WebView message origin, blur needs a target; none show in the browser.
+- [Map page overrides](map-page-overrides.md) — map layout is injected CSS/JS over the web page; test it with a fake Google and stubbed API.
