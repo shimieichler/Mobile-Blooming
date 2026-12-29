@@ -6,14 +6,14 @@
  */
 import * as Location from 'expo-location';
 import { usePathname, useRouter } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
+import { StatusBar, useVerticalBarEdgeIOS } from 'expo-status-bar';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { ScreenHeader } from '@/src/components/ScreenHeader';
-import { EmptyState, ErrorState, T } from '@/src/components/ui';
+import { EmptyState, ErrorState, Screen, T } from '@/src/components/ui';
 import type { RowsRequest } from '@/src/platform/api';
 import { useOpenRow } from '@/src/platform/open';
 import { useRefreshRecords } from '@/src/platform/writes';
@@ -23,6 +23,7 @@ import { useTheme } from '@/src/theme/ThemeProvider';
 import { openUrl } from '@/src/utils/phone';
 import { useWork } from '@/src/work/run';
 import { mapPageScript, mapRoom } from './mapPage';
+import { SIDE_TABS } from './SideTabs';
 
 /** Work mode started on the map: the list as the map shows it, or the homes picked from it. */
 type MapRun = { request: RowsRequest; name: string; entity: string; items: string[]; columns: string[]; primary: string | null; total: number | null; picked: boolean };
@@ -85,7 +86,10 @@ function MapView({ shown }: { shown: boolean }) {
     return () => clearTimeout(timer);
   }, [state, page]);
 
-  const room = mapRoom(insets);
+  // The map goes under iPhone Duo's clock and tabs bar; what is on the map stays beside them.
+  const bar = useVerticalBarEdgeIOS() ? SIDE_TABS : 0;
+  const onLeft = insets.left > insets.right;
+  const room = mapRoom({ ...insets, left: onLeft ? Math.max(insets.left, bar) : insets.left, right: onLeft ? insets.right : Math.max(insets.right, bar) });
   useEffect(() => {
     if (state !== 'ready') return;
     web.current?.injectJavaScript(room);
@@ -132,8 +136,11 @@ function MapView({ shown }: { shown: boolean }) {
     } catch {
       return;
     }
-    if (said.type === 'ready') setState('ready');
-    else if (said.type === 'back') back();
+    if (said.type === 'ready') {
+      // Said again after the page reloads itself, which forgets its sides.
+      web.current?.injectJavaScript(room);
+      setState('ready');
+    } else if (said.type === 'back') back();
     else if (said.type === 'open') openRow(said.row)?.();
     else if (said.type === 'watch') setWatch(said.on);
     else if (said.type === 'work') {
@@ -178,7 +185,7 @@ function MapView({ shown }: { shown: boolean }) {
         />
       ) : null}
       {Platform.OS === 'web' || state !== 'ready' ? (
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: c.bg }]}>
+        <Screen style={StyleSheet.absoluteFill}>
           <ScreenHeader onBack={back} />
           {Platform.OS === 'web' ? (
             <EmptyState title={t('m.map.onPhone')} />
@@ -190,7 +197,7 @@ function MapView({ shown }: { shown: boolean }) {
               <T muted>{t('m.map.loading')}</T>
             </View>
           )}
-        </View>
+        </Screen>
       ) : null}
     </View>
   );

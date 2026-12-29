@@ -1,11 +1,10 @@
 import { useRouter } from 'expo-router';
-import { AudioLines, Play, Sparkles, X } from 'lucide-react-native';
+import { Play, Sparkles, X } from 'lucide-react-native';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { Button, HScroll, Pill } from '@/src/components/ui';
 import type { RowsAnswer, RowsRequest } from '@/src/platform/api';
-import { useCanWork, usePage } from '@/src/platform/hooks';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing } from '@/src/theme/tokens';
 import { canGuide, useWork, type WorkRun } from './run';
@@ -22,8 +21,9 @@ function useStart({ request, answer, name, items, known, selected = [], onClear 
   return {
     total,
     label: selected.length ? t('m.work.throughSelected', { n: selected.length }) : t('m.work.through', { count: total, items: what }),
-    go: (guided: boolean) => {
-      start({ request, answer, name, known, selected, total, guided });
+    // A task list opens beside the voice helper, any other list goes row by row, as on the web.
+    go: () => {
+      start({ request, answer, name, known, selected, total, guided: canGuide(answer.view.entity) });
       onClear?.();
     },
   };
@@ -58,8 +58,7 @@ export function WorkBar(props: Props) {
       <OpenRuns />
       {total ? (
         <View style={{ ...rtl.row, alignItems: 'center', gap: 10, paddingHorizontal: spacing.lg }}>
-          <Button title={`${t('m.work.standard')} · ${total}`} accessibilityLabel={label} variant="raised" size="lg" icon={<Play size={18} color={ink} />} onPress={() => go(false)} style={{ flex: 1, paddingHorizontal: 12 }} haptic />
-          {canGuide(props.answer.view.entity) ? <Button title={t('m.work.agent')} variant="raisedLight" size="lg" icon={<AudioLines size={18} color={ink} />} onPress={() => go(true)} style={{ flex: 1, paddingHorizontal: 12 }} haptic /> : null}
+          <Button title={`${t('m.work.agent')} · ${total}`} accessibilityLabel={label} variant="raised" size="lg" icon={<Play size={18} color={ink} />} onPress={go} style={{ flex: 1, paddingHorizontal: 12 }} haptic />
         </View>
       ) : null}
     </View>
@@ -69,10 +68,8 @@ export function WorkBar(props: Props) {
 /** The round floating buttons' size, and the space around them. */
 export const ROUND = 54;
 export const GAP = 12;
-/** The room the floating buttons take over the end of a list. */
-export const WORK_BUTTONS_HEIGHT = 3 * ROUND + 3 * GAP;
-/** The same for Home's two. */
-export const HOME_BUTTONS_HEIGHT = 2 * ROUND + 2 * GAP;
+/** The room the two floating buttons take over the end of a page. */
+export const WORK_BUTTONS_HEIGHT = 2 * ROUND + 2 * GAP;
 
 /** One raised round button, for floating over a page; `color` sets one apart from the main one. */
 export function RoundButton({ label, color, onPress, children }: { label: string; color?: string; onPress: () => void; children: React.ReactNode }) {
@@ -89,57 +86,50 @@ export function RoundButton({ label, color, onPress, children }: { label: string
   );
 }
 
-/** Home's way to the Work Mode page, in the same place as that page's own buttons, under the Live Agent over that page's first list. */
-export function WorkPageButtons({ label, bottomInset }: { label: string; bottomInset: number }) {
+/** The two buttons floating over a page: the Assistant above Work Mode. */
+function FloatingPair({ label, onWork, bottomInset, children }: { label: string; onWork?: () => void; bottomInset: number; children?: React.ReactNode }) {
   const { t } = useTranslation();
   const { c, rtl } = useTheme();
   const router = useRouter();
-  const { start } = useWork();
-  const canWork = useCanWork();
-  const ink = c.isDark ? c.primary : c.primaryPressed;
-  const page = usePage({ path: '/today' }).data;
-  const served = page?.rows;
-  const list = page?.view.children.find((n) => typeof n.settings.list === 'string' && n.settings.list === served?.request.list && n.display.renderer !== 'count') ?? page?.view;
-  const known = served?.answer.rows.map((r) => r.id) ?? [];
-  const total = served?.answer.total ?? known.length;
-  const guided = !!served && total > 0 && canWork(list) && canGuide(served.answer.view.entity);
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', bottom: bottomInset + GAP, ...rtl.position({ end: spacing.lg }), gap: GAP }}>
-      {guided ? (
-        <RoundButton label={t('m.work.agent')} color={c.primarySoft} onPress={() => start({ ...served, name: list?.label ?? served.answer.view.label, known, selected: [], total, guided: true })}>
-          <AudioLines size={24} color={ink} />
+    <View pointerEvents="box-none" style={{ position: 'absolute', bottom: bottomInset + GAP, ...rtl.position({ end: spacing.lg }), alignItems: 'center', gap: GAP }}>
+      {children}
+      <RoundButton label={t('m.tabs.assistant')} color={c.card} onPress={() => router.push('/ask' as never)}>
+        <Sparkles size={23} color={c.isDark ? c.primary : c.primaryPressed} />
+      </RoundButton>
+      {onWork ? (
+        <RoundButton label={label} onPress={onWork}>
+          <Play size={24} color="#FFFFFF" />
         </RoundButton>
       ) : null}
-      <RoundButton label={label} onPress={() => router.navigate('/work')}>
-        <Play size={24} color="#FFFFFF" />
-      </RoundButton>
     </View>
   );
 }
 
-/** The way into work mode on a list page: round buttons floating over it, the Assistant above the Live Agent above Work Through. */
+/** On Home, Work Mode carries on with the tasks left open, or starts on today's own, as the web's button does from any page. */
+export function HomeButtons({ canWork, bottomInset }: { canWork: boolean; bottomInset: number }) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const { runs, ready, start, patch } = useWork();
+  const work = () => {
+    const left = [...runs].reverse().find((r) => canGuide(r.entity) && r.at < r.items.length);
+    if (!left) return start({ request: { list: 'tasks.today.mine' }, answer: { entity: 'task', columns: [], primary: null }, name: t('m.work.myTasks'), known: [], selected: [], total: 0, guided: true });
+    patch(left.id, (r) => ({ ...r, guided: true }));
+    router.push(`/work/${left.id}` as never);
+  };
+  return <FloatingPair label={t('m.work.agent')} onWork={canWork ? () => ready && work() : undefined} bottomInset={bottomInset} />;
+}
+
+/** On a list, Work Mode goes through that list, or the rows picked from it. */
 export function WorkButtons({ bottomInset, ...props }: Props & { bottomInset: number }) {
   const { t } = useTranslation();
-  const { c, rtl } = useTheme();
-  const router = useRouter();
+  const { c } = useTheme();
   const { total, label, go } = useStart(props);
-  const ink = c.isDark ? c.primary : c.primaryPressed;
   const picked = props.selected?.length ?? 0;
   if (!total) return null;
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', bottom: bottomInset + GAP, ...rtl.position({ end: spacing.lg }), alignItems: 'center', gap: GAP }}>
+    <FloatingPair label={label} onWork={go} bottomInset={bottomInset}>
       {picked ? <Pill size="sm" label={String(picked)} icon={<X size={14} color={c.text} />} onPress={props.onClear} accessibilityLabel={t('m.work.unpick', { n: picked })} /> : null}
-      <RoundButton label={t('m.tabs.assistant')} color={c.card} onPress={() => router.push('/ask' as never)}>
-        <Sparkles size={23} color={ink} />
-      </RoundButton>
-      {canGuide(props.answer.view.entity) ? (
-        <RoundButton label={t('m.work.agent')} color={c.primarySoft} onPress={() => go(true)}>
-          <AudioLines size={24} color={ink} />
-        </RoundButton>
-      ) : null}
-      <RoundButton label={label} onPress={() => go(false)}>
-        <Play size={24} color="#FFFFFF" />
-      </RoundButton>
-    </View>
+    </FloatingPair>
   );
 }

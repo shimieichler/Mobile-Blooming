@@ -56,10 +56,24 @@ html.in-app .map-tools > .map-fab { flex: 0 1 auto; min-width: 0; gap: 4px; padd
 @media (max-width: 767px) { html.in-app .map-tools:has(> [data-testid='button-map-turn'], > [data-testid='button-map-walk-look']) > [data-testid='button-map-me'] { font-size: 0; gap: 0; } }
 @media (max-width: 389px) { html.in-app .map-tools:has(> [data-testid='button-map-walk']) > [data-testid='button-map-me'] { font-size: 0; gap: 0; } }
 html.in-app [data-testid='map-legend'] { top: calc(var(--app-top, 0px) + 158px); inset-inline-end: calc(10px + var(--end-room, 0px)); }
-html.in-app [data-testid='view-map'] :is(.gm-bundled-control, .gm-fullscreen-control, .gm-svpc:not(.gm-bundled-control *)) { margin-right: calc(10px + var(--app-right, 0px)); }
+html.in-app [data-testid='view-map'] :is(.gm-bundled-control, .gm-fullscreen-control, .gm-svpc:not(.gm-bundled-control *)) { margin-right: calc(10px + var(--app-right, 0px)); margin-left: var(--app-left, 0px); }
 
 /* A home's card leaves the home itself in sight above it. */
-@media (max-width: 639px) { html.in-app [data-testid='map-pin-card'] { max-height: 46%; } }
+@media (max-width: 639px) { html.in-app [data-testid='map-pin-card'] { left: calc(8px + var(--app-left, 0px)) !important; width: auto; max-width: none; right: calc(8px + var(--app-right, 0px)); max-height: min(46%, calc(100% - var(--app-top, 0px) - var(--app-bottom, 0px) - 130px)); } }
+@media (min-width: 640px) {
+  html.in-app [data-testid='map-pin-card'], html.in-app [data-testid='map-lot-card'] { max-height: calc(100% - var(--app-top, 0px) - var(--app-bottom, 0px) - 136px); }
+  html.in-app [data-testid='map-lot-card'] { top: calc(var(--app-top, 0px) + 116px); bottom: auto; }
+}
+
+/* Everything to read or press keeps clear of the clock, the battery and the tabs bar, on whichever side they are. */
+@media (max-width: 639px) { html.in-app [data-testid='map-lot-card'] { left: calc(8px + var(--app-left, 0px)); right: calc(8px + var(--app-right, 0px)); max-height: min(60%, calc(100% - var(--app-top, 0px) - var(--app-bottom, 0px) - 130px)); } }
+html.in-app [data-testid='map-list'].absolute { left: calc(8px + var(--app-left, 0px)); right: calc(8px + var(--app-right, 0px)); bottom: calc(8px + var(--app-bottom, 0px)); max-height: min(58%, calc(100% - var(--app-top, 0px) - var(--app-bottom, 0px) - 130px)); }
+html.in-app [data-fill]:has([data-testid='map-list'].absolute) :is(.map-pills, .map-tools) { visibility: hidden; }
+html.in-app [data-testid='map-list']:not(.absolute) { margin-bottom: 8px; max-height: none; }
+html.in-app [data-testid='map-capped'], html.in-app [data-fill] [data-testid='list-empty'] { left: var(--app-left, 0px); right: var(--app-right, 0px); bottom: calc(var(--app-bottom, 0px) + 122px); }
+html.in-app body > .fixed:is([role='dialog'], [role='alertdialog'])[class*='left-[50%]'] { left: calc(50% + (var(--app-left, 0px) - var(--app-right, 0px)) / 2); top: calc(50% + (var(--app-top, 0px) - var(--app-bottom, 0px)) / 2); width: calc(100% - var(--app-left, 0px) - var(--app-right, 0px) - 16px); max-height: calc(100dvh - var(--app-top, 0px) - var(--app-bottom, 0px) - 16px); overflow-y: auto; }
+html.in-app [data-radix-popper-content-wrapper] > * { max-width: calc(100vw - var(--app-left, 0px) - var(--app-right, 0px) - 16px); max-height: calc(100dvh - var(--app-top, 0px) - var(--app-bottom, 0px) - 16px); overflow-y: auto; }
+html.in-app ol.fixed { padding: calc(16px + var(--app-top, 0px)) calc(16px + var(--app-right, 0px)) calc(16px + var(--app-bottom, 0px)) calc(16px + var(--app-left, 0px)); }
 html.in-app [data-testid='map-pin-card'] .app-see { margin-inline-end: auto; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 600; background: rgba(255,255,255,0.16); }
 html.in-app [data-testid='map-pin-card'] .app-see svg { width: 17px; height: 17px; }
 
@@ -127,16 +141,52 @@ const PAGE = `(function () {
     var tool = one('button-map-side');
     if (!box || !tool) return;
     var c = middle(box);
-    bring(c.x, c.y);
+    bring(c.x + (room('left') - room('right')) / 2, c.y);
     setTimeout(function () {
       var close = one('button-close-pin-card');
       if (close) close.click();
       if (tool.getAttribute('aria-pressed') !== 'true') tool.click();
     }, 450);
   };
+  // ---------- what the web places by the edges of the window ----------
+  var room = function (side) { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--app-' + side)) || 0; };
+  var barEnd = function () {
+    var strip = document.querySelector('[data-fill] > .relative > .flex-col > :first-child');
+    var bar = document.querySelector('[data-fill] > .relative > .flex-col > :nth-child(2)');
+    return Math.max(strip ? strip.getBoundingClientRect().bottom : 0, bar ? bar.getBoundingClientRect().bottom : 0);
+  };
+  /** A menu or a list of choices, moved in from the phone's own parts. */
+  var fitMenu = function (el) {
+    if (el.style.transform.indexOf('-200%') >= 0) return;
+    var was = el.__moved || [0, 0];
+    var r = el.getBoundingClientRect();
+    var into = function (from, to, low, high) { return from < low || to - from > high - low ? low - from : to > high ? high - to : 0; };
+    var x = Math.round(into(r.left - was[0], r.right - was[0], room('left') + 8, window.innerWidth - room('right') - 8));
+    var y = Math.round(into(r.top - was[1], r.bottom - was[1], room('top') + 8, window.innerHeight - room('bottom') - 8));
+    if (x === was[0] && y === was[1]) return;
+    el.__moved = [x, y];
+    el.style.translate = x + 'px ' + y + 'px';
+  };
+  /** A home's card beside its pin, on a wide screen, stays under the bar. */
+  var fitCard = function (el) {
+    var gap = window.innerWidth < 640 ? 0 : Math.max(0, Math.round(barEnd() + 8 - (parseFloat(el.style.top) || 0)));
+    if (el.style.marginTop !== gap + 'px') el.style.marginTop = gap + 'px';
+  };
+  var kept = new WeakSet();
+  var keepIn = function (el, fit) {
+    if (!el || kept.has(el)) return;
+    kept.add(el);
+    var go = function () { fit(el); };
+    new MutationObserver(go).observe(el, { attributes: true, attributeFilter: ['style'] });
+    new ResizeObserver(go).observe(el);
+    go();
+  };
+
   var last = null;
   var card = function () {
+    document.querySelectorAll('[data-radix-popper-content-wrapper]').forEach(function (menu) { keepIn(menu, fitMenu); });
     var el = one('map-pin-card');
+    keepIn(el, fitCard);
     if (!el) return void (last = null);
     var foot = el.querySelector('footer');
     var tool = one('button-map-side');
@@ -156,9 +206,7 @@ const PAGE = `(function () {
     // Its photo and words set its height.
     setTimeout(function () {
       if (last !== el || !el.isConnected || window.innerWidth >= 640) return;
-      var bar = document.querySelector('[data-fill] > .relative > .flex-col > :first-child');
-      var from = bar ? bar.getBoundingClientRect().bottom : 0;
-      bring(window.innerWidth / 2, (from + el.getBoundingClientRect().top) / 2);
+      bring((room('left') + window.innerWidth - room('right')) / 2, (barEnd() + el.getBoundingClientRect().top) / 2);
     }, 700);
   };
   new MutationObserver(card).observe(document, { childList: true, subtree: true });

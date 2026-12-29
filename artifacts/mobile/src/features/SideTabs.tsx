@@ -13,6 +13,8 @@ const WIDTH = 46;
 const ITEM = 47;
 const PAD = 4;
 const EDGE = 22;
+/** What it takes from the side of the screen it is on. */
+export const SIDE_TABS = WIDTH + EDGE;
 
 /**
  * iPhone Duo, closed or sideways: the system puts the tabs bar down the side, where it takes no room from the page.

@@ -140,11 +140,13 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
           }),
         )
         .catch(() => {
-          patch(id, (r) => ({ ...r, filling: false }));
+          // One that never got a row would read as finished, so it closes.
+          if (known.length) patch(id, (r) => ({ ...r, filling: false }));
+          else exit(id);
           toast.show(t('m.work.loadFailed'), 'error');
         });
     },
-    [patch, router, t, toast],
+    [patch, exit, router, t, toast],
   );
 
   const next = useCallback(
