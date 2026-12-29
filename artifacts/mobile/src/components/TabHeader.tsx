@@ -1,12 +1,12 @@
 import { useRouter } from 'expo-router';
 import { Bell, Menu, Settings } from 'lucide-react-native';
-import React, { useState } from 'react';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing } from '@/src/theme/tokens';
-import { ModuleDrawer } from './ModuleDrawer';
+import { useOpenDrawer } from './ModuleDrawer';
 import { IconButton, T } from './ui';
 
 /** Two buttons' width. Both sides take it whatever they hold, so the title is always in the middle of the screen. */
@@ -17,7 +17,7 @@ export function TabHeader({ title, subtitle, right }: { title?: string; subtitle
   const { c, rtl } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const [menuOpen, setMenuOpen] = useState(false);
+  const openDrawer = useOpenDrawer();
 
   return (
     <View style={{ paddingTop: insets.top + 8, paddingHorizontal: spacing.md, paddingBottom: 10, backgroundColor: c.bg }}>
@@ -38,10 +38,9 @@ export function TabHeader({ title, subtitle, right }: { title?: string; subtitle
         </View>
         <View style={{ ...rtl.row, width: SIDE, justifyContent: 'flex-end' }}>
           <IconButton size={38} variant="soft" label={t('m.header.settings')} icon={<Settings size={20} color={c.text} />} onPress={() => router.push('/settings')} />
-          <IconButton size={38} variant="soft" label={t('m.menu.title')} icon={<Menu size={20} color={c.text} />} onPress={() => setMenuOpen(true)} />
+          <IconButton size={38} variant="soft" label={t('m.menu.title')} icon={<Menu size={20} color={c.text} />} onPress={openDrawer} />
         </View>
       </View>
-      <ModuleDrawer visible={menuOpen} onClose={() => setMenuOpen(false)} />
     </View>
   );
 }

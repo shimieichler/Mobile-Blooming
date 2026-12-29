@@ -26,6 +26,7 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { AccessScreen } from '@/src/components/AccessScreen';
+import { DrawerHost } from '@/src/components/ModuleDrawer';
 import { ToastProvider } from '@/src/components/ui';
 import { AssistantProvider } from '@/src/assistant/AssistantProvider';
 import { CallsProvider } from '@/src/features/calls';
@@ -78,7 +79,7 @@ function Gate() {
   if (status === 'notInvited' || status === 'orgRequired' || status === 'error') return <AccessScreen problem={status} />;
 
   return (
-    <>
+    <DrawerHost on={status === 'signedIn'}>
       <Stack
         screenOptions={{
           headerShown: false,
@@ -115,7 +116,7 @@ function Gate() {
       </Stack>
       {status === 'signedIn' ? <MapHost /> : null}
       {status === 'signedIn' ? <SideTabs /> : null}
-    </>
+    </DrawerHost>
   );
 }
 

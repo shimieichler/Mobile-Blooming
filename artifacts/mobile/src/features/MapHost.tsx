@@ -27,6 +27,14 @@ type Said = { type: 'ready' | 'back' | 'signedOut' | 'failed' } | { type: 'open'
 const SLOW_MS = 45_000;
 /** A page signed out again this soon will not stay signed in, so it is not tried again by itself. */
 const AGAIN_MS = 20_000;
+/** The page's own messages. Android gives the sender without a path, so without the slash an iPhone has after it. */
+const ours = (url: string) => url === PLATFORM_URL || url.startsWith(PLATFORM_URL + '/');
+/** On a wide screen, such as an open iPhone Duo, the page keeps room for the web's side menu, which is not there in this app. */
+const NO_MENU = `(function () {
+  var s = document.createElement('style');
+  s.textContent = 'html.in-app .on-map { --nav-room: 0px; }';
+  (document.head || document.documentElement).appendChild(s);
+})(); true;`;
 
 export function MapHost() {
   const shown = usePathname() === '/map';
@@ -77,6 +85,12 @@ function MapView({ shown }: { shown: boolean }) {
     return () => clearTimeout(timer);
   }, [state, page]);
 
+  // The room at the top and bottom changes when an iPhone Duo is opened, closed or turned.
+  useEffect(() => {
+    if (state !== 'ready') return;
+    web.current?.injectJavaScript(`(function (s) { s.setProperty('--app-top', '${Math.round(insets.top)}px'); s.setProperty('--app-bottom', '${Math.round(insets.bottom)}px'); })(document.documentElement.style); true;`);
+  }, [state, insets.top, insets.bottom]);
+
   // The phone's place and compass, only while the map asks for them and is on the screen.
   const [watch, setWatch] = useState(false);
   useEffect(() => {
@@ -111,7 +125,7 @@ function MapView({ shown }: { shown: boolean }) {
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)'));
   const hear = (e: WebViewMessageEvent) => {
-    if (!e.nativeEvent.url.startsWith(PLATFORM_URL + '/')) return;
+    if (!ours(e.nativeEvent.url)) return;
     let said: Said;
     try {
       said = JSON.parse(e.nativeEvent.data) as Said;
@@ -135,12 +149,13 @@ function MapView({ shown }: { shown: boolean }) {
           ref={web}
           source={{ uri: page.uri }}
           onMessage={hear}
+          injectedJavaScript={NO_MENU}
           onError={() => setState('failed')}
           onHttpError={(e) => (e.nativeEvent.url.startsWith(PLATFORM_URL) && e.nativeEvent.statusCode >= 500 ? setState('failed') : undefined)}
           onContentProcessDidTerminate={() => void start()}
           onRenderProcessGone={() => void start()}
           onShouldStartLoadWithRequest={(r) => {
-            if (r.url.startsWith(PLATFORM_URL + '/') || r.url.startsWith('about:') || r.isTopFrame === false) return true;
+            if (ours(r.url) || r.url.startsWith('about:') || r.isTopFrame === false) return true;
             void openUrl(r.url);
             return false;
           }}
@@ -153,6 +168,8 @@ function MapView({ shown }: { shown: boolean }) {
           contentInsetAdjustmentBehavior="never"
           automaticallyAdjustContentInsets={false}
           allowsBackForwardNavigationGestures={false}
+          // Beside iPhone Duo's clock and tabs bar, not under them.
+          containerStyle={{ marginLeft: insets.left, marginRight: insets.right }}
           style={{ flex: 1, backgroundColor: c.bg }}
         />
       ) : null}

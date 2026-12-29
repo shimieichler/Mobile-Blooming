@@ -1,8 +1,8 @@
 import { usePathname, useRouter } from 'expo-router';
 import { X } from 'lucide-react-native';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, BackHandler, Easing, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NavItem } from '@/src/platform/api';
 import { DataIcon } from '@/src/platform/DataIcon';
@@ -23,8 +23,52 @@ type Entry = { key: string; label: string; icon?: string; route?: string };
 const OFFICE = ['admin', 'manager'];
 const WIDTH = 304;
 
+const OpenDrawer = createContext<() => void>(() => {});
+/** Opens the side drawer. */
+export const useOpenDrawer = () => useContext(OpenDrawer);
+
+/** The one side drawer, over everything in the app. `on`: there is someone signed in to show it to. */
+export function DrawerHost({ on, children }: { on: boolean; children: React.ReactNode }) {
+  const [visible, setVisible] = useState(false);
+  if (!on && visible) setVisible(false);
+  const [open] = useState(() => () => setVisible(true));
+  return (
+    <OpenDrawer.Provider value={open}>
+      <View style={{ flex: 1 }} importantForAccessibility={visible ? 'no-hide-descendants' : 'auto'}>
+        {children}
+      </View>
+      {on ? <ModuleDrawer visible={visible} onClose={() => setVisible(false)} /> : null}
+    </OpenDrawer.Provider>
+  );
+}
+
+/**
+ * What the drawer is drawn in. A window of its own on Android is not laid out from the top of the screen like the app's
+ * is, so what was in it moved up under the clock and battery: there it is a layer of the app's own window.
+ */
+function Over({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      close.current();
+      return true;
+    });
+    return () => back.remove();
+  }, []);
+  if (Platform.OS === 'android') return <View style={StyleSheet.absoluteFill}>{children}</View>;
+  return (
+    <Modal transparent visible animationType="none" onRequestClose={onClose}>
+      {children}
+    </Modal>
+  );
+}
+
 /** Side drawer with the platform's menu, as it serves it to this person. Opens from the trailing edge: right in English, left in Yiddish. */
-export function ModuleDrawer({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+function ModuleDrawer({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { t } = useTranslation();
   const { c, rtl } = useTheme();
   const insets = useSafeAreaInsets();
@@ -90,7 +134,7 @@ export function ModuleDrawer({ visible, onClose }: { visible: boolean; onClose: 
   };
 
   return (
-    <Modal transparent visible animationType="none" onRequestClose={onClose} statusBarTranslucent>
+    <Over onClose={onClose}>
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(43,17,41,0.45)', opacity: anim }]} />
       <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('m.common.back')} />
       <Animated.View
@@ -144,6 +188,6 @@ export function ModuleDrawer({ visible, onClose }: { visible: boolean; onClose: 
           ) : null}
         </ScrollView>
       </Animated.View>
-    </Modal>
+    </Over>
   );
 }
