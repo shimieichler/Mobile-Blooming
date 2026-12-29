@@ -1,0 +1,16 @@
+{
+  "cli": {
+    "appVersionSource": "local"
+  },
+  "build": {
+    "production": {
+      "distribution": "store",
+      "autoIncrement": false,
+      "node": "24.24.0",
+      "pnpm": "10.34.7",
+      "android": {
+        "buildType": "app-bundle"
+      }
+    }
+  }
+}
