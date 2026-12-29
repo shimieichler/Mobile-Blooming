@@ -1485,5 +1485,9 @@
   "m.task.linkTo": "Link to",
   "m.task.unlink": "Unlink",
   "m.task.addNotes": "Add notes",
+  "m.map.loading": "Opening the map…",
+  "m.map.failed": "The map did not open",
+  "m.map.failedBody": "Check the internet connection and try again.",
+  "m.map.onPhone": "The map opens in the app on a phone.",
   "m.ask.saveFailed": "It could not be saved. Try again."
 }

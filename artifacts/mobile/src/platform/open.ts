@@ -17,7 +17,7 @@ export function useOpenRow(): (row: RowCtx) => (() => void) | null {
 }
 
 /** Where a menu page opens in this app when it has a screen of its own; any other page opens the general list screen. */
-export const PAGES: Record<string, string> = { '/today': '/work', '/tasks': '/tasks', '/contacts': '/contacts', '/dashboard': '/dashboard', '/calendar': '/calendar', '/team': '/team', '/inbox': '/inbox' };
+export const PAGES: Record<string, string> = { '/today': '/work', '/tasks': '/tasks', '/contacts': '/contacts', '/dashboard': '/dashboard', '/calendar': '/calendar', '/team': '/team', '/map': '/map', '/inbox': '/inbox' };
 /** A platform address as a screen here: "/tasks/list/<id>" is that list of the tasks page. */
 function screenOf(path: string): string {
   const [page, id] = path.split(/[?#]/)[0]!.replace(/\/+$/, '').split('/list/');

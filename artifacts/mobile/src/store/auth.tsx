@@ -5,7 +5,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { Platform } from 'react-native';
 import { action, setLiveSession } from '@/src/api/live';
 import { fetchMember } from '@/src/api/member';
-import { endSession, passwordSignIn } from '@/src/api/signIn';
+import { endSession, mapCode, passwordSignIn, SignInError } from '@/src/api/signIn';
 import type { Lang } from '@/src/i18n';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import type { User } from '@/src/types';
@@ -39,6 +39,8 @@ type AuthState = {
   signIn: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshMe: () => Promise<void>;
+  /** A one-time code for the map screen; ends the session here when the platform has ended it. */
+  getMapCode: () => Promise<string>;
   /** Saves the language on the platform account, so the platform's own words follow, then turns the app. Throws when refused. */
   setLanguage: (lang: Lang) => Promise<void>;
 };
@@ -131,6 +133,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await forget(token);
   }, [forget]);
 
+  const getMapCode = useCallback(async () => {
+    const token = tokenRef.current;
+    if (!token) throw new SignInError('unauthenticated');
+    try {
+      return await mapCode(token);
+    } catch (e) {
+      if (e instanceof SignInError && e.code === 'unauthenticated') void forget(token);
+      throw e;
+    }
+  }, [forget]);
+
   const value = useMemo<AuthState>(
     () => ({
       status,
@@ -138,9 +151,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signIn,
       logout,
       refreshMe: load,
+      getMapCode,
       setLanguage,
     }),
-    [status, user, signIn, logout, load, setLanguage],
+    [status, user, signIn, logout, load, getMapCode, setLanguage],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

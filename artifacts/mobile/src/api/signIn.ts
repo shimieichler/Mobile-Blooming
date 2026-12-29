@@ -39,4 +39,6 @@ export async function passwordSignIn(email: string, password: string): Promise<s
 }
 /** E-mails a choose-your-password link; it opens the web page. The answer never says whether the e-mail is on the team. */
 export const sendPasswordLink = (email: string) => post('link', { email });
+/** A one-time code that signs in the map screen, which is the web's own page. */
+export const mapCode = async (token: string): Promise<string> => z.object({ code: z.string() }).parse(await post('phone-map', undefined, token)).code;
 export const endSession = (token: string) => post('sign-out', undefined, token);

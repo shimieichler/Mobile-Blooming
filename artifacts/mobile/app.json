@@ -35,7 +35,11 @@
           "microphonePermission": "Talk to the Live Agent while you work through your tasks."
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-location",
+        { "locationWhenInUsePermission": "Shows where you are on the map and turns the street walk the way you face." }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

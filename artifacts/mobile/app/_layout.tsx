@@ -29,6 +29,7 @@ import { AccessScreen } from '@/src/components/AccessScreen';
 import { ToastProvider } from '@/src/components/ui';
 import { AssistantProvider } from '@/src/assistant/AssistantProvider';
 import { CallsProvider } from '@/src/features/calls';
+import { MapHost } from '@/src/features/MapHost';
 import { SideTabs } from '@/src/features/SideTabs';
 import { loadSignInPhoto } from '@/src/features/signInPhoto';
 import { setupI18n } from '@/src/i18n';
@@ -104,6 +105,7 @@ function Gate() {
           <Stack.Screen name="team/[id]" />
           <Stack.Screen name="dashboard" />
           <Stack.Screen name="calendar" />
+          <Stack.Screen name="map" options={{ animation: 'fade', gestureEnabled: false }} />
           <Stack.Screen name="alerts" />
           <Stack.Screen name="settings" />
           <Stack.Screen name="system/index" />
@@ -111,6 +113,7 @@ function Gate() {
           <Stack.Screen name="ask" options={{ animation: 'slide_from_bottom' }} />
         </Stack.Protected>
       </Stack>
+      {status === 'signedIn' ? <MapHost /> : null}
       {status === 'signedIn' ? <SideTabs /> : null}
     </>
   );

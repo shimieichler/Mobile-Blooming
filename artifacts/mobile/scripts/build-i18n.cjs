@@ -908,6 +908,10 @@ Object.assign(m, {
   'm.task.linkTo': ['Link to', 'פֿאַרבינדן צו'],
   'm.task.unlink': ['Unlink', 'אָפּבינדן'],
   'm.task.addNotes': ['Add notes', 'לייגט צו הערות'],
+  'm.map.loading': ['Opening the map…', 'די מאַפּע עפנט זיך…'],
+  'm.map.failed': ['The map did not open', 'די מאַפּע האָט זיך נישט געעפנט'],
+  'm.map.failedBody': ['Check the internet connection and try again.', 'קוקט איבער די אינטערנעט און פּרוּווט נאָכאַמאָל.'],
+  'm.map.onPhone': ['The map opens in the app on a phone.', 'די מאַפּע עפנט זיך אין די אַפּ אויף אַ טעלעפאָן.'],
   'm.ask.saveFailed': ['It could not be saved. Try again.', 'עס האָט זיך נישט געקענט אויפהיטן. פּרוּווט נאָכאַמאָל.'],
 });
 // Align mobile-only Yiddish with the web glossary (no rafe dot, אויפגאַבע for task, etc.).
