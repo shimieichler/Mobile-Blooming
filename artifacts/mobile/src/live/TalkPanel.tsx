@@ -7,6 +7,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { T } from '@/src/components/ui';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing } from '@/src/theme/tokens';
+import { TALK_OVER } from './line';
 import type { StopReason } from './voice';
 
 export type TalkState = 'connecting' | 'listening' | 'hearing' | 'thinking' | 'speaking' | 'muted' | 'paused';
@@ -80,7 +81,7 @@ export function TalkPanel({ state, why, busy, onStop, onMute, onPause, onContinu
   const color = listens ? c.success : muted ? c.danger : paused ? c.neutralSoft : state === 'speaking' ? c.primary : c.primarySoftBorder;
   const ink = listens || muted || state === 'speaking' ? (c.isDark ? '#14101A' : '#FFFFFF') : paused ? c.textMuted : c.primary;
   const words = listens ? c.success : muted ? c.danger : paused ? c.textMuted : c.primary;
-  const hint = t(paused ? (WHY[why] ?? 'm.live.pausedHint') : `m.live.${state}Hint`);
+  const hint = t(paused ? (WHY[why] ?? 'm.live.pausedHint') : state === 'speaking' && TALK_OVER ? 'm.live.speakingOver' : `m.live.${state}Hint`);
   // The circle does what the line under the word says; while it listens there is nothing to press.
   const press = state === 'speaking' ? onStop : paused && !busy ? onContinue : muted ? () => onMute(false) : undefined;
   return (

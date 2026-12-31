@@ -3,6 +3,7 @@
  * do; nothing here filters or grants anything.
  */
 import { randomUUID } from 'expo-crypto';
+import { fetch as liveFetch } from 'expo/fetch';
 import { PLATFORM_URL } from '@/src/store/authConfig';
 import type { CallResult, Communication, Contact, Task } from '@/src/types';
 import type { Api, ContactPageParams, ContactSummary } from './endpoints';
@@ -41,18 +42,47 @@ export class HttpError extends Error {
   }
 }
 
-export async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown, headers: Record<string, string> = {}, waitMs = TIMEOUT_MS): Promise<T> {
+/** Told each sentence of a spoken answer while the rest is still being written. */
+export type Hear = (sentence: string) => void;
+const LINES = 'application/x-ndjson';
+/** An answer that comes a line at a time: `say` lines, then the whole answer, or why there is none. */
+async function readLines(body: ReadableStream<Uint8Array>, hear: Hear): Promise<unknown> {
+  const reader = body.getReader();
+  let left: number[] = [];
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) throw new HttpError(503, 'cut_off', 'The answer was cut off');
+    // A letter can arrive in two halves, so only whole lines are read as words.
+    for (const byte of value) {
+      if (byte !== 10) {
+        left.push(byte);
+        continue;
+      }
+      const line = JSON.parse(new TextDecoder().decode(Uint8Array.from(left))) as { say?: string; done?: unknown; failed?: number; error?: { code?: string; message?: string } };
+      left = [];
+      if (line.say) hear(line.say);
+      else if (line.failed) throw new HttpError(line.failed, line.error?.code ?? 'http_error', line.error?.message ?? `HTTP ${line.failed}`);
+      else if ('done' in line) return line.done;
+    }
+  }
+}
+
+export async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown, headers: Record<string, string> = {}, waitMs = TIMEOUT_MS, hear?: Hear): Promise<T> {
   const token = await getToken();
   if (!token) throw new HttpError(401, 'unauthorized', 'Not signed in');
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), waitMs);
   try {
-    const res = await fetch(`${PLATFORM_URL}/api/app${path}`, {
+    const url = `${PLATFORM_URL}/api/app${path}`;
+    const sent = {
       method,
-      headers: { Authorization: `Bearer ${token}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...headers },
+      headers: { Authorization: `Bearer ${token}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...(hear ? { Accept: LINES } : {}), ...headers },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: abort.signal,
-    });
+    };
+    // Only this one can read an answer while it arrives.
+    const res = await (hear ? liveFetch(url, sent) : fetch(url, sent));
+    if (hear && res.body && res.headers.get('content-type')?.startsWith(LINES)) return (await readLines(res.body as ReadableStream<Uint8Array>, hear)) as T;
     const data = (await res.json().catch(() => null)) as T & { code?: string; message?: string; fields?: Record<string, string>; detail?: unknown };
     const code = res.status === 202 ? 'needs_approval' : data?.fields?.confirm ? 'needs_confirm' : (data?.code ?? 'http_error');
     if (res.status === 401) onEnded();
@@ -63,7 +93,7 @@ export async function request<T>(method: 'GET' | 'POST', path: string, body?: un
   }
 }
 /** `proposed`: the change was suggested by the agent and confirmed by the person, which the platform keeps on record. */
-export const action = <T>(name: string, inputs: unknown, proposed?: { source: 'ai'; reason: string }, waitMs?: number, key: string = randomUUID()) => request<T>('POST', `/actions/${name}`, { inputs, ...(proposed ? { proposed } : {}) }, { 'Idempotency-Key': key }, waitMs);
+export const action = <T>(name: string, inputs: unknown, proposed?: { source: 'ai'; reason: string }, waitMs?: number, key: string = randomUUID(), hear?: Hear) => request<T>('POST', `/actions/${name}`, { inputs, ...(proposed ? { proposed } : {}) }, { 'Idempotency-Key': key }, waitMs, hear);
 
 // ---------- what the platform sends ----------
 type Ref = { type: string; id: string; title: string };
