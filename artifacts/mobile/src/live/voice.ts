@@ -3,7 +3,7 @@
  * what a reply means, and every change, stays with the screen. A phone cannot record while it plays, so the
  * microphone rests while the agent talks.
  */
-import { createAudioPlayer, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioStream, type AudioPlayer, type AudioStream, type AudioStreamBuffer } from 'expo-audio';
+import { createAudioPlayer, getRecordingPermissionsAsync, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioStream, type AudioPlayer, type AudioStream, type AudioStreamBuffer } from 'expo-audio';
 import { File, Paths } from 'expo-file-system';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
@@ -70,6 +70,8 @@ class Session {
   private player?: AudioPlayer;
   private file?: File;
   private connected = false;
+  /** The phone's own microphone question is on screen. */
+  asking = false;
   private disposed = false;
   private wantMic = false;
   private micOn = false;
@@ -88,11 +90,23 @@ class Session {
     private on: Events,
   ) {}
 
+  /** Android reports the app as in the background while its permission question is up, so it is asked only when needed. */
+  private async allowed() {
+    if ((await getRecordingPermissionsAsync()).granted) return true;
+    if (this.disposed) return false;
+    this.asking = true;
+    try {
+      return (await requestRecordingPermissionsAsync()).granted;
+    } finally {
+      this.asking = false;
+    }
+  }
+
   async open() {
     this.on.phase('connecting');
     this.idle = setTimeout(() => this.close('unavailable'), CONNECT_MS);
     try {
-      if (!(await requestRecordingPermissionsAsync()).granted) return this.close('denied');
+      if (!(await this.allowed())) return this.close('denied');
       if (this.disposed) return;
       const token = await this.on.token('listen');
       if (this.disposed) return;
@@ -340,7 +354,7 @@ export function useVoice(offer?: (stream: 'listen' | 'speak') => Promise<string>
   useEffect(() => {
     // A phone call, or another app, always turns the microphone off.
     const away = AppState.addEventListener('change', (state) => {
-      if (state !== 'background') return;
+      if (state !== 'background' || link.current?.asking) return;
       if (link.current) {
         link.current.close('hidden');
         turn.current?.pause();
