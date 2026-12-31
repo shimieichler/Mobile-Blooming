@@ -60,6 +60,14 @@
           "microphonePermission": "Talk to the Live Agent while you work through your tasks."
         }
       ],
+      [
+        "react-native-audio-api",
+        {
+          "iosBackgroundMode": false,
+          "androidForegroundService": false,
+          "androidPermissions": []
+        }
+      ],
       "expo-asset",
       [
         "expo-location",

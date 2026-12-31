@@ -1,7 +1,7 @@
 /** The Assistant's conversation: one for the whole app, so the tab and the full page show the same one. Kept in memory only. */
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { action, HttpError } from '@/src/api/live';
+import { action, HttpError, type Hear } from '@/src/api/live';
 import type { RowCtx } from '@/src/platform/api';
 import { useAuth } from '@/src/store/auth';
 
@@ -14,17 +14,20 @@ export type Exchange = { proposals?: Proposal[]; state?: ChangeState; id: number
 type Reply = { answer: string | null; lookups: unknown[]; links: (RowCtx & { label: string })[]; steps?: unknown[]; problem?: string | null; go?: Go | null };
 type Answer = { answer: string; links: Reply['links']; proposals: Proposal[]; go: Go | null };
 
+/** For an answer that is spoken: each sentence as it comes, and that something is being looked up. */
+export type Aloud = { hear: Hear; looking: () => void };
+
 const ROUNDS = 6;
 const HISTORY = 8;
 /** The platform waits up to a minute for the model. */
 const WAIT_MS = 75_000;
 
 /** The platform names the reads it needs and is asked again with them until it answers. Changes it drafts are checked first; ones that cannot run go back to it with the reason. */
-async function askPlatform(ask: { question: string; mode: 'text' | 'voice'; history: { question: string; answer: string }[]; file?: AskFile }, current: () => boolean): Promise<Answer | null> {
+async function askPlatform(ask: { question: string; mode: 'text' | 'voice'; history: { question: string; answer: string }[]; file?: AskFile }, current: () => boolean, aloud?: Aloud): Promise<Answer | null> {
   let lookups: unknown[] = [];
   let refused: string | undefined;
   for (let round = 0; round < ROUNDS; round++) {
-    const reply = await action<Reply>('assistant_ask', { ...ask, lookups, round, ...(refused ? { refused } : {}) }, undefined, WAIT_MS);
+    const reply = await action<Reply>('assistant_ask', { ...ask, lookups, round, ...(refused ? { refused } : {}) }, undefined, WAIT_MS, undefined, aloud && ((words) => current() && aloud.hear(words)));
     if (!current()) return null;
     if (reply.problem) {
       refused = reply.problem;
@@ -39,6 +42,7 @@ async function askPlatform(ask: { question: string; mode: 'text' | 'voice'; hist
     }
     if (reply.answer !== null) return { answer: reply.answer, links: reply.links, proposals: [], go: reply.go ?? null };
     lookups = [...lookups, ...reply.lookups];
+    aloud?.looking();
   }
   throw new HttpError(503, 'no_answer', 'No answer');
 }
@@ -49,7 +53,7 @@ const past = (e: Exchange) => (e.answer! + (e.proposals?.length ? ` [prepared, $
 type Conversation = {
   entries: Exchange[];
   /** Asks, and gives the words to speak: the answer, or why there is none. Null when a newer question replaced it. */
-  ask: (question: string, mode: 'text' | 'voice', file?: AskFile) => Promise<{ words: string; go: Go | null } | null>;
+  ask: (question: string, mode: 'text' | 'voice', file?: AskFile, aloud?: Aloud) => Promise<{ words: string; go: Go | null } | null>;
   mark: (id: number, state: ChangeState) => void;
   clear: () => void;
 };
@@ -69,7 +73,7 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => clear, [owner, clear]);
 
   const ask = useCallback<Conversation['ask']>(
-    async (words, mode, file) => {
+    async (words, mode, file, aloud) => {
       const question = words.trim().slice(0, 1000);
       if (!question) return null;
       const id = ++serial.current;
@@ -81,7 +85,7 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
       setEntries([...answered, { id, question, ...(file ? { file } : {}) }]);
       const settle = (part: Partial<Exchange>) => setEntries((all) => all.map((e) => (e.id === id ? { ...e, ...part } : e)));
       try {
-        const reply = await askPlatform({ question, mode, history, ...(about ? { file: about } : {}) }, () => serial.current === id);
+        const reply = await askPlatform({ question, mode, history, ...(about ? { file: about } : {}) }, () => serial.current === id, aloud);
         if (!reply) return null;
         settle({ answer: reply.answer, links: reply.links, ...(reply.proposals.length ? { proposals: reply.proposals, state: 'open' as const } : {}) });
         return { words: reply.answer, go: reply.go };

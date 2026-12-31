@@ -96,7 +96,7 @@ export function AssistantChat({ header, bottomInset }: { header: (right: React.R
   const { entries, ask, clear } = useAssistant();
   const goTo = useGoTo();
   const voice = useVoice(voiceToken);
-  const { phase, reason, caption, say, stop, interrupt, start, turn } = voice;
+  const { phase, reason, caption, stop, interrupt, start, turn, answer } = voice;
   const typing = useKeyboardState((s) => s.isVisible);
   const [text, setText] = useState('');
   const [file, setFile] = useState<AskFile | undefined>();
@@ -115,14 +115,15 @@ export function AssistantChat({ header, bottomInset }: { header: (right: React.R
     setText('');
     setFile(undefined);
     setFileError(false);
-    const reply = await ask(words, spoken ? 'voice' : 'text', with_);
-    // Said aloud only while the conversation is still on.
-    if (reply?.words && spoken) say(reply.words);
+    // Said aloud while it is written, only while the conversation is on.
+    const aloud = spoken ? answer(words) : null;
+    const reply = await ask(words, spoken ? 'voice' : 'text', with_, aloud ? { hear: aloud.add, looking: () => aloud.fill(t('m.ask.checking')) } : undefined);
+    if (reply?.words) aloud?.end(reply.words);
     if (reply?.go) goTo(reply.go);
   };
   // Spoken words become a question exactly as typed ones do.
   useEffect(() => {
-    turn.current = { key: thinking || text.trim() ? '' : 'assistant', taskId: '', receive: (words) => void send(words, true), pause: () => undefined };
+    turn.current = { key: text.trim() ? '' : 'assistant', taskId: '', receive: (words) => void send(words, true), pause: () => undefined };
   });
   // Leaving the page always turns the microphone off; the conversation stays.
   useFocusEffect(
@@ -153,7 +154,7 @@ export function AssistantChat({ header, bottomInset }: { header: (right: React.R
   };
 
   const notice = fileError ? t('m.ask.fileError') : !talking && !consent && reason !== 'off' && reason !== 'allowed' ? t(`m.ask.${reason}`) : '';
-  const state = thinking && phase !== 'hearing' ? t('m.ask.thinking') : t(`m.ask.${phase}`);
+  const state = thinking && phase !== 'hearing' && phase !== 'speaking' ? t('m.ask.thinking') : t(`m.ask.${phase}`);
   const card = { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 10, ...c.depth.card };
   const voiceLabel = t(talking ? 'm.ask.endTalk' : 'm.ask.talk');
 

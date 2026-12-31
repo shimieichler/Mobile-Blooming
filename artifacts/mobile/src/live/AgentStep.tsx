@@ -113,10 +113,12 @@ function Step({ id, task, zone, guide, fromSelection, voice, agreed, greeted, ty
   const ask = async (mode: Mode, question: string) => {
     const mine = ++serial.current;
     setAsked(question);
+    const aloud = voice.answer(question);
     const history = entries.filter((e) => e.details).slice(-10).map((e) => ({ question: e.question.slice(0, 600), answer: e.answer.slice(0, 900) }));
     try {
-      const answer = await action<Answer>('work_conversation', { taskId: id, version: task.version, question: question.slice(0, 600), mode, history });
+      const answer = await action<Answer>('work_conversation', { taskId: id, version: task.version, question: question.slice(0, 600), mode, history }, undefined, undefined, undefined, aloud ? (words) => mine === serial.current && aloud.add(words) : undefined);
       if (mine !== serial.current) return;
+      aloud?.end(answer.answer);
       setAsked(null);
       if (answer.recipient) setMailTo(answer.recipient);
       if (answer.email) setEmail(answer.email);
@@ -342,10 +344,10 @@ function Step({ id, task, zone, guide, fromSelection, voice, agreed, greeted, ty
   };
 
   const reason = task.dueAt ? relative(task.dueAt, lang) : t(fromSelection ? 'guide.selected' : 'guide.listOrder');
-  const speakable = !saving && !typed.trim() && !thinking;
+  const speakable = !saving && !typed.trim();
   // What was said is answered by the task on screen, as it stands now.
   useEffect(() => {
-    voice.turn.current = { key: speakable ? `${id}:${task.version}:${entries.length}` : '', taskId: id, receive: answer, pause: () => undefined };
+    voice.turn.current = { key: speakable ? `${id}:${task.version}` : '', taskId: id, receive: answer, pause: () => undefined };
   });
   // Talking is how the page opens. The first time, it asks before the microphone is used.
   useEffect(() => {
@@ -370,7 +372,7 @@ function Step({ id, task, zone, guide, fromSelection, voice, agreed, greeted, ty
     return () => clearTimeout(timer);
   }, [keyboard, reviewing]);
 
-  const state: TalkState = voice.phase === 'off' ? (canTalk && agreed.yes === undefined ? 'connecting' : 'paused') : thinking && voice.phase !== 'hearing' && voice.phase !== 'connecting' ? 'thinking' : voice.phase;
+  const state: TalkState = voice.phase === 'off' ? (canTalk && agreed.yes === undefined ? 'connecting' : 'paused') : thinking && voice.phase !== 'hearing' && voice.phase !== 'speaking' && voice.phase !== 'connecting' ? 'thinking' : voice.phase;
   const step = latest?.step;
   const proposed = step === 'outcome' ? outcomes.find((o) => o.key === latest?.outcome) : undefined;
   type Act = { key: string; label: string; Icon: LucideIcon; run: () => void; best?: boolean };
