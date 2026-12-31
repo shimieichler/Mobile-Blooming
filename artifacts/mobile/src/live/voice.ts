@@ -6,13 +6,17 @@
 import { createAudioPlayer, getRecordingPermissionsAsync, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioStream, type AudioPlayer, type AudioStream, type AudioStreamBuffer } from 'expo-audio';
 import { File, Paths } from 'expo-file-system';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Linking } from 'react-native';
 import { action } from '@/src/api/live';
 
 export type Phase = 'off' | 'connecting' | 'listening' | 'speaking' | 'hearing' | 'muted';
-export type StopReason = 'off' | 'unavailable' | 'denied' | 'idle' | 'limit' | 'hidden';
+/** `allowed`: it was refused the microphone, and has it now. */
+export type StopReason = 'off' | 'unavailable' | 'denied' | 'allowed' | 'idle' | 'limit' | 'hidden';
 /** The task on screen. `key` is empty while nothing may be answered; `receive` gets what was said. */
 export type Turn = { key: string; taskId: string; receive: (words: string) => void; pause: () => void };
+
+/** The app's own page in the phone's settings, where a refused microphone is allowed. */
+export const openPhoneSettings = () => void Linking.openSettings().catch(() => undefined);
 
 const RATE = 16000;
 const IDLE_MS = 90_000;
@@ -366,6 +370,17 @@ export function useVoice(offer?: (stream: 'listen' | 'speak') => Promise<string>
       link.current = null;
     };
   }, []);
+  // Back from the phone's settings with the microphone allowed: the message about it goes away.
+  useEffect(() => {
+    if (reason !== 'denied') return;
+    const back = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') return;
+      getRecordingPermissionsAsync()
+        .then(({ granted }) => granted && setReason((now) => (now === 'denied' ? 'allowed' : now)))
+        .catch(() => undefined);
+    });
+    return () => back.remove();
+  }, [reason]);
   return { turn, phase, caption, reason, start, stop, interrupt, mute, say };
 }
 export type Voice = ReturnType<typeof useVoice>;

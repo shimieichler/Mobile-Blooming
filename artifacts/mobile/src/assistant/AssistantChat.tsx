@@ -8,7 +8,7 @@ import { Pressable, ScrollView, View, type ScrollViewInstance } from 'react-nati
 import { KeyboardAvoidingView, useKeyboardState } from 'react-native-keyboard-controller';
 import { action } from '@/src/api/live';
 import { Button, IconButton, Input, T } from '@/src/components/ui';
-import { useVoice } from '@/src/live/voice';
+import { openPhoneSettings, useVoice } from '@/src/live/voice';
 import { useGoTo, useOpenRow } from '@/src/platform/open';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing } from '@/src/theme/tokens';
@@ -152,7 +152,7 @@ export function AssistantChat({ header, bottomInset }: { header: (right: React.R
     }
   };
 
-  const notice = fileError ? t('m.ask.fileError') : !talking && !consent && reason !== 'off' ? t(`m.ask.${reason}`) : '';
+  const notice = fileError ? t('m.ask.fileError') : !talking && !consent && reason !== 'off' && reason !== 'allowed' ? t(`m.ask.${reason}`) : '';
   const state = thinking && phase !== 'hearing' ? t('m.ask.thinking') : t(`m.ask.${phase}`);
   const card = { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 10, ...c.depth.card };
   const voiceLabel = t(talking ? 'm.ask.endTalk' : 'm.ask.talk');
@@ -226,10 +226,11 @@ export function AssistantChat({ header, bottomInset }: { header: (right: React.R
             </View>
           ) : null}
           {notice ? (
-            <View style={card}>
+            <View style={{ ...card, gap: 10 }}>
               <T variant="small" accessibilityRole="alert">
                 {notice}
               </T>
+              {reason === 'denied' && !fileError ? <Button title={t('m.common.openSettings')} size="sm" variant="raised" onPress={openPhoneSettings} /> : null}
             </View>
           ) : null}
           {file ? (

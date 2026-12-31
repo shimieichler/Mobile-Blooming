@@ -4,10 +4,10 @@ import React, { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Animated, Easing, Pressable, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
-import { T } from '@/src/components/ui';
+import { Button, T } from '@/src/components/ui';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing } from '@/src/theme/tokens';
-import type { StopReason } from './voice';
+import { openPhoneSettings, type StopReason } from './voice';
 
 export type TalkState = 'connecting' | 'listening' | 'hearing' | 'thinking' | 'speaking' | 'muted' | 'paused';
 
@@ -96,6 +96,7 @@ export function TalkPanel({ state, why, busy, onStop, onMute, onPause, onContinu
           </T>
         </View>
       </Pressable>
+      {paused && why === 'denied' ? <Button title={t('m.common.openSettings')} size="sm" variant="raised" fullWidth onPress={openPhoneSettings} /> : null}
       <View style={{ ...rtl.row, alignItems: 'flex-end' }}>
         <Control label={t('m.live.type')} disabled={busy} onPress={onType}>
           <Keyboard size={21} color={c.text} />
